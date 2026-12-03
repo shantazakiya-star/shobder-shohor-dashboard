@@ -13,13 +13,42 @@ import json
 import os
 from datetime import datetime
 
-from flask import Flask, jsonify, redirect, request, url_for
+from flask import (Flask, flash, get_flashed_messages, jsonify, redirect,
+                   request, send_from_directory, url_for)
 from markupsafe import escape
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "shobder-shohor-local")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "stories.json")
+
+# বিজ্ঞাপনের ছবি/ভিডিও আপলোড — সার্ভারের uploads/ ফোল্ডারে থাকে।
+# সতর্কতা: Render ফ্রি প্ল্যানে স্থায়ী ডিস্ক নেই, তাই রিস্টার্ট/রিডিপ্লয়ে
+# আপলোড করা ফাইল মুছে যেতে পারে। দীর্ঘমেয়াদে রাখতে Cloudinary লিংক ব্যবহার করুন।
+UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+ALLOWED_EXT = {"png", "jpg", "jpeg", "gif", "webp", "mp4", "webm", "mov"}
+VIDEO_EXT = {"mp4", "webm", "mov"}
+
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # সর্বোচ্চ ১৬ MB
+
+
+def save_media(file_storage, ad_id):
+    """বিজ্ঞাপনের ছবি/ভিডিও ফাইল সার্ভারে রাখে। (image_url, video_url) ফেরত দেয়।"""
+    if not file_storage or not file_storage.filename:
+        return None, None
+    name = secure_filename(file_storage.filename)
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext not in ALLOWED_EXT:
+        return None, None
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    fname = f"ad_{ad_id}_{name}"
+    file_storage.save(os.path.join(UPLOAD_DIR, fname))
+    url = f"/uploads/{fname}"
+    if ext in VIDEO_EXT:
+        return None, url
+    return url, None
 
 
 # ---------------------------------------------------------------------------
@@ -63,78 +92,329 @@ def get_story(data, story_id):
 # ---------------------------------------------------------------------------
 CSS = """
 * { box-sizing: border-box; }
+:root {
+  --blush: #fdf6f3;
+  --blush-2: #f9e8ec;
+  --rose: #8e2a46;
+  --rose-soft: #a8435f;
+  --rose-deep: #6e1e35;
+  --gold: #c49a3c;
+  --gold-soft: #e6cf9a;
+  --ink: #4a2c35;
+  --muted: #8a6a72;
+  --line: #f0d4da;
+  --card: #fffdfc;
+}
+html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: #fdf6f3; color: #4a2c35;
+  margin: 0;
+  padding-bottom: 96px;
+  background:
+    radial-gradient(640px 320px at 50% -80px, #fbe3e7 0, rgba(251, 227, 231, 0) 70%),
+    #fdf6f3;
+  color: var(--ink);
   font-family: 'Noto Serif Bengali', serif; line-height: 1.8;
 }
-a { color: #8e2a46; text-decoration: none; }
-header {
-  background: #8e2a46; color: #fdf6f3; padding: 18px 16px 14px;
-  text-align: center; border-bottom: 3px solid #c49a3c;
-}
-header h1 { margin: 0; font-size: 1.6rem; letter-spacing: .5px; }
-header p { margin: 2px 0 0; font-size: .9rem; opacity: .85; }
+a { color: var(--rose); text-decoration: none; }
+
+/* ——— মাথা (মাস্টহেড) ——— */
+header { text-align: center; padding: 30px 16px 6px; }
+header h1 { margin: 0; font-size: 2.1rem; font-weight: 700; letter-spacing: .5px; line-height: 1.25; color: var(--rose); }
+header p { margin: 6px 0 0; font-size: .88rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.orn { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; color: var(--gold); font-size: .95rem; }
+.orn span { display: block; width: 52px; height: 1px; background: linear-gradient(90deg, transparent, #d9b45b); }
+.orn span:last-child { background: linear-gradient(90deg, #d9b45b, transparent); }
+
+/* ——— নেভিগেশন ——— */
 nav {
-  display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;
-  padding: 12px 10px; background: #f9e8ec; border-bottom: 1px solid #e8c8cf;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 30;
+  display: flex; gap: 4px;
+  padding: 6px; background: rgba(255, 253, 252, .96);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line); border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(142, 42, 70, .18);
+  max-width: calc(100vw - 20px);
 }
 nav a {
-  background: #fff; border: 1px solid #e0b8c2; border-radius: 999px;
-  padding: 6px 16px; font-size: .95rem;
+  display: inline-flex; align-items: center; gap: 6px;
+  border-radius: 999px; padding: 8px 14px; min-height: 44px; font-size: .92rem; color: var(--rose);
+  white-space: nowrap; transition: all .18s ease;
 }
-nav a.active { background: #8e2a46; color: #fff; border-color: #8e2a46; }
-main { max-width: 760px; margin: 0 auto; padding: 18px 16px 60px; }
-h2 { color: #8e2a46; border-bottom: 1px solid #e8c8cf; padding-bottom: 6px; }
-h3 { color: #8e2a46; margin-bottom: 4px; }
+nav a svg { flex: none; }
+nav a.active {
+  background: linear-gradient(135deg, var(--rose-soft), var(--rose));
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(142, 42, 70, .3);
+}
+nav a .lbl-short { display: none; }
+
+main { max-width: 720px; margin: 0 auto; padding: 10px 16px 40px; }
+
+h2 {
+  text-align: center; color: var(--rose); font-size: 1.45rem;
+  margin: 30px 0 8px; line-height: 1.4;
+}
+h2::after { content: "❦"; display: block; font-size: .95rem; color: var(--gold); margin-top: 4px; }
+h2:first-child { margin-top: 10px; }
+h3 { color: var(--rose); margin: 0 0 4px; }
+.lead { color: var(--muted); margin: 2px 0 14px; text-align: center; }
+
+/* ——— কার্ড ——— */
 .card {
-  background: #fff; border: 1px solid #f0d4da; border-radius: 14px;
-  padding: 16px 18px; margin: 14px 0; box-shadow: 0 2px 8px rgba(142,42,70,.06);
+  background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+  padding: 20px 22px; margin: 16px 0;
+  box-shadow: 0 6px 22px rgba(142, 42, 70, .06);
 }
-.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.stat {
-  background: #fff; border: 1px solid #f0d4da; border-radius: 14px;
-  padding: 16px; text-align: center;
+.card.link { transition: transform .18s ease, box-shadow .18s ease; }
+.card.link:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(142, 42, 70, .12); }
+
+/* ——— পরিসংখ্যান ——— */
+.stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  background: var(--line); border: 1px solid var(--line); border-radius: 20px;
+  overflow: hidden; margin-top: 16px;
+  box-shadow: 0 6px 22px rgba(142, 42, 70, .06);
 }
-.stat .num { font-size: 2rem; color: #8e2a46; line-height: 1.2; }
-.stat .lbl { font-size: .9rem; color: #7a4a58; }
-.meta { font-size: .85rem; color: #8a6a72; }
-.chapter { white-space: pre-wrap; background: #fdf6f3; border-radius: 10px;
-  padding: 14px; margin: 10px 0; }
-label { display: block; margin: 12px 0 4px; font-weight: bold; color: #8e2a46; }
+.stat { background: var(--card); padding: 18px 6px 16px; text-align: center; }
+.stat .ic {
+  width: 38px; height: 38px; margin: 2px auto 6px; border-radius: 50%;
+  background: var(--blush-2); color: var(--rose);
+  display: flex; align-items: center; justify-content: center;
+}
+.stat .num { font-size: 2rem; font-weight: 700; color: var(--rose); line-height: 1.15; }
+.stat .lbl { font-size: .9rem; color: var(--muted); }
+
+/* ——— ব্যাজ ও মেটা ——— */
+.meta { font-size: .85rem; color: var(--muted); }
+.badge {
+  display: inline-block; background: var(--blush-2); color: var(--rose);
+  border: 1px solid #e8c8cf; border-radius: 999px; padding: 1px 11px;
+  font-size: .82rem; vertical-align: middle;
+}
+.badge.gold { background: #f8efdb; color: #7a5c14; border-color: #e3cd9a; }
+.pill-on, .pill-off {
+  display: inline-block; border-radius: 999px; padding: 1px 11px; font-size: .82rem;
+}
+.pill-on { background: #f3e8c8; color: #7a5c14; border: 1px solid #e3cd9a; }
+.pill-off { background: #f0e6e8; color: var(--muted); border: 1px solid #e0cdd2; }
+
+/* ——— পর্ব ও কমেন্ট ——— */
+.chapter { white-space: pre-wrap; font-size: 1.05rem; line-height: 2; }
+.chapter::first-letter {
+  font-size: 2.7em; float: left; line-height: .9; padding: 4px 10px 0 0;
+  color: var(--rose); font-weight: 700;
+}
+.comment { display: flex; gap: 12px; align-items: flex-start; }
+.avatar {
+  flex: none; width: 38px; height: 38px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 1.05rem;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.35);
+}
+.comment .cbody { flex: 1; min-width: 0; }
+.comment .cbody p { margin: 2px 0 0; }
+
+/* ——— ফর্ম ——— */
+label { display: block; margin: 14px 0 5px; font-weight: 600; color: var(--rose); font-size: .95rem; }
 input[type=text], select, textarea {
-  width: 100%; padding: 10px 12px; border: 1px solid #e0b8c2; border-radius: 10px;
-  font-family: 'Noto Serif Bengali', serif; font-size: 1rem; background: #fff;
+  width: 100%; padding: 12px 14px; border: 1.5px solid #e6c3cb; border-radius: 12px;
+  font-family: 'Noto Serif Bengali', serif; font-size: 1rem; background: #fff; color: var(--ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+input[type=text]:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(142, 42, 70, .12);
 }
 textarea { min-height: 180px; line-height: 1.9; resize: vertical; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--rose); vertical-align: -3px; }
 button, .btn {
-  display: inline-block; background: #8e2a46; color: #fff; border: none;
-  border-radius: 999px; padding: 10px 22px; font-family: 'Noto Serif Bengali', serif;
-  font-size: 1rem; cursor: pointer; margin-top: 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(135deg, var(--rose-soft), var(--rose));
+  color: #fff; border: none; border-radius: 999px; padding: 11px 24px;
+  font-family: 'Noto Serif Bengali', serif; font-size: 1rem; font-weight: 600;
+  cursor: pointer; margin-top: 14px; min-height: 48px;
+  box-shadow: 0 6px 16px rgba(142, 42, 70, .25);
+  transition: transform .15s ease, box-shadow .15s ease;
+  text-decoration: none;
 }
-.btn.gold { background: #c49a3c; }
-.btn.light { background: #fff; color: #8e2a46; border: 1px solid #e0b8c2; }
-.empty { text-align: center; color: #8a6a72; padding: 30px 10px; }
-footer { text-align: center; color: #a5838c; font-size: .85rem; padding: 20px; }
-@media (max-width: 520px) {
-  header h1 { font-size: 1.35rem; }
+button:hover, .btn:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(142, 42, 70, .3); }
+button:active, .btn:active { transform: translateY(0); }
+.btn.gold { background: linear-gradient(135deg, #d9b45b, var(--gold)); color: #4a3410; }
+.btn.light { background: #fff; color: var(--rose); border: 1.5px solid #e0b8c2; box-shadow: none; }
+.btn.light:hover { border-color: var(--rose); }
+.btn.danger { background: #fff; color: #a33; border: 1.5px solid #e5b8b8; box-shadow: none; }
+.btn.danger:hover { border-color: #a33; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn-row .btn, .btn-row button { margin-top: 10px; }
+
+/* ——— খালি অবস্থা ও ফুটার ——— */
+.empty { text-align: center; color: var(--muted); padding: 34px 12px; }
+.empty::before { content: "❦"; display: block; font-size: 1.7rem; color: var(--gold); margin-bottom: 6px; }
+footer { text-align: center; color: #b08a93; font-size: .82rem; padding: 10px 16px 26px; }
+footer .orn { color: var(--gold); margin: 0 0 6px; }
+.ad-img { max-width: 100%; border-radius: 12px; display: block; margin: 8px 0; }
+.story-title { margin: 0 0 2px; }
+
+/* ——— ফিড-স্টাইল সারি (গল্পের তালিকা) ——— */
+.row { display: flex; gap: 14px; align-items: flex-start; color: inherit; }
+.row-cover {
+  flex: none; width: 62px; height: 62px; border-radius: 16px;
+  background: linear-gradient(135deg, #f9e8ec, #f3dde3);
+  border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; font-weight: 700; color: var(--rose);
+}
+.row-body { flex: 1; min-width: 0; }
+.row-title { display: block; font-size: 1.12rem; font-weight: 700; color: var(--rose); line-height: 1.5; }
+.row-meta { display: block; font-size: .85rem; color: var(--muted); margin-top: 2px; }
+
+/* ——— লেখার স্টুডিও (ডিসট্রাকশন-ফ্রি) ——— */
+.card.studio { background: transparent; border: none; box-shadow: none; padding: 4px 2px; }
+.card.studio input[name=title] {
+  border: none; border-bottom: 1.5px solid #e6c3cb; border-radius: 0;
+  background: transparent; padding: 8px 2px;
+  font-size: 1.35rem; font-weight: 700; color: var(--rose);
+}
+.card.studio input[name=title]:focus { box-shadow: none; border-bottom-color: var(--rose); }
+.card.studio textarea {
+  border: none; background: transparent; padding: 8px 2px;
+  font-size: 1.08rem; line-height: 2; min-height: 320px;
+}
+.card.studio textarea:focus { box-shadow: none; }
+
+/* ——— টুলবার (খোঁজা + প্রাইমারি অ্যাকশন) ——— */
+.toolbar { display: flex; gap: 10px; align-items: center; margin: 16px 0 4px; }
+.toolbar input[type=search] {
+  flex: 1; min-width: 0; padding: 11px 16px; border: 1.5px solid #e6c3cb;
+  border-radius: 999px; font-family: 'Noto Serif Bengali', serif; font-size: 1rem;
+  background: #fff; color: var(--ink);
+}
+.toolbar input[type=search]:focus { outline: none; border-color: var(--rose); box-shadow: 0 0 0 3px rgba(142, 42, 70, .12); }
+.toolbar .btn { margin-top: 0; flex: none; white-space: nowrap; }
+
+/* ——— টোস্ট ফিডব্যাক ——— */
+.toasts {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 60;
+  display: flex; flex-direction: column; gap: 8px; align-items: center;
+  width: max-content; max-width: calc(100vw - 32px); pointer-events: none;
+}
+.toast {
+  background: var(--rose); color: #fff; border-radius: 999px; padding: 10px 20px;
+  font-size: .95rem; box-shadow: 0 10px 24px rgba(142, 42, 70, .35);
+  transition: opacity .4s ease, transform .4s ease;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ——— কম্পোজার: বামে ফর্ম, ডানে ফোন-আকৃতির প্রিভিউ ——— */
+.composer { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; margin-top: 16px; }
+.pv-sticky { position: sticky; top: 16px; }
+.pv-sticky .pv-label { margin-top: 2px; }
+.pv-phone {
+  width: 340px; max-width: 100%; margin: 0 auto;
+  background: #2b1a20; border-radius: 38px; padding: 10px;
+  box-shadow: 0 16px 40px rgba(74, 44, 53, .25);
+}
+.pv-phone .pv-notch { height: 22px; display: flex; align-items: center; justify-content: center; }
+.pv-phone .pv-notch::after { content: ""; width: 74px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .35); }
+.pv-phone .pv-screen { background: var(--blush); border-radius: 30px; overflow: hidden; }
+.pv-feedbar { text-align: center; font-weight: 700; color: var(--rose); padding: 10px; font-size: .95rem; border-bottom: 1px solid var(--line); }
+.pv-phone .pv { border: none; border-radius: 0; box-shadow: none; margin: 0 10px 12px; }
+@media (max-width: 760px) {
+  .composer { grid-template-columns: 1fr; }
+  .pv-sticky { position: static; }
+}
+
+/* ——— বিজ্ঞাপন কম্পোজার ও প্রিভিউ ——— */
+.file-drop {
+  display: block; border: 2px dashed #e0b8c2; border-radius: 16px;
+  padding: 22px 16px; text-align: center; background: #fff; cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.file-drop:hover { border-color: var(--rose); background: #fdf6f3; }
+.file-drop .fd-ic { color: var(--rose); margin-bottom: 4px; }
+.file-drop .fd-t { font-weight: 700; color: var(--rose); }
+.file-drop .fd-s { font-size: .88rem; color: var(--muted); }
+.file-drop input[type=file] { display: none; }
+#mediaName { display: block; margin-top: 8px; font-size: .88rem; color: var(--rose); }
+.or-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .88rem; margin: 16px 0 2px; }
+.or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.toggle-row { display: flex; align-items: center; gap: 10px; margin: 16px 0 2px; padding: 12px 14px; background: var(--blush-2); border-radius: 12px; }
+.toggle-row label { margin: 0; font-weight: 600; color: var(--rose); }
+.pv-label { font-size: .85rem; color: var(--muted); letter-spacing: 1px; margin: 20px 0 8px; text-transform: uppercase; }
+.pv {
+  display: block; background: #fff; border: 1px solid var(--line); border-radius: 18px;
+  overflow: hidden; box-shadow: 0 6px 20px rgba(142, 42, 70, .08);
+}
+.pv-media { position: relative; background: linear-gradient(135deg, #f9e8ec, #fbeef0); aspect-ratio: 16 / 8; overflow: hidden; }
+.pv-media img, .pv-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pv-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--gold); font-size: 2rem; }
+.pv-body { padding: 14px 16px 16px; }
+.pv-tag { display: inline-block; font-size: .78rem; letter-spacing: 1px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; }
+.pv-title { font-size: 1.12rem; font-weight: 700; color: var(--rose); margin-top: 8px; line-height: 1.5; }
+.pv-text { font-size: .92rem; color: var(--muted); margin-top: 2px; }
+.pv-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .9rem; font-weight: 700; color: var(--rose); }
+
+@media (max-width: 640px) {
   .stats { grid-template-columns: 1fr 1fr; }
+  main { padding: 8px 14px 30px; }
+}
+@media (max-width: 520px) {
+  nav { gap: 2px; padding: 5px; bottom: 10px; }
+  nav a { padding: 8px 10px; font-size: .85rem; gap: 4px; }
+  nav a .lbl-long { display: none; }
+  nav a .lbl-short { display: inline; }
+  header h1 { font-size: 1.7rem; }
+  .stat .num { font-size: 1.7rem; }
+  form button[type=submit] { width: 100%; }
+  .btn-row .btn, .btn-row button { flex: 1 1 auto; }
 }
 """
 
+def _icon(paths, size=15):
+    return ('<svg viewBox="0 0 24 24" width="%d" height="%d" fill="none" stroke="currentColor" '
+            'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>'
+            % (size, size, paths))
+
+
+ICON_HOME = _icon('<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>')
+ICON_BOOK = _icon('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>')
+ICON_PEN = _icon('<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>')
+ICON_CHAT = _icon('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>')
+ICON_TAG = _icon('<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.4"/>')
+ICON_FILE = _icon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/>', 20)
+ICON_HEART = _icon('<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>', 20)
+ICON_IMG = _icon('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>', 20)
+
 NAV = [
-    ("/", "হোম"),
-    ("/stories", "গল্পের তালিকা"),
-    ("/write", "লেখার স্টুডিও"),
-    ("/comments", "কমেন্ট"),
-    ("/ads", "বিজ্ঞাপন"),
+    ("/", "হোম", "হোম", ICON_HOME),
+    ("/stories", "গল্পের তালিকা", "গল্প", ICON_BOOK),
+    ("/write", "লেখার স্টুডিও", "লেখা", ICON_PEN),
+    ("/comments", "কমেন্ট", "কমেন্ট", ICON_CHAT),
+    ("/ads", "বিজ্ঞাপন", "বিজ্ঞাপন", ICON_TAG),
 ]
+
+
+AVATAR_COLORS = ["#8e2a46", "#c49a3c", "#a8435f", "#7a5c8a", "#b0703c", "#5f7a54", "#4a6b8a"]
+
+
+def avatar(name):
+    name = (name or "পাঠক").strip() or "পাঠক"
+    color = AVATAR_COLORS[sum(name.encode("utf-8")) % len(AVATAR_COLORS)]
+    return (f'<span class="avatar" style="background:{color}">'
+            f'{escape(name[:1])}</span>')
 
 
 def page(title, active, body):
     nav = "".join(
-        f'<a href="{href}" class="{"active" if href == active else ""}">{label}</a>'
-        for href, label in NAV
+        f'<a href="{href}" class="{"active" if href == active else ""}">{icon}'
+        f'<span class="lbl-long">{label}</span><span class="lbl-short">{short}</span></a>'
+        for href, label, short, icon in NAV
     )
+    msgs = get_flashed_messages()
+    toast_html = ""
+    if msgs:
+        inner = "".join('<div class="toast">' + escape(m) + "</div>" for m in msgs)
+        toast_html = '<div class="toasts">' + inner + "</div><script>" + TOAST_JS + "</script>"
     return f"""<!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -145,12 +425,119 @@ def page(title, active, body):
 <style>{CSS}</style>
 </head>
 <body>
-<header><h1>শব্দের শহর</h1><p>অ্যাডমিন ড্যাশবোর্ড — City of Words</p></header>
-<nav>{nav}</nav>
+{toast_html}
+<header><h1>শব্দের শহর</h1><p>অ্যাডমিন ড্যাশবোর্ড — City of Words</p><div class="orn"><span></span>❦<span></span></div></header>
 <main>{body}</main>
-<footer>শব্দের শহর • ড্যাশবোর্ড</footer>
+<nav>{nav}</nav>
+<footer><div class="orn">❦</div>শব্দের শহর • ড্যাশবোর্ড</footer>
 </body>
 </html>"""
+
+
+# টোস্ট ফিডব্যাক — কাজ শেষ হলে নরম বার্তা দেখিয়ে নিজে মিলিয়ে যায়।
+TOAST_JS = """
+setTimeout(function() {
+  var ts = document.querySelectorAll('.toast');
+  ts.forEach(function(t) { t.style.opacity = '0'; t.style.transform = 'translateY(-8px)'; });
+  setTimeout(function() {
+    ts.forEach(function(t) { t.remove(); });
+  }, 400);
+}, 2800);
+"""
+
+# গল্পের তালিকায় খোঁজা — টাইপ করলেই কার্ড ছাঁকা হয় (সার্ভারে যাওয়ার দরকার নেই)।
+STORY_SEARCH_JS = """
+function storySearchInit() {
+  var input = document.getElementById('storySearch');
+  if (!input) return;
+  input.addEventListener('input', function() {
+    var q = input.value.trim().toLowerCase();
+    var cards = document.querySelectorAll('.card.link');
+    var any = false;
+    cards.forEach(function(c) {
+      var show = !q || c.textContent.toLowerCase().indexOf(q) !== -1;
+      c.style.display = show ? '' : 'none';
+      if (show) any = true;
+    });
+    var empty = document.getElementById('searchEmpty');
+    if (empty) empty.style.display = any ? 'none' : 'block';
+  });
+}
+document.addEventListener('DOMContentLoaded', storySearchInit);
+"""
+
+# বিজ্ঞাপন কম্পোজারের লাইভ প্রিভিউ — টাইপ/ফাইল বাছলেই ফিডের কার্ডটা আপডেট হয়।
+ADS_PREVIEW_JS = """
+function pvSetText(id, val, fallback) {
+  var el = document.getElementById(id);
+  if (el) el.textContent = val || fallback;
+}
+function pvShowMedia(src, isVideo) {
+  var img = document.getElementById('pvImg');
+  var vid = document.getElementById('pvVid');
+  var ph = document.getElementById('pvPh');
+  if (!img || !vid || !ph) return;
+  if (src && isVideo) {
+    vid.src = src; vid.style.display = 'block';
+    img.style.display = 'none'; ph.style.display = 'none';
+  } else if (src) {
+    img.src = src; img.style.display = 'block';
+    vid.style.display = 'none'; ph.style.display = 'none';
+  } else {
+    img.style.display = 'none'; vid.style.display = 'none'; ph.style.display = 'flex';
+  }
+}
+function pvUpdate() {
+  var t = document.getElementById('adTitle');
+  var x = document.getElementById('adText');
+  var u = document.getElementById('adImgUrl');
+  var l = document.getElementById('adLink');
+  pvSetText('pvTitle', t ? t.value.trim() : '', 'মাত্র দশ টাকায় বিজ্ঞাপন দিন');
+  pvSetText('pvText', x ? x.value.trim() : '', 'আপনার গল্পের পাশে আপনার বিজ্ঞাপন');
+  var card = document.getElementById('pvCard');
+  if (card) card.href = (l && l.value.trim()) || '#';
+  if (!window._pvFileSrc) {
+    pvShowMedia(u ? u.value.trim() : '', false);
+  }
+}
+function pvInit() {
+  var ids = ['adTitle', 'adText', 'adImgUrl', 'adLink'];
+  ids.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', pvUpdate);
+  });
+  var media = document.getElementById('adMedia');
+  if (media) media.addEventListener('change', function(e) {
+    var f = e.target.files[0];
+    var nameEl = document.getElementById('mediaName');
+    if (nameEl) nameEl.textContent = f ? ('বেছে নেওয়া হয়েছে: ' + f.name) : '';
+    if (!f) { window._pvFileSrc = ''; pvUpdate(); return; }
+    var r = new FileReader();
+    r.onload = function(ev) {
+      window._pvFileSrc = ev.target.result;
+      pvShowMedia(ev.target.result, f.type.indexOf('video') === 0);
+    };
+    r.readAsDataURL(f);
+  });
+  pvUpdate();
+}
+document.addEventListener('DOMContentLoaded', pvInit);
+"""
+
+
+# CORS — গেটওয়ে (অন্য অরিজিন) যাতে /api/ads ও /health পড়তে পারে।
+@app.after_request
+def add_cors_headers(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    response.headers["Access-Control-Allow-Methods"] = "GET, OPTIONS"
+    return response
+
+
+@app.before_request
+def handle_preflight():
+    if request.method == "OPTIONS":
+        return ("", 204)
 
 
 # ---------------------------------------------------------------------------
@@ -159,6 +546,12 @@ def page(title, active, body):
 @app.route("/health")
 def health():
     return jsonify({"status": "ok"})
+
+
+@app.route("/uploads/<path:filename>")
+def uploaded_file(filename):
+    """সার্ভারে আপলোড করা বিজ্ঞাপনের ছবি/ভিডিও পরিবেশন করে।"""
+    return send_from_directory(UPLOAD_DIR, filename)
 
 
 @app.route("/")
@@ -172,24 +565,28 @@ def home():
     cards = ""
     for s in recent:
         cards += (
-            f'<div class="card"><h3><a href="/story/{s["id"]}">{escape(s["title"])}</a></h3>'
-            f'<p class="meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))} • '
-            f'{len(s.get("chapters", []))} পর্ব • ♥ {s.get("likes", 0)} • '
-            f'💬 {len(s.get("comments", []))}</p></div>'
+            f'<div class="card link"><a class="row" href="/story/{s["id"]}">'
+            f'<span class="row-cover">{escape((s.get("genre", "") or "গ")[:1])}</span>'
+            f'<span class="row-body">'
+            f'<span class="row-title">{escape(s["title"])}</span>'
+            f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))}</span>'
+            f'<span class="row-meta">{len(s.get("chapters", []))} পর্ব • ♥ {s.get("likes", 0)} লাইক • '
+            f'{len(s.get("comments", []))} কমেন্ট</span>'
+            f'</span></a></div>'
         )
     if not cards:
         cards = '<p class="empty">এখনো কোনো গল্প লেখা হয়নি। লেখার স্টুডিও থেকে প্রথম গল্পটি লিখুন।</p>'
     body = f"""
 <h2>এক নজরে</h2>
 <div class="stats">
-  <div class="stat"><div class="num">{len(stories)}</div><div class="lbl">গল্প</div></div>
-  <div class="stat"><div class="num">{chapters}</div><div class="lbl">পর্ব</div></div>
-  <div class="stat"><div class="num">{likes}</div><div class="lbl">লাইক</div></div>
-  <div class="stat"><div class="num">{comments}</div><div class="lbl">কমেন্ট</div></div>
+  <div class="stat"><div class="ic">{ICON_BOOK}</div><div class="num">{len(stories)}</div><div class="lbl">গল্প</div></div>
+  <div class="stat"><div class="ic">{ICON_FILE}</div><div class="num">{chapters}</div><div class="lbl">পর্ব</div></div>
+  <div class="stat"><div class="ic">{ICON_HEART}</div><div class="num">{likes}</div><div class="lbl">লাইক</div></div>
+  <div class="stat"><div class="ic">{ICON_CHAT}</div><div class="num">{comments}</div><div class="lbl">কমেন্ট</div></div>
 </div>
 <h2>সাম্প্রতিক গল্প</h2>
 {cards}
-<p><a class="btn" href="/write">✍ নতুন গল্প লিখুন</a></p>
+<p><a class="btn" href="/write">{ICON_PEN} নতুন গল্প লিখুন</a></p>
 """
     return page("হোম", "/", body)
 
@@ -199,18 +596,29 @@ def story_list():
     data = load_data()
     stories = sorted(data["stories"], key=lambda s: s.get("created", ""), reverse=True)
     if not stories:
-        body = '<h2>গল্পের তালিকা</h2><p class="empty">এখনো কোনো গল্প নেই।</p>'
+        body = ('<h2>গল্পের তালিকা</h2>'
+                '<div class="toolbar"><input type="search" id="storySearch" placeholder="গল্প খুঁজুন…" aria-label="গল্প খুঁজুন">'
+                '<a class="btn" href="/write">＋ নতুন গল্প</a></div>'
+                '<p class="empty">এখনো কোনো গল্প নেই।</p>')
     else:
         items = ""
         for s in stories:
             items += (
-                f'<div class="card"><h3><a href="/story/{s["id"]}">{escape(s["title"])}</a></h3>'
-                f'<p class="meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))} • '
-                f'{escape(s.get("created", ""))}</p>'
-                f'<p>{len(s.get("chapters", []))} পর্ব • ♥ {s.get("likes", 0)} লাইক • '
-                f'💬 {len(s.get("comments", []))} কমেন্ট</p></div>'
+                f'<div class="card link"><a class="row" href="/story/{s["id"]}">'
+                f'<span class="row-cover">{escape((s.get("genre", "") or "গ")[:1])}</span>'
+                f'<span class="row-body">'
+                f'<span class="row-title">{escape(s["title"])}</span>'
+                f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))} • '
+                f'{escape(s.get("created", ""))}</span>'
+                f'<span class="row-meta">{len(s.get("chapters", []))} পর্ব • ♥ {s.get("likes", 0)} লাইক • '
+                f'{len(s.get("comments", []))} কমেন্ট</span>'
+                f'</span></a></div>'
             )
-        body = f"<h2>গল্পের তালিকা ({len(stories)}টি)</h2>{items}"
+        body = (f"<h2>গল্পের তালিকা ({len(stories)}টি)</h2>"
+                f'<div class="toolbar"><input type="search" id="storySearch" placeholder="গল্প খুঁজুন…" aria-label="গল্প খুঁজুন">'
+                f'<a class="btn" href="/write">＋ নতুন গল্প</a></div>{items}'
+                f'<p class="empty" id="searchEmpty" style="display:none">খুঁজে পাওয়া যায়নি।</p>'
+                f'<script>{STORY_SEARCH_JS}</script>')
     return page("গল্পের তালিকা", "/stories", body)
 
 
@@ -233,19 +641,23 @@ def story_detail(story_id):
     comments_html = ""
     for c in s.get("comments", []):
         comments_html += (
-            f'<div class="card"><b>{escape(c.get("name", "পাঠক"))}</b> '
+            f'<div class="card"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
+            f'<div class="cbody"><b>{escape(c.get("name", "পাঠক"))}</b> '
             f'<span class="meta">{escape(c.get("created", ""))}</span>'
-            f'<p>{escape(c["text"])}</p></div>'
+            f'<p>{escape(c["text"])}</p></div></div></div>'
         )
     if not comments_html:
         comments_html = '<p class="empty">এখনো কোনো কমেন্ট নেই।</p>'
     body = f"""
 <h2>{escape(s["title"])}</h2>
-<p class="meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))} • {escape(s.get("created", ""))}</p>
+<p><span class="badge">{escape(s.get("genre", ""))}</span>
+<span class="meta">{escape(s.get("author", ""))} • {escape(s.get("created", ""))}</span></p>
+<div class="btn-row">
 <form method="post" action="/story/{s["id"]}/like" style="display:inline">
   <button type="submit">♥ লাইক ({s.get("likes", 0)})</button>
 </form>
 <a class="btn light" href="/story/{s["id"]}/chapter">＋ নতুন পর্ব যোগ করুন</a>
+</div>
 <h2>পর্বসমূহ</h2>
 {chapters_html}
 <h2>কমেন্ট ({len(s.get("comments", []))})</h2>
@@ -271,6 +683,7 @@ def like_story(story_id):
     if s:
         s["likes"] = s.get("likes", 0) + 1
         save_data(data)
+        flash("লাইক যোগ হয়েছে")
     return redirect(url_for("story_detail", story_id=story_id))
 
 
@@ -285,6 +698,7 @@ def add_comment(story_id):
             s.setdefault("comments", []).append(
                 {"name": name, "text": text, "created": now_str()})
             save_data(data)
+            flash("কমেন্ট পাঠানো হয়েছে")
     return redirect(url_for("story_detail", story_id=story_id))
 
 
@@ -309,14 +723,15 @@ def write():
             data["stories"].append(story)
             data["next_id"] += 1
             save_data(data)
+            flash("গল্প তৈরি হয়েছে")
             return redirect(url_for("story_detail", story_id=story["id"]))
     body = """
 <h2>লেখার স্টুডিও</h2>
-<p>নতুন গল্প তৈরি করুন। গল্প তৈরি হলে তার পাতা থেকে পর্ব যোগ করতে পারবেন।</p>
-<div class="card">
+<p class="lead">নতুন গল্প তৈরি করুন। গল্প তৈরি হলে তার পাতা থেকে পর্ব যোগ করতে পারবেন।</p>
+<div class="card studio">
   <form method="post">
     <label>গল্পের নাম</label>
-    <input type="text" name="title" placeholder="যেমন: রক্তজবা রাজনীতি" required>
+    <input type="text" name="title" placeholder="গল্পের নাম লিখুন…" required>
     <label>লেখক</label>
     <input type="text" name="author" placeholder="লেখকের নাম">
     <label>ধরন</label>
@@ -353,13 +768,14 @@ def add_chapter(story_id):
                 "created": now_str(),
             })
             save_data(data)
+            flash("পর্ব যোগ হয়েছে")
             return redirect(url_for("story_detail", story_id=story_id))
     body = f"""
 <h2>নতুন পর্ব — {escape(s["title"])}</h2>
-<div class="card">
+<div class="card studio">
   <form method="post">
     <label>পর্বের নাম</label>
-    <input type="text" name="title" placeholder="যেমন: পর্ব ১" required>
+    <input type="text" name="title" placeholder="পর্বের নাম লিখুন…" required>
     <label>পর্বের লেখা</label>
     <textarea name="text" placeholder="এখানে গল্পের পর্বটি লিখুন…" required></textarea>
     <button type="submit">পর্ব যোগ করুন</button>
@@ -384,10 +800,11 @@ def all_comments():
         rows = ""
         for s, c in items:
             rows += (
-                f'<div class="card"><b>{escape(c.get("name", "পাঠক"))}</b> '
+                f'<div class="card"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
+                f'<div class="cbody"><b>{escape(c.get("name", "পাঠক"))}</b> '
                 f'→ <a href="/story/{s["id"]}">{escape(s["title"])}</a> '
                 f'<span class="meta">{escape(c.get("created", ""))}</span>'
-                f'<p>{escape(c["text"])}</p></div>'
+                f'<p>{escape(c["text"])}</p></div></div></div>'
             )
         body = f"<h2>সব কমেন্ট ({len(items)}টি)</h2>{rows}"
     return page("কমেন্ট", "/comments", body)
@@ -403,17 +820,23 @@ def ads_page():
         link = (request.form.get("link") or "").strip()
         active = request.form.get("active") == "on"
         if title:
+            ad_id = data.get("next_ad_id", 1)
+            up_img, up_vid = save_media(request.files.get("media"), ad_id)
+            if up_img:
+                image_url = up_img
             data.setdefault("ads", []).append({
-                "id": data.get("next_ad_id", 1),
+                "id": ad_id,
                 "title": title,
                 "text": text,
                 "image_url": image_url,
+                "video_url": up_vid or "",
                 "link": link,
                 "active": active,
                 "created": now_str(),
             })
-            data["next_ad_id"] = data.get("next_ad_id", 1) + 1
+            data["next_ad_id"] = ad_id + 1
             save_data(data)
+            flash("বিজ্ঞাপন যোগ হয়েছে")
             return redirect(url_for("ads_page"))
     ads = sorted(data.get("ads", []), key=lambda a: a.get("created", ""), reverse=True)
     if not ads:
@@ -421,46 +844,90 @@ def ads_page():
     else:
         rows = ""
         for a in ads:
-            status = "✅ চালু" if a.get("active") else "⏸ বন্ধ"
-            img = (f'<p><img src="{escape(a.get("image_url", ""))}" alt="" '
-                   f'style="max-width:100%;border-radius:10px"></p>'
-                   if a.get("image_url") else "")
-            link_html = (f'<p><a href="{escape(a.get("link", ""))}" target="_blank" '
-                         f'rel="noopener">🔗 {escape(a.get("link", ""))}</a></p>'
+            status = ('<span class="pill-on">চালু</span>' if a.get("active")
+                      else '<span class="pill-off">বন্ধ</span>')
+            media = ""
+            if a.get("video_url"):
+                media = (f'<video src="{escape(a["video_url"])}" controls preload="metadata" '
+                         f'class="ad-img"></video>')
+            elif a.get("image_url"):
+                media = f'<img src="{escape(a["image_url"])}" alt="" class="ad-img">'
+            link_html = (f'<p><span class="meta">লিংক:</span> '
+                         f'<a href="{escape(a.get("link", ""))}" target="_blank" '
+                         f'rel="noopener">{escape(a.get("link", ""))}</a></p>'
                          if a.get("link") else "")
             rows += f"""<div class="card">
-<h3>{escape(a["title"])}</h3>
-<p class="meta">{status} • {escape(a.get("created", ""))}</p>
-{img}
+<h3 class="story-title">{escape(a["title"])}</h3>
+<p>{status} <span class="meta">• {escape(a.get("created", ""))}</span></p>
+{media}
 <p>{escape(a.get("text", ""))}</p>
 {link_html}
+<div class="btn-row">
 <form method="post" action="/ads/{a["id"]}/toggle" style="display:inline">
-  <button type="submit" class="btn light">{"বন্ধ করুন" if a.get("active") else "চালু করুন"}</button>
+  <button type="submit">{"বন্ধ করুন" if a.get("active") else "চালু করুন"}</button>
 </form>
 <form method="post" action="/ads/{a["id"]}/delete" style="display:inline"
       onsubmit="return confirm('এই বিজ্ঞাপনটি মুছে ফেলবেন?')">
-  <button type="submit" class="btn light">🗑 মুছুন</button>
+  <button type="submit" class="btn danger">মুছুন</button>
 </form>
+</div>
 </div>"""
     body = f"""
 <h2>বিজ্ঞাপন</h2>
-<p>নিজেদের বিজ্ঞাপন ব্যবস্থা — Google AdSense নয়। ছবি Cloudinary থেকে আসে।
-চালু বিজ্ঞাপনগুলো <code>/api/ads</code> থেকে গল্পের সাইটে দেখানো হয়।</p>
+<p class="lead">নিজেদের বিজ্ঞাপন ব্যবস্থা — Google AdSense নয়। ব্যানার বানান, ছবি বা ভিডিও দিন, ফিডে কেমন দেখাবে সঙ্গে সঙ্গে দেখে নিন।</p>
+<div class="composer">
 <div class="card">
-  <h3>নতুন বিজ্ঞাপন যোগ করুন</h3>
-  <form method="post">
-    <label>শিরোনাম</label>
-    <input type="text" name="title" placeholder="যেমন: নতুন বইয়ের বিজ্ঞাপন" required>
-    <label>ছোট লেখা</label>
-    <input type="text" name="text" placeholder="বিজ্ঞাপনের ছোট বিবরণ">
+  <h3>নতুন বিজ্ঞাপন বানান</h3>
+  <form method="post" enctype="multipart/form-data">
+    <label>ব্যানার — ছবি বা ভিডিও</label>
+    <label class="file-drop" for="adMedia">
+      <div class="fd-ic">{ICON_IMG}</div>
+      <div class="fd-t">ছবি বা ভিডিও বেছে নিন</div>
+      <div class="fd-s">PNG, JPG, GIF, MP4, WebM — সর্বোচ্চ ১৬ MB</div>
+      <input type="file" id="adMedia" name="media" accept="image/*,video/*">
+      <span id="mediaName"></span>
+    </label>
+    <div class="or-divider">অথবা</div>
     <label>ছবির লিংক (Cloudinary)</label>
-    <input type="text" name="image_url" placeholder="https://res.cloudinary.com/…">
+    <input type="text" id="adImgUrl" name="image_url" placeholder="https://res.cloudinary.com/…">
+    <p class="meta">দীর্ঘমেয়াদে রাখতে Cloudinary লিংক ব্যবহার করুন — সার্ভারে আপলোড করা ফাইল রিস্টার্টে মুছে যেতে পারে।</p>
+    <label>শিরোনাম</label>
+    <input type="text" id="adTitle" name="title" placeholder="যেমন: মাত্র দশ টাকায় বিজ্ঞাপন দিন" required>
+    <label>ছোট লেখা</label>
+    <input type="text" id="adText" name="text" placeholder="এক লাইনে বিজ্ঞাপনের কথা">
     <label>ক্লিক করলে যাবে (লিংক)</label>
-    <input type="text" name="link" placeholder="https://…">
-    <label><input type="checkbox" name="active" checked style="width:auto"> চালু রাখুন</label>
+    <input type="text" id="adLink" name="link" placeholder="https://…">
+    <div class="toggle-row">
+      <input type="checkbox" id="adActive" name="active" checked>
+      <label for="adActive">চালু রাখুন</label>
+    </div>
     <button type="submit">বিজ্ঞাপন যোগ করুন</button>
   </form>
 </div>
+<div class="pv-sticky">
+  <p class="pv-label">লাইভ প্রিভিউ — ফিডে এভাবে দেখাবে</p>
+  <div class="pv-phone">
+    <div class="pv-notch"></div>
+    <div class="pv-screen">
+      <div class="pv-feedbar">শব্দের শহর</div>
+  <a class="pv" id="pvCard" href="#" target="_blank" rel="noopener">
+    <div class="pv-media">
+      <img id="pvImg" alt="" style="display:none">
+      <video id="pvVid" muted loop playsinline style="display:none"></video>
+      <div class="pv-ph" id="pvPh">❦</div>
+    </div>
+    <div class="pv-body">
+      <span class="pv-tag">বিজ্ঞাপন</span>
+      <div class="pv-title" id="pvTitle">মাত্র দশ টাকায় বিজ্ঞাপন দিন</div>
+      <div class="pv-text" id="pvText">আপনার গল্পের পাশে আপনার বিজ্ঞাপন</div>
+      <span class="pv-link">বিস্তারিত দেখুন →</span>
+    </div>
+  </a>
+    </div>
+  </div>
+</div>
+</div>
+<script>{ADS_PREVIEW_JS}</script>
 <h2>সব বিজ্ঞাপন ({len(ads)}টি)</h2>
 {rows}
 """
@@ -473,6 +940,7 @@ def toggle_ad(ad_id):
     for a in data.get("ads", []):
         if a["id"] == ad_id:
             a["active"] = not a.get("active", False)
+            flash("বিজ্ঞাপন চালু হয়েছে" if a["active"] else "বিজ্ঞাপন বন্ধ হয়েছে")
             save_data(data)
             break
     return redirect(url_for("ads_page"))
@@ -483,6 +951,7 @@ def delete_ad(ad_id):
     data = load_data()
     data["ads"] = [a for a in data.get("ads", []) if a["id"] != ad_id]
     save_data(data)
+    flash("বিজ্ঞাপন মোছা হয়েছে")
     return redirect(url_for("ads_page"))
 
 
@@ -495,6 +964,7 @@ def api_ads():
             "title": a["title"],
             "text": a.get("text", ""),
             "image_url": a.get("image_url", ""),
+            "video_url": a.get("video_url", ""),
             "link": a.get("link", ""),
         }
         for a in data.get("ads", [])
