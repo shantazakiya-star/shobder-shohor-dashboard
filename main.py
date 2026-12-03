@@ -120,10 +120,6 @@ a { color: var(--rose); text-decoration: none; }
 /* ——— মাথা (মাস্টহেড) ——— */
 header { text-align: center; padding: 30px 16px 6px; }
 header h1 { margin: 0; font-size: 2.1rem; font-weight: 700; letter-spacing: .5px; line-height: 1.25; color: var(--rose); }
-header p { margin: 6px 0 0; font-size: .88rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
-.orn { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; color: var(--gold); font-size: .95rem; }
-.orn span { display: block; width: 52px; height: 1px; background: linear-gradient(90deg, transparent, #d9b45b); }
-.orn span:last-child { background: linear-gradient(90deg, #d9b45b, transparent); }
 
 /* ——— নেভিগেশন ——— */
 nav {
@@ -156,7 +152,6 @@ h2 {
 }
 h2:first-child { margin-top: 10px; }
 h3 { color: var(--rose); margin: 0 0 4px; }
-.lead { color: var(--muted); margin: 2px 0 14px; text-align: center; }
 
 /* ——— কার্ড ——— */
 .card {
@@ -175,11 +170,6 @@ h3 { color: var(--rose); margin: 0 0 4px; }
   box-shadow: 0 6px 22px rgba(142, 42, 70, .06);
 }
 .stat { background: var(--card); padding: 18px 6px 16px; text-align: center; }
-.stat .ic {
-  width: 38px; height: 38px; margin: 2px auto 6px; border-radius: 50%;
-  background: var(--blush-2); color: var(--rose);
-  display: flex; align-items: center; justify-content: center;
-}
 .stat .num { font-size: 2rem; font-weight: 700; color: var(--rose); line-height: 1.15; }
 .stat .lbl { font-size: .9rem; color: var(--muted); }
 
@@ -246,10 +236,8 @@ button:active, .btn:active { transform: translateY(0); }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .btn-row .btn, .btn-row button { margin-top: 10px; }
 
-/* ——— খালি অবস্থা ও ফুটার ——— */
+/* ——— খালি অবস্থা ——— */
 .empty { text-align: center; color: var(--muted); padding: 34px 12px; }
-footer { text-align: center; color: #b08a93; font-size: .82rem; padding: 10px 16px 26px; }
-footer .orn { color: var(--gold); margin: 0 0 6px; }
 .ad-img { max-width: 100%; border-radius: 12px; display: block; margin: 8px 0; }
 .story-title { margin: 0 0 2px; }
 
@@ -389,8 +377,6 @@ ICON_BOOK = _icon('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="
 ICON_PEN = _icon('<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>')
 ICON_CHAT = _icon('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>')
 ICON_TAG = _icon('<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.4"/>')
-ICON_FILE = _icon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/>', 20)
-ICON_HEART = _icon('<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>', 20)
 ICON_IMG = _icon('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>', 20)
 # মেগাফোন — গেটওয়ের ব্যানার ফলব্যাকের মতোই; ছবি না থাকলে প্রিভিউতে এটাই দেখায়।
 MEGAPHONE = ('<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" '
@@ -442,7 +428,6 @@ def page(title, active, body):
 <header><h1>শব্দের শহর</h1></header>
 <main>{body}</main>
 <nav>{nav}</nav>
-<footer>শব্দের শহর • ড্যাশবোর্ড</footer>
 </body>
 </html>"""
 
@@ -652,14 +637,14 @@ def home():
             f'</span></a></div>'
         )
     if not cards:
-        cards = '<p class="empty">এখনো কোনো গল্প লেখা হয়নি। লেখার স্টুডিও থেকে প্রথম গল্পটি লিখুন।</p>'
+        cards = '<p class="empty">এখনো কোনো গল্প নেই।</p>'
     body = f"""
 <h2>এক নজরে</h2>
 <div class="stats">
-  <div class="stat"><div class="ic">{ICON_BOOK}</div><div class="num">{len(stories)}</div><div class="lbl">গল্প</div></div>
-  <div class="stat"><div class="ic">{ICON_FILE}</div><div class="num">{chapters}</div><div class="lbl">পর্ব</div></div>
-  <div class="stat"><div class="ic">{ICON_HEART}</div><div class="num">{likes}</div><div class="lbl">লাইক</div></div>
-  <div class="stat"><div class="ic">{ICON_CHAT}</div><div class="num">{comments}</div><div class="lbl">কমেন্ট</div></div>
+  <div class="stat"><div class="num">{len(stories)}</div><div class="lbl">গল্প</div></div>
+  <div class="stat"><div class="num">{chapters}</div><div class="lbl">পর্ব</div></div>
+  <div class="stat"><div class="num">{likes}</div><div class="lbl">লাইক</div></div>
+  <div class="stat"><div class="num">{comments}</div><div class="lbl">কমেন্ট</div></div>
 </div>
 <h2>সাম্প্রতিক গল্প</h2>
 {cards}
@@ -691,7 +676,7 @@ def story_list():
                 f'{len(s.get("comments", []))} কমেন্ট</span>'
                 f'</span></a></div>'
             )
-        body = (f"<h2>গল্পের তালিকা ({len(stories)}টি)</h2>"
+        body = (f"<h2>গল্পের তালিকা</h2>"
                 f'<div class="toolbar"><input type="search" id="storySearch" placeholder="গল্প খুঁজুন…" aria-label="গল্প খুঁজুন">'
                 f'<a class="btn" href="/write">＋ নতুন গল্প</a></div>{items}'
                 f'<p class="empty" id="searchEmpty" style="display:none">খুঁজে পাওয়া যায়নি।</p>'
@@ -705,7 +690,7 @@ def story_detail(story_id):
     s = get_story(data, story_id)
     if not s:
         return page("গল্প পাওয়া যায়নি", "/stories",
-                    '<p class="empty">এই গল্পটি খুঁজে পাওয়া যায়নি।</p>'), 404
+                    '<p class="empty">গল্পটি পাওয়া যায়নি।</p>'), 404
     chapters_html = ""
     for ch in s.get("chapters", []):
         chapters_html += (
@@ -714,7 +699,7 @@ def story_detail(story_id):
             f'<p class="meta">{escape(ch.get("created", ""))}</p></div>'
         )
     if not chapters_html:
-        chapters_html = '<p class="empty">এখনো কোনো পর্ব যোগ হয়নি।</p>'
+        chapters_html = '<p class="empty">এখনো কোনো পর্ব নেই।</p>'
     comments_html = ""
     for c in s.get("comments", []):
         comments_html += (
@@ -733,11 +718,11 @@ def story_detail(story_id):
 <form method="post" action="/story/{s["id"]}/like" style="display:inline">
   <button type="submit">♥ লাইক ({s.get("likes", 0)})</button>
 </form>
-<a class="btn light" href="/story/{s["id"]}/chapter">＋ নতুন পর্ব যোগ করুন</a>
+<a class="btn light" href="/story/{s["id"]}/chapter">＋ নতুন পর্ব</a>
 </div>
-<h2>পর্বসমূহ</h2>
+<h2>পর্ব</h2>
 {chapters_html}
-<h2>কমেন্ট ({len(s.get("comments", []))})</h2>
+<h2>কমেন্ট</h2>
 {comments_html}
 <div class="card">
   <h3>কমেন্ট লিখুন</h3>
@@ -745,7 +730,7 @@ def story_detail(story_id):
     <label>নাম</label>
     <input type="text" name="name" placeholder="আপনার নাম" required>
     <label>কমেন্ট</label>
-    <textarea name="text" rows="3" style="min-height:90px" placeholder="কেমন লাগলো জানান…" required></textarea>
+    <textarea name="text" rows="3" style="min-height:90px" placeholder="লিখুন…" required></textarea>
     <button type="submit">কমেন্ট পাঠান</button>
   </form>
 </div>
@@ -804,7 +789,6 @@ def write():
             return redirect(url_for("story_detail", story_id=story["id"]))
     body = """
 <h2>লেখার স্টুডিও</h2>
-<p class="lead">নতুন গল্প তৈরি করুন। গল্প তৈরি হলে তার পাতা থেকে পর্ব যোগ করতে পারবেন।</p>
 <div class="card studio">
   <form method="post">
     <label>গল্পের নাম</label>
@@ -833,7 +817,7 @@ def add_chapter(story_id):
     s = get_story(data, story_id)
     if not s:
         return page("গল্প পাওয়া যায়নি", "/stories",
-                    '<p class="empty">এই গল্পটি খুঁজে পাওয়া যায়নি।</p>'), 404
+                    '<p class="empty">গল্পটি পাওয়া যায়নি।</p>'), 404
     if request.method == "POST":
         title = (request.form.get("title") or "").strip()
         text = (request.form.get("text") or "").strip()
@@ -854,11 +838,11 @@ def add_chapter(story_id):
     <label>পর্বের নাম</label>
     <input type="text" name="title" placeholder="পর্বের নাম লিখুন…" required>
     <label>পর্বের লেখা</label>
-    <textarea name="text" placeholder="এখানে গল্পের পর্বটি লিখুন…" required></textarea>
+    <textarea name="text" placeholder="লিখুন…" required></textarea>
     <button type="submit">পর্ব যোগ করুন</button>
   </form>
 </div>
-<p><a href="/story/{s["id"]}">← গল্পে ফিরে যান</a></p>
+<p><a href="/story/{s["id"]}">← গল্প</a></p>
 """
     return page("নতুন পর্ব", "/stories", body)
 
@@ -872,7 +856,7 @@ def all_comments():
             items.append((s, c))
     items.sort(key=lambda sc: sc[1].get("created", ""), reverse=True)
     if not items:
-        body = '<h2>কমেন্ট</h2><p class="empty">এখনো কোনো কমেন্ট আসেনি।</p>'
+        body = '<h2>কমেন্ট</h2><p class="empty">এখনো কোনো কমেন্ট নেই।</p>'
     else:
         rows = ""
         for s, c in items:
@@ -883,7 +867,7 @@ def all_comments():
                 f'<span class="meta">{escape(c.get("created", ""))}</span>'
                 f'<p>{escape(c["text"])}</p></div></div></div>'
             )
-        body = f"<h2>সব কমেন্ট ({len(items)}টি)</h2>{rows}"
+        body = f"<h2>কমেন্ট</h2>{rows}"
     return page("কমেন্ট", "/comments", body)
 
 
@@ -917,7 +901,7 @@ def ads_page():
             return redirect(url_for("ads_page"))
     ads = sorted(data.get("ads", []), key=lambda a: a.get("created", ""), reverse=True)
     if not ads:
-        rows = '<p class="empty">এখনো কিছু যোগ হয়নি।</p>'
+        rows = '<p class="empty">এখনো কিছু নেই।</p>'
     else:
         rows = ""
         for a in ads:
@@ -929,8 +913,7 @@ def ads_page():
                          f'class="ad-img"></video>')
             elif a.get("image_url"):
                 media = f'<img src="{escape(a["image_url"])}" alt="" class="ad-img">'
-            link_html = (f'<p><span class="meta">লিংক:</span> '
-                         f'<a href="{escape(a.get("link", ""))}" target="_blank" '
+            link_html = (f'<p><a href="{escape(a.get("link", ""))}" target="_blank" '
                          f'rel="noopener">{escape(a.get("link", ""))}</a></p>'
                          if a.get("link") else "")
             rows += f"""<div class="card">
