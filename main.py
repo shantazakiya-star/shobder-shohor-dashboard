@@ -90,8 +90,7 @@ def get_story(data, story_id):
 # ---------------------------------------------------------------------------
 # UI — নরম রোমান্টিক সাজ (blush / rosewood / gold, Noto Serif Bengali)
 # ---------------------------------------------------------------------------
-CSS = """
-* { box-sizing: border-box; }
+CSS = """* { box-sizing: border-box; }
 :root {
   --blush: #fdf6f3;
   --blush-2: #f9e8ec;
@@ -109,69 +108,71 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   padding-bottom: 96px;
-  background:
-    radial-gradient(640px 320px at 50% -80px, #fbe3e7 0, rgba(251, 227, 231, 0) 70%),
-    #fdf6f3;
+  background: #fdf6f3;
   color: var(--ink);
   font-family: 'Noto Serif Bengali', serif; line-height: 1.8;
 }
 a { color: var(--rose); text-decoration: none; }
 
-/* ——— মাথা (মাস্টহেড) ——— */
-header { text-align: center; padding: 30px 16px 6px; }
-header h1 { margin: 0; font-size: 2.1rem; font-weight: 700; letter-spacing: .5px; line-height: 1.25; color: var(--rose); }
+/* ——— মাথা: শুধু শিরোনাম, তার নিচে আর কিছু নয় ——— */
+header { text-align: center; padding: 34px 16px 20px; border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; font-size: 2rem; font-weight: 700; letter-spacing: .5px; line-height: 1.25; color: var(--rose); }
 
-/* ——— নেভিগেশন ——— */
+/* ——— নেভিগেশন: সরু, ঠিক মাঝখানে, কখনো কাত নয় ——— */
 nav {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 30;
-  display: flex; gap: 4px;
-  padding: 6px; background: rgba(255, 253, 252, .96);
+  display: flex; gap: 2px; width: max-content; max-width: calc(100vw - 24px);
+  padding: 5px; background: rgba(255, 253, 252, .96);
   backdrop-filter: blur(10px);
   border: 1px solid var(--line); border-radius: 999px;
-  box-shadow: 0 10px 30px rgba(142, 42, 70, .18);
-  max-width: calc(100vw - 20px);
+  box-shadow: 0 8px 24px rgba(142, 42, 70, .16);
+  overflow: hidden;
 }
 nav a {
   display: inline-flex; align-items: center; gap: 6px;
-  border-radius: 999px; padding: 8px 14px; min-height: 44px; font-size: .92rem; color: var(--rose);
-  white-space: nowrap; transition: all .18s ease;
+  border-radius: 999px; padding: 7px 13px; min-height: 40px; font-size: .9rem; color: var(--rose);
+  white-space: nowrap; transition: background .18s ease, color .18s ease;
 }
 nav a svg { flex: none; }
 nav a.active {
   background: linear-gradient(135deg, var(--rose-soft), var(--rose));
   color: #fff;
-  box-shadow: 0 4px 12px rgba(142, 42, 70, .3);
+  box-shadow: 0 3px 10px rgba(142, 42, 70, .28);
 }
 nav a .lbl-short { display: none; }
 
-main { max-width: 720px; margin: 0 auto; padding: 10px 16px 40px; }
+main { max-width: 720px; margin: 0 auto; padding: 32px 16px 40px; }
 
+/* ——— শিরোনাম: বামে, শান্ত; বিভাগ-লেবেল: ছোট, রেখা দিয়ে ——— */
 h2 {
-  text-align: center; color: var(--rose); font-size: 1.45rem;
-  margin: 30px 0 8px; line-height: 1.4;
+  color: var(--rose); font-size: 1.35rem; font-weight: 700;
+  margin: 0 0 14px; line-height: 1.45; text-align: left;
 }
-h2:first-child { margin-top: 10px; }
-h3 { color: var(--rose); margin: 0 0 4px; }
+h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
+.sec { display: flex; align-items: center; gap: 12px; margin: 36px 0 12px; color: var(--rose); font-size: .95rem; font-weight: 700; letter-spacing: .4px; }
+.sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.sec:first-child { margin-top: 0; }
 
-/* ——— কার্ড ——— */
+/* ——— কার্ড: সমতল, হালকা রেখা, প্রায় ছায়াহীন ——— */
 .card {
-  background: var(--card); border: 1px solid var(--line); border-radius: 20px;
-  padding: 20px 22px; margin: 16px 0;
-  box-shadow: 0 6px 22px rgba(142, 42, 70, .06);
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 18px 20px; margin: 12px 0;
+  box-shadow: 0 1px 3px rgba(142, 42, 70, .06);
 }
-.card.link { transition: transform .18s ease, box-shadow .18s ease; }
-.card.link:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(142, 42, 70, .12); }
+.card.link { transition: border-color .18s ease, box-shadow .18s ease; }
+.card.link:hover { border-color: #e0b8c2; box-shadow: 0 2px 8px rgba(142, 42, 70, .08); }
 
-/* ——— পরিসংখ্যান ——— */
+/* ——— পরিসংখ্যান: শান্ত ফালি, সমান ঘর, সারণি-সংখ্যা ——— */
 .stats {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
-  background: var(--line); border: 1px solid var(--line); border-radius: 20px;
-  overflow: hidden; margin-top: 16px;
-  box-shadow: 0 6px 22px rgba(142, 42, 70, .06);
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  overflow: hidden; margin: 0 0 8px;
+  box-shadow: 0 1px 3px rgba(142, 42, 70, .06);
 }
-.stat { background: var(--card); padding: 18px 6px 16px; text-align: center; }
-.stat .num { font-size: 2rem; font-weight: 700; color: var(--rose); line-height: 1.15; }
-.stat .lbl { font-size: .9rem; color: var(--muted); }
+.stat { padding: 18px 4px 16px; text-align: center; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat .num { font-size: 1.7rem; font-weight: 700; color: var(--rose); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat .lbl { font-size: .82rem; color: var(--muted); letter-spacing: .3px; margin-top: 2px; }
 
 /* ——— ব্যাজ ও মেটা ——— */
 .meta { font-size: .85rem; color: var(--muted); }
@@ -187,12 +188,21 @@ h3 { color: var(--rose); margin: 0 0 4px; }
 .pill-on { background: #f3e8c8; color: #7a5c14; border: 1px solid #e3cd9a; }
 .pill-off { background: #f0e6e8; color: var(--muted); border: 1px solid #e0cdd2; }
 
-/* ——— পর্ব ও কমেন্ট ——— */
+/* ——— পর্ব: খোলা পড়ার পাতা, রেখা দিয়ে আলাদা ——— */
+.card.read {
+  background: transparent; border: none; border-bottom: 1px solid var(--line);
+  border-radius: 0; box-shadow: none; padding: 6px 2px 22px;
+}
 .chapter { white-space: pre-wrap; font-size: 1.05rem; line-height: 2; }
 .chapter::first-letter {
-  font-size: 2.7em; float: left; line-height: .9; padding: 4px 10px 0 0;
+  font-size: 2.7em; float: left; line-height: .92; padding: 5px 10px 0 0;
   color: var(--rose); font-weight: 700;
 }
+
+/* ——— কমেন্ট: একটাই তালিকা, রেখা দিয়ে আলাদা সারি ——— */
+.list { padding: 4px 20px; }
+.list .cmt { padding: 16px 0; }
+.list .cmt + .cmt { border-top: 1px solid var(--line); }
 .comment { display: flex; gap: 12px; align-items: flex-start; }
 .avatar {
   flex: none; width: 38px; height: 38px; border-radius: 50%;
@@ -204,9 +214,9 @@ h3 { color: var(--rose); margin: 0 0 4px; }
 .comment .cbody p { margin: 2px 0 0; }
 
 /* ——— ফর্ম ——— */
-label { display: block; margin: 14px 0 5px; font-weight: 600; color: var(--rose); font-size: .95rem; }
+label { display: block; margin: 16px 0 6px; font-weight: 600; color: var(--rose); font-size: .95rem; }
 input[type=text], select, textarea {
-  width: 100%; padding: 12px 14px; border: 1.5px solid #e6c3cb; border-radius: 12px;
+  width: 100%; padding: 11px 14px; border: 1.5px solid #e6c3cb; border-radius: 12px;
   font-family: 'Noto Serif Bengali', serif; font-size: 1rem; background: #fff; color: var(--ink);
   transition: border-color .15s ease, box-shadow .15s ease;
 }
@@ -222,56 +232,57 @@ button, .btn {
   color: #fff; border: none; border-radius: 999px; padding: 11px 24px;
   font-family: 'Noto Serif Bengali', serif; font-size: 1rem; font-weight: 600;
   cursor: pointer; margin-top: 14px; min-height: 48px;
-  box-shadow: 0 6px 16px rgba(142, 42, 70, .25);
+  box-shadow: 0 4px 12px rgba(142, 42, 70, .22);
   transition: transform .15s ease, box-shadow .15s ease;
   text-decoration: none;
 }
-button:hover, .btn:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(142, 42, 70, .3); }
+button:hover, .btn:hover { transform: translateY(-1px); box-shadow: 0 7px 16px rgba(142, 42, 70, .28); }
 button:active, .btn:active { transform: translateY(0); }
 .btn.gold { background: linear-gradient(135deg, #d9b45b, var(--gold)); color: #4a3410; }
 .btn.light { background: #fff; color: var(--rose); border: 1.5px solid #e0b8c2; box-shadow: none; }
 .btn.light:hover { border-color: var(--rose); }
 .btn.danger { background: #fff; color: #a33; border: 1.5px solid #e5b8b8; box-shadow: none; }
 .btn.danger:hover { border-color: #a33; }
-.btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.btn-row .btn, .btn-row button { margin-top: 10px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.btn-row form { display: flex; }
+.btn-row .btn, .btn-row button { margin-top: 0; }
 
 /* ——— খালি অবস্থা ——— */
-.empty { text-align: center; color: var(--muted); padding: 34px 12px; }
+.empty { text-align: center; color: var(--muted); padding: 40px 12px; font-size: .95rem; }
 .ad-img { max-width: 100%; border-radius: 12px; display: block; margin: 8px 0; }
 .story-title { margin: 0 0 2px; }
 
 /* ——— ফিড-স্টাইল সারি (গল্পের তালিকা) ——— */
 .row { display: flex; gap: 14px; align-items: flex-start; color: inherit; }
 .row-cover {
-  flex: none; width: 62px; height: 62px; border-radius: 16px;
+  flex: none; width: 56px; height: 56px; border-radius: 14px;
   background: linear-gradient(135deg, #f9e8ec, #f3dde3);
   border: 1px solid var(--line);
   display: flex; align-items: center; justify-content: center;
-  font-size: 1.5rem; font-weight: 700; color: var(--rose);
+  font-size: 1.4rem; font-weight: 700; color: var(--rose);
 }
 .row-body { flex: 1; min-width: 0; }
-.row-title { display: block; font-size: 1.12rem; font-weight: 700; color: var(--rose); line-height: 1.5; }
-.row-meta { display: block; font-size: .85rem; color: var(--muted); margin-top: 2px; }
+.row-title { display: block; font-size: 1.08rem; font-weight: 700; color: var(--rose); line-height: 1.5; }
+.row-meta { display: block; font-size: .84rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 
 /* ——— লেখার স্টুডিও (ডিসট্রাকশন-ফ্রি) ——— */
 .card.studio { background: transparent; border: none; box-shadow: none; padding: 4px 2px; }
 .card.studio input[name=title] {
   border: none; border-bottom: 1.5px solid #e6c3cb; border-radius: 0;
   background: transparent; padding: 8px 2px;
-  font-size: 1.35rem; font-weight: 700; color: var(--rose);
+  font-size: 1.3rem; font-weight: 700; color: var(--rose);
 }
 .card.studio input[name=title]:focus { box-shadow: none; border-bottom-color: var(--rose); }
 .card.studio textarea {
   border: none; background: transparent; padding: 8px 2px;
-  font-size: 1.08rem; line-height: 2; min-height: 320px;
+  font-size: 1.08rem; line-height: 2; min-height: 340px;
 }
 .card.studio textarea:focus { box-shadow: none; }
 
 /* ——— টুলবার (খোঁজা + প্রাইমারি অ্যাকশন) ——— */
 .toolbar { display: flex; gap: 10px; align-items: center; margin: 16px 0 4px; }
 .toolbar input[type=search] {
-  flex: 1; min-width: 0; padding: 11px 16px; border: 1.5px solid #e6c3cb;
+  flex: 1; min-width: 0; padding: 10px 16px; border: 1.5px solid #e6c3cb;
   border-radius: 999px; font-family: 'Noto Serif Bengali', serif; font-size: 1rem;
   background: #fff; color: var(--ink);
 }
@@ -350,17 +361,21 @@ button:active, .btn:active { transform: translateY(0); }
   .composer .card { padding: 22px 16px 24px; }
 }
 
-@media (max-width: 640px) {
-  .stats { grid-template-columns: 1fr 1fr; }
-  main { padding: 8px 14px 30px; }
-}
-@media (max-width: 520px) {
-  nav { gap: 2px; padding: 5px; bottom: 10px; }
-  nav a { padding: 8px 10px; font-size: .85rem; gap: 4px; }
+@media (max-width: 680px) {
   nav a .lbl-long { display: none; }
   nav a .lbl-short { display: inline; }
-  header h1 { font-size: 1.7rem; }
-  .stat .num { font-size: 1.7rem; }
+  nav a { padding: 7px 11px; font-size: .86rem; gap: 4px; }
+  header h1 { font-size: 1.75rem; }
+  main { padding: 26px 14px 32px; }
+  .stat .num { font-size: 1.5rem; }
+}
+@media (max-width: 640px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat:nth-child(3) { border-left: none; }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 520px) {
+  nav { gap: 2px; padding: 4px; bottom: 10px; }
   form button[type=submit] { width: 100%; }
   .btn-row .btn, .btn-row button { flex: 1 1 auto; }
 }
@@ -639,14 +654,13 @@ def home():
     if not cards:
         cards = '<p class="empty">এখনো কোনো গল্প নেই।</p>'
     body = f"""
-<h2>এক নজরে</h2>
 <div class="stats">
   <div class="stat"><div class="num">{len(stories)}</div><div class="lbl">গল্প</div></div>
   <div class="stat"><div class="num">{chapters}</div><div class="lbl">পর্ব</div></div>
   <div class="stat"><div class="num">{likes}</div><div class="lbl">লাইক</div></div>
   <div class="stat"><div class="num">{comments}</div><div class="lbl">কমেন্ট</div></div>
 </div>
-<h2>সাম্প্রতিক গল্প</h2>
+<div class="sec"><span>সাম্প্রতিক গল্প</span></div>
 {cards}
 <p><a class="btn" href="/write">{ICON_PEN} নতুন গল্প লিখুন</a></p>
 """
@@ -694,7 +708,7 @@ def story_detail(story_id):
     chapters_html = ""
     for ch in s.get("chapters", []):
         chapters_html += (
-            f'<div class="card"><h3>{escape(ch["title"])}</h3>'
+            f'<div class="card read"><h3>{escape(ch["title"])}</h3>'
             f'<div class="chapter">{escape(ch["text"])}</div>'
             f'<p class="meta">{escape(ch.get("created", ""))}</p></div>'
         )
@@ -703,26 +717,28 @@ def story_detail(story_id):
     comments_html = ""
     for c in s.get("comments", []):
         comments_html += (
-            f'<div class="card"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
+            f'<div class="cmt"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
             f'<div class="cbody"><b>{escape(c.get("name", "পাঠক"))}</b> '
             f'<span class="meta">{escape(c.get("created", ""))}</span>'
             f'<p>{escape(c["text"])}</p></div></div></div>'
         )
     if not comments_html:
         comments_html = '<p class="empty">এখনো কোনো কমেন্ট নেই।</p>'
+    else:
+        comments_html = '<div class="card list">' + comments_html + '</div>'
     body = f"""
 <h2>{escape(s["title"])}</h2>
 <p><span class="badge">{escape(s.get("genre", ""))}</span>
 <span class="meta">{escape(s.get("author", ""))} • {escape(s.get("created", ""))}</span></p>
 <div class="btn-row">
-<form method="post" action="/story/{s["id"]}/like" style="display:inline">
+<form method="post" action="/story/{s["id"]}/like" style="display:flex">
   <button type="submit">♥ লাইক ({s.get("likes", 0)})</button>
 </form>
 <a class="btn light" href="/story/{s["id"]}/chapter">＋ নতুন পর্ব</a>
 </div>
-<h2>পর্ব</h2>
+<div class="sec"><span>পর্ব</span></div>
 {chapters_html}
-<h2>কমেন্ট</h2>
+<div class="sec"><span>কমেন্ট</span></div>
 {comments_html}
 <div class="card">
   <h3>কমেন্ট লিখুন</h3>
@@ -861,13 +877,13 @@ def all_comments():
         rows = ""
         for s, c in items:
             rows += (
-                f'<div class="card"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
+                f'<div class="cmt"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
                 f'<div class="cbody"><b>{escape(c.get("name", "পাঠক"))}</b> '
                 f'→ <a href="/story/{s["id"]}">{escape(s["title"])}</a> '
                 f'<span class="meta">{escape(c.get("created", ""))}</span>'
                 f'<p>{escape(c["text"])}</p></div></div></div>'
             )
-        body = f"<h2>কমেন্ট</h2>{rows}"
+        body = f"<h2>কমেন্ট</h2><div class=\"card list\">{rows}</div>"
     return page("কমেন্ট", "/comments", body)
 
 
