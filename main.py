@@ -154,7 +154,6 @@ h2 {
   text-align: center; color: var(--rose); font-size: 1.45rem;
   margin: 30px 0 8px; line-height: 1.4;
 }
-h2::after { content: "❦"; display: block; font-size: .95rem; color: var(--gold); margin-top: 4px; }
 h2:first-child { margin-top: 10px; }
 h3 { color: var(--rose); margin: 0 0 4px; }
 .lead { color: var(--muted); margin: 2px 0 14px; text-align: center; }
@@ -249,7 +248,6 @@ button:active, .btn:active { transform: translateY(0); }
 
 /* ——— খালি অবস্থা ও ফুটার ——— */
 .empty { text-align: center; color: var(--muted); padding: 34px 12px; }
-.empty::before { content: "❦"; display: block; font-size: 1.7rem; color: var(--gold); margin-bottom: 6px; }
 footer { text-align: center; color: #b08a93; font-size: .82rem; padding: 10px 16px 26px; }
 footer .orn { color: var(--gold); margin: 0 0 6px; }
 .ad-img { max-width: 100%; border-radius: 12px; display: block; margin: 8px 0; }
@@ -426,10 +424,10 @@ def page(title, active, body):
 </head>
 <body>
 {toast_html}
-<header><h1>শব্দের শহর</h1><p>অ্যাডমিন ড্যাশবোর্ড — City of Words</p><div class="orn"><span></span>❦<span></span></div></header>
+<header><h1>শব্দের শহর</h1></header>
 <main>{body}</main>
 <nav>{nav}</nav>
-<footer><div class="orn">❦</div>শব্দের শহর • ড্যাশবোর্ড</footer>
+<footer>শব্দের শহর • ড্যাশবোর্ড</footer>
 </body>
 </html>"""
 
@@ -914,7 +912,7 @@ def ads_page():
     <div class="pv-media">
       <img id="pvImg" alt="" style="display:none">
       <video id="pvVid" muted loop playsinline style="display:none"></video>
-      <div class="pv-ph" id="pvPh">❦</div>
+      <div class="pv-ph" id="pvPh"></div>
     </div>
     <div class="pv-body">
       <span class="pv-tag">বিজ্ঞাপন</span>
