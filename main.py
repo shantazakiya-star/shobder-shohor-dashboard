@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-শব্দের শহর — অ্যাডমিন ড্যাশবোর্ড (City of Words — Admin Dashboard)
+শব্দের শহর — ড্যাশবোর্ড
 
 এক ফাইলের Flask অ্যাপ। গল্প লেখা, পর্ব যোগ করা, গল্পের তালিকা, কমেন্ট ও
 লাইক-পরিসংখ্যান দেখা যায়। ডেটা পাশের stories.json ফাইলে থাকে — কোনো
@@ -303,54 +303,64 @@ footer .orn { color: var(--gold); margin: 0 0 6px; }
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-/* ——— কম্পোজার: বামে ফর্ম, ডানে ফোন-আকৃতির প্রিভিউ ——— */
-.composer { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; margin-top: 16px; }
-.pv-sticky { position: sticky; top: 16px; }
-.pv-sticky .pv-label { margin-top: 2px; }
-.pv-phone {
-  width: 340px; max-width: 100%; margin: 0 auto;
-  background: #2b1a20; border-radius: 38px; padding: 10px;
-  box-shadow: 0 16px 40px rgba(74, 44, 53, .25);
-}
-.pv-phone .pv-notch { height: 22px; display: flex; align-items: center; justify-content: center; }
-.pv-phone .pv-notch::after { content: ""; width: 74px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .35); }
-.pv-phone .pv-screen { background: var(--blush); border-radius: 30px; overflow: hidden; }
-.pv-feedbar { text-align: center; font-weight: 700; color: var(--rose); padding: 10px; font-size: .95rem; border-bottom: 1px solid var(--line); }
-.pv-phone .pv { border: none; border-radius: 0; box-shadow: none; margin: 0 10px 12px; }
-@media (max-width: 760px) {
-  .composer { grid-template-columns: 1fr; }
-  .pv-sticky { position: static; }
-}
-
-/* ——— বিজ্ঞাপন কম্পোজার ও প্রিভিউ ——— */
-.file-drop {
-  display: block; border: 2px dashed #e0b8c2; border-radius: 16px;
-  padding: 22px 16px; text-align: center; background: #fff; cursor: pointer;
-  transition: border-color .15s ease, background .15s ease;
-}
-.file-drop:hover { border-color: var(--rose); background: #fdf6f3; }
-.file-drop .fd-ic { color: var(--rose); margin-bottom: 4px; }
-.file-drop .fd-t { font-weight: 700; color: var(--rose); }
-.file-drop .fd-s { font-size: .88rem; color: var(--muted); }
-.file-drop input[type=file] { display: none; }
-#mediaName { display: block; margin-top: 8px; font-size: .88rem; color: var(--rose); }
-.or-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .88rem; margin: 16px 0 2px; }
-.or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.toggle-row { display: flex; align-items: center; gap: 10px; margin: 16px 0 2px; padding: 12px 14px; background: var(--blush-2); border-radius: 12px; }
-.toggle-row label { margin: 0; font-weight: 600; color: var(--rose); }
-.pv-label { font-size: .85rem; color: var(--muted); letter-spacing: 1px; margin: 20px 0 8px; text-transform: uppercase; }
-.pv {
-  display: block; background: #fff; border: 1px solid var(--line); border-radius: 18px;
-  overflow: hidden; box-shadow: 0 6px 20px rgba(142, 42, 70, .08);
-}
-.pv-media { position: relative; background: linear-gradient(135deg, #f9e8ec, #fbeef0); aspect-ratio: 16 / 8; overflow: hidden; }
+/* ——— বিজ্ঞাপন: একটাই শান্ত কলাম — উপরে ফিডের মতো প্রিভিউ, নিচে ফর্ম ——— */
+.composer { margin-top: 18px; }
+.pv-label { display: flex; justify-content: flex-end; margin: 4px 2px 10px; }
+.pv-state { font-size: .78rem; color: var(--rose); background: var(--blush-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.pv-feedhead { display: flex; align-items: center; gap: 10px; padding: 0 4px 10px; }
+.pv-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--rose-soft), var(--rose)); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.05rem; flex: none; }
+.pv-feedhead .pv-who { line-height: 1.35; }
+.pv-feedhead .pv-who b { color: var(--rose); font-size: .95rem; display: block; }
+.pv-feedhead .pv-who span { font-size: .8rem; color: var(--muted); }
+.pv-banner { display: block; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(142, 42, 70, .08); }
+.pv-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(135deg, #b23a5e 0%, #8e2a46 55%, #5f1a30 100%); }
 .pv-media img, .pv-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pv-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--gold); font-size: 2rem; }
-.pv-body { padding: 14px 16px 16px; }
-.pv-tag { display: inline-block; font-size: .78rem; letter-spacing: 1px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; }
-.pv-title { font-size: 1.12rem; font-weight: 700; color: var(--rose); margin-top: 8px; line-height: 1.5; }
-.pv-text { font-size: .92rem; color: var(--muted); margin-top: 2px; }
-.pv-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .9rem; font-weight: 700; color: var(--rose); }
+.pv-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.pv-ph svg { width: 64px; height: 64px; opacity: .9; }
+.pv-body { padding: 12px 14px 14px; }
+.pv-tag { font-size: .72rem; color: var(--muted); letter-spacing: 1px; }
+.pv-title { font-size: 1.05rem; font-weight: 700; color: var(--rose-deep); margin: 2px 0; line-height: 1.5; }
+.pv-text { font-size: .92rem; color: var(--ink); margin: 0 0 10px; }
+.pv-text.ph, .pv-title.ph { color: var(--muted); font-style: italic; font-weight: 400; }
+.pv-cta { display: inline-block; background: linear-gradient(135deg, var(--rose-soft), var(--rose)); color: #fff; border-radius: 999px; padding: 8px 20px; font-size: .92rem; font-weight: 700; }
+
+/* ——— বিজ্ঞাপন ফর্ম: প্রশস্ত ফাঁকা জায়গা, একটাই স্পষ্ট ক্রম ——— */
+.composer .card { padding: 26px 22px 28px; margin-top: 26px; }
+.composer h3 { font-size: 1.25rem; color: var(--rose); margin: 0 0 4px; }
+.field { margin-top: 22px; }
+.field > label { margin: 0 0 7px; font-size: .92rem; }
+.char-count { float: right; font-size: .82rem; color: var(--muted); font-weight: 400; }
+.char-count.over { color: #a33; }
+.file-drop {
+  display: block; border: 1.5px dashed #e0b8c2; border-radius: 18px;
+  padding: 28px 16px 24px; text-align: center; background: #fff; cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.file-drop:hover, .file-drop.drag { border-color: var(--rose); background: #fdf6f3; box-shadow: 0 0 0 3px rgba(142, 42, 70, .08); }
+.file-drop .fd-ic { color: var(--rose); margin-bottom: 6px; }
+.file-drop .fd-ic svg { width: 28px; height: 28px; }
+.file-drop .fd-t { font-weight: 700; color: var(--rose); font-size: 1.02rem; }
+.file-drop .fd-s { font-size: .88rem; color: var(--muted); margin-top: 2px; }
+.file-drop input[type=file] { display: none; }
+.file-picked { align-items: center; gap: 10px; margin-top: 10px; background: var(--blush-2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.file-picked img { width: 56px; height: 42px; object-fit: cover; border-radius: 8px; flex: none; }
+.file-picked .file-kind { width: 56px; height: 42px; border-radius: 8px; background: linear-gradient(135deg, var(--rose-soft), var(--rose)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; flex: none; }
+#mediaName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; color: var(--rose); }
+#mediaRemove { background: transparent; color: var(--rose); box-shadow: none; padding: 4px 8px; min-height: 0; margin-top: 0; font-size: .88rem; }
+#mediaRemove:hover { transform: none; box-shadow: none; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 4px; }
+.switch-row .sw-text b { display: block; color: var(--rose); font-weight: 600; font-size: .95rem; }
+.switch { position: relative; width: 52px; height: 30px; flex: none; margin: 0; }
+.switch input[type=checkbox] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.switch .knob { position: absolute; inset: 0; background: #e8cdd4; border-radius: 999px; transition: background .2s ease; }
+.switch .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; background: #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.2); transition: transform .2s ease; }
+.switch input[type=checkbox]:checked + .knob { background: linear-gradient(135deg, var(--rose-soft), var(--rose)); }
+.switch input[type=checkbox]:checked + .knob::after { transform: translateX(22px); }
+.switch input[type=checkbox]:focus-visible + .knob { box-shadow: 0 0 0 3px rgba(142, 42, 70, .25); }
+.composer form > button[type=submit] { width: 100%; margin-top: 24px; }
+@media (max-width: 520px) {
+  .composer .card { padding: 22px 16px 24px; }
+}
 
 @media (max-width: 640px) {
   .stats { grid-template-columns: 1fr 1fr; }
@@ -382,6 +392,11 @@ ICON_TAG = _icon('<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.
 ICON_FILE = _icon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/>', 20)
 ICON_HEART = _icon('<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>', 20)
 ICON_IMG = _icon('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>', 20)
+# মেগাফোন — গেটওয়ের ব্যানার ফলব্যাকের মতোই; ছবি না থাকলে প্রিভিউতে এটাই দেখায়।
+MEGAPHONE = ('<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" '
+             'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+             '<path d="M3 11v3a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z" fill="#fff" stroke="none"/>'
+             '<path d="M14 9a4 4 0 0 1 0 6"/><path d="M17 6.5a8 8 0 0 1 0 11"/></svg>')
 
 NAV = [
     ("/", "হোম", "হোম", ICON_HOME),
@@ -464,11 +479,23 @@ function storySearchInit() {
 document.addEventListener('DOMContentLoaded', storySearchInit);
 """
 
-# বিজ্ঞাপন কম্পোজারের লাইভ প্রিভিউ — টাইপ/ফাইল বাছলেই ফিডের কার্ডটা আপডেট হয়।
+# বিজ্ঞাপন কম্পোজারের লাইভ প্রিভিউ — গেটওয়ের ব্যানারের হুবহু ছবি।
+# শিরোনাম/লেখা/ছবি কিছু না দিলে হাউস স্লট ("মাত্র দশ টাকায় বিজ্ঞাপন দিন")
+# দেখায়; কিছু লিখলেই সেটা পেইড বিজ্ঞাপনের প্রিভিউ হয়ে যায়।
 ADS_PREVIEW_JS = """
-function pvSetText(id, val, fallback) {
+var FB_PAGE_URL = 'https://www.facebook.com/61570767668269';
+function bn(n) { return String(n).replace(/\\d/g, function(d) { return '০১২৩৪৫৬৭৮৯'[+d]; }); }
+function pvSetCount(id, len, max) {
   var el = document.getElementById(id);
-  if (el) el.textContent = val || fallback;
+  if (!el) return;
+  el.textContent = bn(len) + ' / ' + bn(max);
+  el.classList.toggle('over', len > max);
+}
+function pvSetText(id, val, fallback, isPh) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = val || fallback;
+  el.classList.toggle('ph', !!isPh);
 }
 function pvShowMedia(src, isVideo) {
   var img = document.getElementById('pvImg');
@@ -490,13 +517,56 @@ function pvUpdate() {
   var x = document.getElementById('adText');
   var u = document.getElementById('adImgUrl');
   var l = document.getElementById('adLink');
-  pvSetText('pvTitle', t ? t.value.trim() : '', 'মাত্র দশ টাকায় বিজ্ঞাপন দিন');
-  pvSetText('pvText', x ? x.value.trim() : '', 'আপনার গল্পের পাশে আপনার বিজ্ঞাপন');
+  var title = t ? t.value.trim() : '';
+  var text = x ? x.value.trim() : '';
+  var url = u ? u.value.trim() : '';
+  var link = l ? l.value.trim() : '';
+  pvSetCount('titleCount', t ? t.value.length : 0, 60);
+  pvSetCount('textCount', x ? x.value.length : 0, 90);
   var card = document.getElementById('pvCard');
-  if (card) card.href = (l && l.value.trim()) || '#';
-  if (!window._pvFileSrc) {
-    pvShowMedia(u ? u.value.trim() : '', false);
+  var cta = document.getElementById('pvCta');
+  var state = document.getElementById('pvState');
+  var house = !title && !window._pvFileSrc && !url;
+  if (house) {
+    pvSetText('pvTitle', 'মাত্র দশ টাকায় বিজ্ঞাপন দিন', '', false);
+    pvSetText('pvText', 'ফেসবুক পেজে মেসেজ করে বিজ্ঞাপন বুক করুন', '', false);
+    if (cta) cta.textContent = 'যোগাযোগ করুন';
+    if (card) card.href = FB_PAGE_URL;
+    if (state) state.textContent = 'হাউস বিজ্ঞাপন';
+    pvShowMedia('', false);
+  } else {
+    pvSetText('pvTitle', title, 'শিরোনাম লিখুন', !title);
+    pvSetText('pvText', text, 'এক লাইনে বিজ্ঞাপনের কথা লিখুন', !text);
+    if (cta) cta.textContent = 'বিস্তারিত দেখুন';
+    if (card) card.href = link || '#';
+    if (state) state.textContent = 'পেইড বিজ্ঞাপন';
+    if (!window._pvFileSrc) pvShowMedia(url, false);
   }
+}
+function pvPickFile(f) {
+  var picked = document.getElementById('mediaPicked');
+  var thumb = document.getElementById('mediaThumb');
+  var kind = document.getElementById('mediaKind');
+  var nameEl = document.getElementById('mediaName');
+  if (!f) {
+    window._pvFileSrc = '';
+    if (picked) picked.style.display = 'none';
+    pvUpdate();
+    return;
+  }
+  if (nameEl) nameEl.textContent = f.name;
+  if (picked) picked.style.display = 'flex';
+  var isVideo = f.type.indexOf('video') === 0;
+  if (thumb) thumb.style.display = isVideo ? 'none' : 'block';
+  if (kind) kind.style.display = isVideo ? 'flex' : 'none';
+  var r = new FileReader();
+  r.onload = function(ev) {
+    window._pvFileSrc = ev.target.result;
+    if (!isVideo && thumb) thumb.src = ev.target.result;
+    pvShowMedia(ev.target.result, isVideo);
+    pvUpdate();
+  };
+  r.readAsDataURL(f);
 }
 function pvInit() {
   var ids = ['adTitle', 'adText', 'adImgUrl', 'adLink'];
@@ -506,16 +576,25 @@ function pvInit() {
   });
   var media = document.getElementById('adMedia');
   if (media) media.addEventListener('change', function(e) {
-    var f = e.target.files[0];
-    var nameEl = document.getElementById('mediaName');
-    if (nameEl) nameEl.textContent = f ? ('বেছে নেওয়া হয়েছে: ' + f.name) : '';
-    if (!f) { window._pvFileSrc = ''; pvUpdate(); return; }
-    var r = new FileReader();
-    r.onload = function(ev) {
-      window._pvFileSrc = ev.target.result;
-      pvShowMedia(ev.target.result, f.type.indexOf('video') === 0);
-    };
-    r.readAsDataURL(f);
+    pvPickFile(e.target.files[0]);
+  });
+  var drop = document.getElementById('fileDrop');
+  if (drop && media) {
+    ['dragenter', 'dragover'].forEach(function(ev) {
+      drop.addEventListener(ev, function(e) { e.preventDefault(); drop.classList.add('drag'); });
+    });
+    ['dragleave', 'drop'].forEach(function(ev) {
+      drop.addEventListener(ev, function(e) { e.preventDefault(); drop.classList.remove('drag'); });
+    });
+    drop.addEventListener('drop', function(e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) { media.files = e.dataTransfer.files; pvPickFile(f); }
+    });
+  }
+  var rm = document.getElementById('mediaRemove');
+  if (rm) rm.addEventListener('click', function() {
+    if (media) media.value = '';
+    pvPickFile(null);
   });
   pvUpdate();
 }
@@ -838,7 +917,7 @@ def ads_page():
             return redirect(url_for("ads_page"))
     ads = sorted(data.get("ads", []), key=lambda a: a.get("created", ""), reverse=True)
     if not ads:
-        rows = '<p class="empty">এখনো কোনো বিজ্ঞাপন যোগ হয়নি।</p>'
+        rows = '<p class="empty">এখনো কিছু যোগ হয়নি।</p>'
     else:
         rows = ""
         for a in ads:
@@ -871,62 +950,66 @@ def ads_page():
 </div>
 </div>"""
     body = f"""
-<h2>বিজ্ঞাপন</h2>
-<p class="lead">নিজেদের বিজ্ঞাপন ব্যবস্থা — Google AdSense নয়। ব্যানার বানান, ছবি বা ভিডিও দিন, ফিডে কেমন দেখাবে সঙ্গে সঙ্গে দেখে নিন।</p>
 <div class="composer">
-<div class="card">
-  <h3>নতুন বিজ্ঞাপন বানান</h3>
-  <form method="post" enctype="multipart/form-data">
-    <label>ব্যানার — ছবি বা ভিডিও</label>
-    <label class="file-drop" for="adMedia">
-      <div class="fd-ic">{ICON_IMG}</div>
-      <div class="fd-t">ছবি বা ভিডিও বেছে নিন</div>
-      <div class="fd-s">PNG, JPG, GIF, MP4, WebM — সর্বোচ্চ ১৬ MB</div>
-      <input type="file" id="adMedia" name="media" accept="image/*,video/*">
-      <span id="mediaName"></span>
-    </label>
-    <div class="or-divider">অথবা</div>
-    <label>ছবির লিংক (Cloudinary)</label>
-    <input type="text" id="adImgUrl" name="image_url" placeholder="https://res.cloudinary.com/…">
-    <p class="meta">দীর্ঘমেয়াদে রাখতে Cloudinary লিংক ব্যবহার করুন — সার্ভারে আপলোড করা ফাইল রিস্টার্টে মুছে যেতে পারে।</p>
-    <label>শিরোনাম</label>
-    <input type="text" id="adTitle" name="title" placeholder="যেমন: মাত্র দশ টাকায় বিজ্ঞাপন দিন" required>
-    <label>ছোট লেখা</label>
-    <input type="text" id="adText" name="text" placeholder="এক লাইনে বিজ্ঞাপনের কথা">
-    <label>ক্লিক করলে যাবে (লিংক)</label>
-    <input type="text" id="adLink" name="link" placeholder="https://…">
-    <div class="toggle-row">
-      <input type="checkbox" id="adActive" name="active" checked>
-      <label for="adActive">চালু রাখুন</label>
-    </div>
-    <button type="submit">বিজ্ঞাপন যোগ করুন</button>
-  </form>
-</div>
-<div class="pv-sticky">
-  <p class="pv-label">লাইভ প্রিভিউ — ফিডে এভাবে দেখাবে</p>
-  <div class="pv-phone">
-    <div class="pv-notch"></div>
-    <div class="pv-screen">
-      <div class="pv-feedbar">শব্দের শহর</div>
-  <a class="pv" id="pvCard" href="#" target="_blank" rel="noopener">
+  <p class="pv-label"><span class="pv-state" id="pvState">হাউস বিজ্ঞাপন</span></p>
+  <div class="pv-feedhead">
+    <div class="pv-avatar">শ</div>
+    <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
+  </div>
+  <a class="pv-banner" id="pvCard" href="https://www.facebook.com/61570767668269" target="_blank" rel="noopener">
     <div class="pv-media">
       <img id="pvImg" alt="" style="display:none">
       <video id="pvVid" muted loop playsinline style="display:none"></video>
-      <div class="pv-ph" id="pvPh"></div>
+      <div class="pv-ph" id="pvPh">{MEGAPHONE}</div>
     </div>
     <div class="pv-body">
       <span class="pv-tag">বিজ্ঞাপন</span>
       <div class="pv-title" id="pvTitle">মাত্র দশ টাকায় বিজ্ঞাপন দিন</div>
-      <div class="pv-text" id="pvText">আপনার গল্পের পাশে আপনার বিজ্ঞাপন</div>
-      <span class="pv-link">বিস্তারিত দেখুন →</span>
+      <div class="pv-text" id="pvText">ফেসবুক পেজে মেসেজ করে বিজ্ঞাপন বুক করুন</div>
+      <span class="pv-cta" id="pvCta">যোগাযোগ করুন</span>
     </div>
   </a>
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    <div class="field">
+      <label class="file-drop" for="adMedia" id="fileDrop">
+        <div class="fd-ic">{ICON_IMG}</div>
+        <div class="fd-t">ছবি বা ভিডিও যোগ করুন</div>
+        <div class="fd-s">সর্বোচ্চ ১৬ MB</div>
+        <input type="file" id="adMedia" name="media" accept="image/*,video/*">
+      </label>
+      <div class="file-picked" id="mediaPicked" style="display:none">
+        <img id="mediaThumb" alt="" style="display:none">
+        <span class="file-kind" id="mediaKind" style="display:none">ভিডিও</span>
+        <span id="mediaName"></span>
+        <button type="button" id="mediaRemove">সরান</button>
+      </div>
     </div>
-  </div>
+    <div class="field">
+      <label for="adImgUrl">ছবির লিংক</label>
+      <input type="text" id="adImgUrl" name="image_url" placeholder="https://res.cloudinary.com/…">
+    </div>
+    <div class="field">
+      <label for="adTitle">শিরোনাম <span class="char-count" id="titleCount"></span></label>
+      <input type="text" id="adTitle" name="title" placeholder="যেমন: মাত্র দশ টাকায় বিজ্ঞাপন দিন" required>
+    </div>
+    <div class="field">
+      <label for="adText">ছোট লেখা <span class="char-count" id="textCount"></span></label>
+      <input type="text" id="adText" name="text">
+    </div>
+    <div class="field">
+      <label for="adLink">লিংক</label>
+      <input type="text" id="adLink" name="link" placeholder="https://…">
+    </div>
+    <div class="switch-row">
+      <div class="sw-text"><b>চালু</b></div>
+      <label class="switch" for="adActive"><input type="checkbox" id="adActive" name="active" checked><span class="knob"></span></label>
+    </div>
+    <button type="submit">যোগ করুন</button>
+  </form>
 </div>
 </div>
 <script>{ADS_PREVIEW_JS}</script>
-<h2>সব বিজ্ঞাপন ({len(ads)}টি)</h2>
 {rows}
 """
     return page("বিজ্ঞাপন", "/ads", body)
