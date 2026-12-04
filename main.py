@@ -1128,7 +1128,7 @@ button:active, .btn:active { transform: translateY(0); }
 .pv-feedhead .pv-who { line-height: 1.35; }
 .pv-feedhead .pv-who b { color: var(--rose); font-size: .95rem; display: block; }
 .pv-feedhead .pv-who span { font-size: .8rem; color: var(--muted); }
-.pv-banner { display: block; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(142, 42, 70, .08); }
+.pv-banner { display: block; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(142, 42, 70, .08); cursor: default; }
 .pv-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(135deg, #b23a5e 0%, #8e2a46 55%, #5f1a30 100%); }
 .pv-media img, .pv-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pv-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
@@ -1141,6 +1141,9 @@ button:active, .btn:active { transform: translateY(0); }
 .pv-cta { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--rose); color: var(--rose); border-radius: 999px; padding: 7px 16px; font-size: .88rem; font-weight: 600; }
 .pv-cta:hover, .pv-cta:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); border-color: var(--purple); color: #fff; }
 .pv-cta svg { width: 16px; height: 16px; flex: none; }
+.pv-cta-ghost { background: transparent; border-color: var(--line); }
+.pv-cta-ghost:hover, .pv-cta-ghost:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); border-color: var(--purple); color: #fff; }
+.link-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bk-ic { color: var(--rose); display: inline-flex; vertical-align: -3px; }
 .bk-ic svg { width: 15px; height: 15px; }
 
@@ -2238,12 +2241,12 @@ document.addEventListener('DOMContentLoaded', studioInit);
 """
 
 # কভার প্রিভিউ — ফিডের গল্প যেমন দেখাবে, ঠিক তেমন: কভার, নাম, লেখক,
-# তারপর শুধু প্রথম কয়েক লাইন; "আরও পড়ুন"-এ চাপ দিলে পুরো লেখা খোলে।
+# তারপর শুধু প্রথম লাইন; "আরও পড়ুন"-এ চাপ দিলে পুরো লেখা খোলে।
 # টাইপ করলেই লাইভ আপডেট হয়; ছবি বদলানো/সরানোও সঙ্গে সঙ্গে দেখা যায়।
 COVER_JS = r"""
 function cvExcerpt(text) {
   var lines = text.split(/\n/).map(function(l) { return l.trim(); }).filter(Boolean);
-  var first = lines.slice(0, 2).join('\n');
+  var first = lines[0] || '';
   if (first.length > 180) first = first.slice(0, 180).rstrip() + '…';
   return first;
 }
@@ -2251,7 +2254,6 @@ function coverPreviewInit() {
   var pv = document.getElementById('cvPreview');
   if (!pv) return;
   var file = document.getElementById('coverFile');
-  var urlEl = document.getElementById('coverUrl');
   var rmFlag = document.getElementById('coverRemove');
   var picked = document.getElementById('coverPicked');
   var thumb = document.getElementById('coverThumb');
@@ -2263,7 +2265,6 @@ function coverPreviewInit() {
   var textEl = document.getElementById('cvExcerpt');
   var fullEl = document.getElementById('cvFull');
   var moreBtn = document.getElementById('cvMore');
-  var emptyEl = document.getElementById('cvEmpty');
   var baseCover = pv.getAttribute('data-cover') || '';
   var expanded = false;
   function fullText() {
@@ -2275,8 +2276,7 @@ function coverPreviewInit() {
   function currentSrc() {
     if (window._cvFileSrc) return window._cvFileSrc;
     if (rmFlag && rmFlag.value === '1') return '';
-    var u = urlEl ? urlEl.value.trim() : '';
-    return u || baseCover;
+    return baseCover;
   }
   function showMedia(src) {
     if (!img) return;
@@ -2309,7 +2309,6 @@ function coverPreviewInit() {
       moreBtn.style.display = (hasText && longer) ? '' : 'none';
       moreBtn.textContent = expanded ? 'কম দেখুন' : 'আরও পড়ুন';
     }
-    if (emptyEl) emptyEl.style.display = hasText ? 'none' : '';
     showMedia(currentSrc());
   }
   function pickFile(f) {
@@ -2338,15 +2337,10 @@ function coverPreviewInit() {
     if (el) el.addEventListener('input', update);
     if (el) el.addEventListener('change', update);
   });
-  if (urlEl) urlEl.addEventListener('input', function() {
-    if (urlEl.value.trim() && rmFlag) rmFlag.value = '0';
-    update();
-  });
   if (file) file.addEventListener('change', function(e) { pickFile(e.target.files[0]); });
   if (moreBtn) moreBtn.addEventListener('click', function() { expanded = !expanded; update(); });
   if (rmBtn) rmBtn.addEventListener('click', function() {
     if (rmFlag) rmFlag.value = '1';
-    if (urlEl) urlEl.value = '';
     baseCover = '';
     pickFile(null);
   });
@@ -2355,9 +2349,9 @@ function coverPreviewInit() {
 document.addEventListener('DOMContentLoaded', coverPreviewInit);
 """
 
-# বিজ্ঞাপন কম্পোজারের লাইভ প্রিভিউ — গেটওয়ের ব্যানারের হুবহু ছবি।
-# শিরোনাম/লেখা/ছবি কিছু না দিলে হাউস স্লট ("মাত্র দশ টাকায় বিজ্ঞাপন দিন")
-# দেখায়; কিছু লিখলেই সেটা পেইড বিজ্ঞাপনের প্রিভিউ হয়ে যায়।
+# বিজ্ঞাপন কম্পোজারের লাইভ প্রিভিউ — ফিডে যেমন দেখাবে, ঠিক তেমন।
+# প্রিভিউ শুধু দেখায়, কোথাও যায় না; বোতামে সবসময় বেছে নেওয়া
+# ধরনটাই থাকে (WhatsApp / Facebook / Call Now / Visit Website)।
 ADS_PREVIEW_JS = """
 function bn(n) { return String(n).replace(/\\d/g, function(d) { return '০১২৩৪৫৬৭৮৯'[+d]; }); }
 function pvSetCount(id, len, max) {
@@ -2372,19 +2366,14 @@ function pvSetText(id, val, fallback, isPh) {
   el.textContent = val || fallback;
   el.classList.toggle('ph', !!isPh);
 }
-function pvShowMedia(src, isVideo) {
+function pvShowMedia(src) {
   var img = document.getElementById('pvImg');
-  var vid = document.getElementById('pvVid');
   var ph = document.getElementById('pvPh');
-  if (!img || !vid || !ph) return;
-  if (src && isVideo) {
-    vid.src = src; vid.style.display = 'block';
-    img.style.display = 'none'; ph.style.display = 'none';
-  } else if (src) {
-    img.src = src; img.style.display = 'block';
-    vid.style.display = 'none'; ph.style.display = 'none';
+  if (!img || !ph) return;
+  if (src) {
+    img.src = src; img.style.display = 'block'; ph.style.display = 'none';
   } else {
-    img.style.display = 'none'; vid.style.display = 'none'; ph.style.display = 'flex';
+    img.style.display = 'none'; ph.style.display = 'flex';
   }
 }
 function pvUpdate() {
@@ -2398,29 +2387,17 @@ function pvUpdate() {
   var link = l ? l.value.trim() : '';
   pvSetCount('titleCount', t ? t.value.length : 0, 60);
   pvSetCount('textCount', x ? x.value.length : 0, 90);
+  pvSetText('pvTitle', title, 'শিরোনাম লিখুন', !title);
+  pvSetText('pvText', text, 'এক লাইনে বিজ্ঞাপনের কথা লিখুন', !text);
+  var bt = document.getElementById('adBtnType');
+  var chosen = bt ? bt.value : 'website';
   var cta = document.getElementById('pvCta');
-  var state = document.getElementById('pvState');
-  var house = !title && !window._pvFileSrc && !url;
-  if (house) {
-    pvSetText('pvTitle', 'মাত্র দশ টাকায় বিজ্ঞাপন দিন', '', false);
-    pvSetText('pvText', 'এখান থেকে বুক করুন', '', false);
-    if (cta) cta.textContent = 'বুক করুন';
-    if (state) state.textContent = 'বিজ্ঞাপন হাউস';
-    pvShowMedia('', false);
-  } else {
-    pvSetText('pvTitle', title, 'শিরোনাম লিখুন', !title);
-    pvSetText('pvText', text, 'এক লাইনে বিজ্ঞাপনের কথা লিখুন', !text);
-    var bt = document.getElementById('adBtnType');
-    var chosen = bt ? bt.value : 'website';
-    if (cta) cta.innerHTML = adCtaHtml(link, chosen);
-    if (state) state.textContent = 'পেইড বিজ্ঞাপন';
-    if (!window._pvFileSrc) pvShowMedia(url, false);
-  }
+  if (cta) cta.innerHTML = adCtaHtml(link, chosen);
+  if (!window._pvFileSrc) pvShowMedia(url);
 }
 function pvPickFile(f) {
   var picked = document.getElementById('mediaPicked');
   var thumb = document.getElementById('mediaThumb');
-  var kind = document.getElementById('mediaKind');
   var nameEl = document.getElementById('mediaName');
   if (!f) {
     window._pvFileSrc = '';
@@ -2430,14 +2407,11 @@ function pvPickFile(f) {
   }
   if (nameEl) nameEl.textContent = f.name;
   if (picked) picked.style.display = 'flex';
-  var isVideo = f.type.indexOf('video') === 0;
-  if (thumb) thumb.style.display = isVideo ? 'none' : 'block';
-  if (kind) kind.style.display = isVideo ? 'flex' : 'none';
   var r = new FileReader();
   r.onload = function(ev) {
     window._pvFileSrc = ev.target.result;
-    if (!isVideo && thumb) thumb.src = ev.target.result;
-    pvShowMedia(ev.target.result, isVideo);
+    if (thumb) { thumb.src = ev.target.result; thumb.style.display = 'block'; }
+    pvShowMedia(ev.target.result);
     pvUpdate();
   };
   r.readAsDataURL(f);
@@ -2873,7 +2847,7 @@ def _rename_author(data, old_name, new_name):
 @app.route("/writers", methods=["GET", "POST"])
 @admin_required
 def writers_page():
-    """অ্যাডমিন প্যানেল — লেখক লেখিকা: তালিকা, নতুন লেখক যোগ, হাউস ব্যানার।"""
+    """অ্যাডমিন প্যানেল — লেখক লেখিকা: তালিকা, নতুন লেখক যোগ, আবেদন অনুমোদন।"""
     data = load_data()
     if request.method == "POST":
         form = request.form.get("form") or ""
@@ -2905,15 +2879,6 @@ def writers_page():
                 flash("লেখক যোগ হয়েছে")
             else:
                 flash("নাম, সঠিক ইমেইল আর পাসওয়ার্ড দিন — ইমেইলটি আগে থেকে থাকলে চলবে না")
-            return redirect(url_for("writers_page"))
-        if form == "banner":
-            settings = data.setdefault("settings", {})
-            settings["house_banner"] = {
-                "image_url": (request.form.get("banner_image") or "").strip(),
-                "link": (request.form.get("banner_link") or "").strip(),
-            }
-            save_data(data)
-            flash("হাউস ব্যানার বদলানো হয়েছে")
             return redirect(url_for("writers_page"))
         if form == "approve_app":
             # আবেদন অনুমোদন — আবেদনকারীর নিজের দেওয়া ইমেইল/পাসওয়ার্ডেই
@@ -3010,7 +2975,6 @@ def writers_page():
     if apps_html:
         apps_html = (f'<div class="sec"><span>আবেদন — অনুমোদনের অপেক্ষায় '
                      f'({bn_num(len(apps))})</span></div>' + apps_html)
-    banner = (data.get("settings", {}).get("house_banner") or {})
     body = f"""
 <h2>লেখক লেখিকা <span class="h2-count">{bn_num(len(users))}</span></h2>
 <div class="sl-rule"></div>
@@ -3038,17 +3002,6 @@ def writers_page():
     <label>নমুনা লেখা ২ (শুধু অ্যাডমিন দেখেন)</label>
     <textarea name="sample2" placeholder="লেখার নমুনা…"></textarea>
     <button type="submit" class="btn-solid">লেখক যোগ করুন</button>
-  </form>
-</div>
-<div class="sec"><span>হাউস ব্যানার — মাত্র দশ টাকায় বিজ্ঞাপন দিন</span></div>
-<div class="card" style="padding:8px 20px 24px">
-  <form method="post">
-    <input type="hidden" name="form" value="banner">
-    <label>ব্যানারের ছবির লিংক</label>
-    <input type="text" name="banner_image" value="{escape(banner.get("image_url", ""))}" placeholder="https://res.cloudinary.com/…">
-    <label>চাপ দিলে যাবে</label>
-    <input type="text" name="banner_link" value="{escape(banner.get("link", ""))}" placeholder="https://shobder-shohor-dashboard.onrender.com/advertise">
-    <button type="submit" class="btn-solid">ব্যানার বদলান</button>
   </form>
 </div>
 <p class="empty" style="margin-top:18px"><a href="/admin/settings">অ্যাডমিনের ইমেইল ও পাসওয়ার্ড বদলান →</a></p>
@@ -3686,16 +3639,11 @@ def edit_story(story_id):
                 up = save_cover(request.files.get("cover_file"), story_id)
                 if up:
                     s["cover"] = up
-                else:
-                    new_url = resolve_cover_url(request.form.get("cover_url"))
-                    if new_url:
-                        s["cover"] = new_url
             save_data(data)
             flash("গল্প আপডেট হয়েছে")
             return redirect(url_for("story_detail", story_id=story_id))
     ch1 = (s.get("chapters") or [{}])[0]
     ex1 = (ch1.get("text") or "").strip()[:3000]
-    edit_cover_url = s.get("cover", "") if str(s.get("cover", "")).startswith(("http://", "https://")) else ""
     body = f"""
 <p><a class="backlink" href="/story/{s["id"]}">← {escape(s["title"])}</a></p>
 <div class="card studio">
@@ -3723,17 +3671,13 @@ def edit_story(story_id):
         <button type="button" id="coverRemoveBtn">সরান</button>
       </div>
       <input type="hidden" id="coverRemove" name="cover_remove" value="0">
-      <div class="cover-or"><span>অথবা</span></div>
-      <input type="text" id="coverUrl" aria-label="কভার ছবির লিংক" name="cover_url" value="{escape(edit_cover_url)}" placeholder="https://res.cloudinary.com/…">
     </div>
     <div id="cvFullText" style="display:none">{escape(ex1)}</div>
-    <div class="sec-studio"><span>প্রিভিউ</span></div>
     <div class="cv-preview" id="cvPreview" data-cover="{escape(s.get("cover", ""))}">
       <img class="cv-img" id="cvImg" alt="" src="{escape(s.get("cover", ""))}" style="display:{'block' if s.get('cover') else 'none'}">
       <div class="cv-body">
         <div class="cv-title" id="cvTitle">{escape(s["title"])}</div>
         <div class="cv-meta" id="cvMeta">{escape((s.get("author", "") + " • " + s.get("genre", "")).strip(" •"))}</div>
-        <p class="cv-empty" id="cvEmpty" style="display:{'none' if ex1 else ''}">এখানে গল্পের প্রথম লাইনগুলো দেখা যাবে।</p>
         <div class="cv-text" id="cvExcerpt" style="display:none"></div>
         <div class="cv-text" id="cvFull" style="display:none"></div>
         <button type="button" class="cv-more" id="cvMore" style="display:none">আরও পড়ুন</button>
@@ -3801,9 +3745,7 @@ def write():
                     "created": now_str(),
                 })
             story_id = data["next_id"]
-            cover = save_cover(request.files.get("cover_file"), story_id)
-            if not cover:
-                cover = resolve_cover_url(request.form.get("cover_url"))
+            cover = save_cover(request.files.get("cover_file"), story_id) or ""
             story = {
                 "id": story_id,
                 "title": title,
@@ -3856,16 +3798,12 @@ def write():
         <button type="button" id="coverRemoveBtn">সরান</button>
       </div>
       <input type="hidden" id="coverRemove" name="cover_remove" value="0">
-      <div class="cover-or"><span>অথবা</span></div>
-      <input type="text" id="coverUrl" aria-label="কভার ছবির লিংক" name="cover_url" placeholder="https://res.cloudinary.com/…">
     </div>
-    <div class="sec-studio"><span>প্রিভিউ</span></div>
     <div class="cv-preview" id="cvPreview">
       <img class="cv-img" id="cvImg" alt="" style="display:none">
       <div class="cv-body">
         <div class="cv-title" id="cvTitle">গল্পের নাম</div>
         <div class="cv-meta" id="cvMeta">লেখক</div>
-        <p class="cv-empty" id="cvEmpty">এখানে গল্পের প্রথম লাইনগুলো দেখা যাবে।</p>
         <div class="cv-text" id="cvExcerpt" style="display:none"></div>
         <div class="cv-text" id="cvFull" style="display:none"></div>
         <button type="button" class="cv-more" id="cvMore" style="display:none">আরও পড়ুন</button>
@@ -3931,6 +3869,15 @@ def all_comments():
 @admin_required
 def ads_page():
     data = load_data()
+    if request.method == "POST" and (request.form.get("form") or "") == "banner":
+        settings = data.setdefault("settings", {})
+        settings["house_banner"] = {
+            "image_url": (request.form.get("banner_image") or "").strip(),
+            "link": (request.form.get("banner_link") or "").strip(),
+        }
+        save_data(data)
+        flash("হাউস ব্যানার বদলানো হয়েছে")
+        return redirect(url_for("ads_page"))
     if request.method == "POST":
         title = (request.form.get("title") or "").strip()
         text = (request.form.get("text") or "").strip()
@@ -3940,7 +3887,14 @@ def ads_page():
         active = request.form.get("active") == "on"
         if title:
             ad_id = data.get("next_ad_id", 1)
-            up_img, up_vid = save_media(request.files.get("media"), ad_id)
+            # ছবিই শুধু — ভিডিও ফাইল এলেও জমা হয় না।
+            media_file = request.files.get("media")
+            up_img = None
+            if media_file and getattr(media_file, "filename", ""):
+                _mn = secure_filename(media_file.filename)
+                _ext = _mn.rsplit(".", 1)[-1].lower() if "." in _mn else ""
+                if _ext in COVER_IMG_EXT:
+                    up_img, _up_vid = save_media(media_file, ad_id)
             if up_img:
                 image_url = up_img
             data.setdefault("ads", []).append({
@@ -3948,7 +3902,7 @@ def ads_page():
                 "title": title,
                 "text": text,
                 "image_url": image_url,
-                "video_url": up_vid or "",
+                "video_url": "",
                 "link": link,
                 "active": active,
                 "created": now_str(),
@@ -3958,6 +3912,7 @@ def ads_page():
             flash("বিজ্ঞাপন যোগ হয়েছে")
             return redirect(url_for("ads_page"))
     ads = sorted(data.get("ads", []), key=lambda a: a.get("created", ""), reverse=True)
+    ads_head = '<div class="sec"><span>চালু বিজ্ঞাপন</span></div>'
     if not ads:
         rows = '<p class="empty">এখনো কিছু নেই।</p>'
     else:
@@ -3971,8 +3926,7 @@ def ads_page():
                          f'class="ad-img"></video>')
             elif a.get("image_url"):
                 media = f'<img src="{escape(a["image_url"])}" alt="" class="ad-img">'
-            link_html = (f'<p><a href="{escape(a.get("link", ""))}" target="_blank" '
-                         f'rel="noopener">{escape(a.get("link", ""))}</a></p>'
+            link_html = (f'<p class="meta link-line">{escape(a.get("link", ""))}</p>'
                          if a.get("link") else "")
             rows += f"""<div class="card">
 <h3 class="story-title">{escape(a["title"])}</h3>
@@ -4004,8 +3958,7 @@ def ads_page():
                          f'class="ad-img"></video>')
             elif b.get("image_url"):
                 media = f'<img src="{escape(b["image_url"])}" alt="" class="ad-img">'
-            link_html = (f'<p><a href="{escape(b.get("link", ""))}" target="_blank" '
-                         f'rel="noopener">{escape(b.get("link", ""))}</a></p>'
+            link_html = (f'<p class="meta link-line">{escape(b.get("link", ""))}</p>'
                          if b.get("link") else "")
             booking_rows += f"""<div class="card">
 <h3 class="story-title">{escape(b["title"])}</h3>
@@ -4023,9 +3976,37 @@ def ads_page():
 </form>
 </div>
 </div>"""
+    house = (data.get("settings", {}).get("house_banner") or {})
+    house_img = (house.get("image_url") or "").strip()
+    house_media = (f'<img src="{escape(house_img)}" alt="">' if house_img
+                   else f'<div class="pv-ph">{MEGAPHONE}</div>')
+    house_html = f"""
+<div class="sec"><span>হাউস বিজ্ঞাপন</span></div>
+<div class="pv-banner">
+  <div class="pv-media">{house_media}</div>
+  <div class="pv-body">
+    <span class="pv-tag">বিজ্ঞাপন</span>
+    <div class="pv-title">মাত্র দশ টাকায় বিজ্ঞাপন দিন</div>
+    <div class="pv-text">এখান থেকে বুক করুন</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="pv-cta">বিজ্ঞাপন দিন</span>
+      <span class="pv-cta pv-cta-ghost">লেখক লেখিকা হতে চান</span>
+    </div>
+  </div>
+</div>
+<div class="card" style="padding:8px 20px 24px">
+  <form method="post">
+    <input type="hidden" name="form" value="banner">
+    <label>ব্যানারের ছবির লিংক</label>
+    <input type="text" name="banner_image" value="{escape(house.get("image_url", ""))}" placeholder="https://res.cloudinary.com/…">
+    <label>চাপ দিলে যাবে</label>
+    <input type="text" name="banner_link" value="{escape(house.get("link", ""))}" placeholder="https://shobder-shohor-dashboard.onrender.com/advertise">
+    <button type="submit" class="btn-solid">ব্যানার বদলান</button>
+  </form>
+</div>
+"""
     body = f"""
 <div class="composer">
-  <p class="pv-label"><span class="pv-state" id="pvState">বিজ্ঞাপন হাউস</span></p>
   <div class="pv-feedhead">
     <div class="pv-avatar">শ</div>
     <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
@@ -4033,14 +4014,13 @@ def ads_page():
   <div class="pv-banner" id="pvCard">
     <div class="pv-media">
       <img id="pvImg" alt="" style="display:none">
-      <video id="pvVid" muted loop playsinline style="display:none"></video>
       <div class="pv-ph" id="pvPh">{MEGAPHONE}</div>
     </div>
     <div class="pv-body">
       <span class="pv-tag">বিজ্ঞাপন</span>
-      <div class="pv-title" id="pvTitle">মাত্র দশ টাকায় বিজ্ঞাপন দিন</div>
-      <div class="pv-text" id="pvText">এখান থেকে বুক করুন</div>
-      <span class="pv-cta" id="pvCta">বুক করুন</span>
+      <div class="pv-title" id="pvTitle">শিরোনাম লিখুন</div>
+      <div class="pv-text" id="pvText">এক লাইনে বিজ্ঞাপনের কথা লিখুন</div>
+      <span class="pv-cta" id="pvCta">{ICON_WEB}<span>Visit Website</span></span>
     </div>
   </div>
 <div class="card">
@@ -4048,13 +4028,12 @@ def ads_page():
     <div class="field">
       <label class="file-drop" for="adMedia" id="fileDrop">
         <div class="fd-ic">{ICON_IMG}</div>
-        <div class="fd-t">ছবি বা ভিডিও যোগ করুন</div>
-        <div class="fd-s">সর্বোচ্চ ১৬ MB</div>
-        <input type="file" id="adMedia" name="media" accept="image/*,video/*">
+        <div class="fd-t">ছবি যোগ করুন</div>
+        <div class="fd-s">১২০০ × ৬২৮ • সর্বোচ্চ ১৬ MB</div>
+        <input type="file" id="adMedia" name="media" accept="image/*">
       </label>
       <div class="file-picked" id="mediaPicked" style="display:none">
         <img id="mediaThumb" alt="" style="display:none">
-        <span class="file-kind" id="mediaKind" style="display:none">ভিডিও</span>
         <span id="mediaName"></span>
         <button type="button" id="mediaRemove">সরান</button>
       </div>
@@ -4065,15 +4044,11 @@ def ads_page():
     </div>
     <div class="field">
       <label for="adTitle">শিরোনাম <span class="char-count" id="titleCount"></span></label>
-      <input type="text" id="adTitle" name="title" placeholder="যেমন: মাত্র দশ টাকায় বিজ্ঞাপন দিন" required>
+      <input type="text" id="adTitle" name="title" required>
     </div>
     <div class="field">
       <label for="adText">ছোট লেখা <span class="char-count" id="textCount"></span></label>
       <input type="text" id="adText" name="text">
-    </div>
-    <div class="field">
-      <label for="adLink">লিংক</label>
-      <input type="text" id="adLink" name="link" placeholder="https://…">
     </div>
     <div class="field">
       <label for="adBtnType">বোতাম</label>
@@ -4083,6 +4058,10 @@ def ads_page():
         <option value="facebook">Facebook</option>
         <option value="call">কল করুন</option>
       </select>
+    </div>
+    <div class="field">
+      <label for="adLink">লিংক</label>
+      <input type="text" id="adLink" name="link" placeholder="https://…">
     </div>
     <div class="switch-row">
       <div class="sw-text"><b>চালু</b></div>
@@ -4095,7 +4074,9 @@ def ads_page():
 <script>{AD_ICONS_JS}</script>
 <script>{ADS_PREVIEW_JS}</script>
 {booking_rows}
+{ads_head}
 {rows}
+{house_html}
 """
     return page("বিজ্ঞাপন", "/ads", body)
 
