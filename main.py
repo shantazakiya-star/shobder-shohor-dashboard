@@ -3878,6 +3878,7 @@ def edit_writer(user_id):
                 return redirect(url_for("edit_writer", user_id=user_id))
             u["username"] = new_email
         u["name"] = (request.form.get("name") or "").strip() or u.get("name", "")
+        u["gender"] = (request.form.get("gender") or "").strip()
         # ছবি শুধু আপলোড থেকে আসে (Cloudinary) — লিংক ঘর নেই আর,
         # তাই পাঠানো কোনো লিংক মান নেওয়া হয় না। ছবি না দিলে
         # আগের ছবিটাই থাকে, মুছে যায় না।
@@ -3899,29 +3900,45 @@ def edit_writer(user_id):
         save_data(data)
         flash("প্রোফাইল বদলানো হয়েছে")
         return redirect(url_for("writers_page"))
+    # এডিট পেজটা /join ফর্মের মতো — একই সরু মাঝখানের কার্ড, একই
+    # ঘরের ক্রম (নাম, লিঙ্গ, ছবি, ঠিকানা, মোবাইল, NID, নমুনা, ইমেইল,
+    # পাসওয়ার্ড), একই পুরো-চওড়া জমা বোতাম।
+    gender = (u.get("gender", "") or "").strip()
+
+    def _sel(val):
+        return " selected" if gender == val else ""
+
     body = f"""
 <p><a class="backlink" href="/writers">← লেখক লেখিকা</a></p>
-<h2>{escape(u.get("name", ""))}</h2>
-<div class="card" style="padding:8px 20px 24px">
+<div class="card join-card" style="max-width:480px;margin:24px auto;padding:20px 22px 28px">
+  <h2>{escape(u.get("name", ""))}</h2>
   <form method="post" enctype="multipart/form-data">
     <label>নাম</label>
-    <input type="text" name="name" value="{escape(u.get("name", ""))}" required>
-    <label>ইমেইল (লগইন)</label>
-    <input type="email" name="username" value="{escape(u.get("username", ""))}" required>
+    <input type="text" name="name" placeholder="আপনার নাম" value="{escape(u.get("name", ""))}" required>
+    <label>লিঙ্গ</label>
+    <select name="gender">
+      <option value="">লিঙ্গ</option>
+      <option value="মহিলা"{_sel("মহিলা")}>মহিলা</option>
+      <option value="পুরুষ"{_sel("পুরুষ")}>পুরুষ</option>
+      <option value="অন্যান্য"{_sel("অন্যান্য")}>অন্যান্য</option>
+    </select>
+    <label>ছবি</label>
     {_photo_field_html(u.get("photo", ""), u.get("name", ""))}
     <label>ঠিকানা</label>
-    <input type="text" name="address" value="{escape(u.get("address", ""))}">
+    <input type="text" name="address" placeholder="ঠিকানা" value="{escape(u.get("address", ""))}">
     <label>মোবাইল</label>
-    <input type="text" name="mobile" value="{escape(u.get("mobile", ""))}">
+    <input type="text" name="mobile" placeholder="মোবাইল নম্বর" value="{escape(u.get("mobile", ""))}">
     <label>NID</label>
-    <input type="text" name="nid" value="{escape(u.get("nid", ""))}">
+    <input type="text" name="nid" placeholder="NID নম্বর" value="{escape(u.get("nid", ""))}">
     <label>নমুনা লেখা ১</label>
-    <textarea name="sample1">{escape((u.get("samples") or [""])[0] if (u.get("samples") or []) else "")}</textarea>
+    <textarea name="sample1" placeholder="লেখার নমুনা…">{escape((u.get("samples") or [""])[0] if (u.get("samples") or []) else "")}</textarea>
     <label>নমুনা লেখা ২</label>
-    <textarea name="sample2">{escape((u.get("samples") or ["", ""])[1] if len(u.get("samples") or []) > 1 else "")}</textarea>
+    <textarea name="sample2" placeholder="লেখার নমুনা…">{escape((u.get("samples") or ["", ""])[1] if len(u.get("samples") or []) > 1 else "")}</textarea>
+    <label>ইমেইল (লগইন)</label>
+    <input type="email" name="username" placeholder="ইমেইল" value="{escape(u.get("username", ""))}" required>
     <label>নতুন পাসওয়ার্ড (খালি রাখলে আগেরটাই থাকবে)</label>
     <input type="password" name="password" placeholder="নতুন পাসওয়ার্ড">
-    <button type="submit" class="btn-solid">সংরক্ষণ করুন</button>
+    <div class="join-submit"><button type="submit" class="btn-solid" style="width:100%">সংরক্ষণ করুন</button></div>
   </form>
   <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;gap:10px">
     <form method="post" action="/writers/{user_id}/toggle">
