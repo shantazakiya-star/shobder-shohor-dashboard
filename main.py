@@ -55,6 +55,33 @@ def save_media(file_storage, ad_id):
     return url, None
 
 
+COVER_IMG_EXT = {"png", "jpg", "jpeg", "gif", "webp"}
+
+
+def save_cover(file_storage, story_id):
+    """গল্পের কভার ছবি সার্ভারের uploads/ ফোল্ডারে রাখে। ছবির URL ফেরত দেয়,
+    ছবি না থাকলে বা ছবি না হলে None। (Render ফ্রি প্ল্যানে রিস্টার্টে মুছে
+    যেতে পারে — দীর্ঘমেয়াদে Cloudinary লিংক ব্যবহার করুন।)"""
+    if not file_storage or not file_storage.filename:
+        return None
+    name = secure_filename(file_storage.filename)
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext not in COVER_IMG_EXT:
+        return None
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    fname = f"cover_{story_id}_{name}"
+    file_storage.save(os.path.join(UPLOAD_DIR, fname))
+    return f"/uploads/{fname}"
+
+
+def resolve_cover_url(url):
+    """কভার লিংক শুধু http(s) বা /uploads/ হলেই নেওয়া হয়।"""
+    url = (url or "").strip()
+    if url.startswith(("http://", "https://", "/uploads/")):
+        return url
+    return ""
+
+
 # ---------------------------------------------------------------------------
 # ডেটা স্টোর — Turso (libSQL) অথবা JSON ফাইল
 # ---------------------------------------------------------------------------
@@ -774,6 +801,24 @@ button:active, .btn:active { transform: translateY(0); }
 .cover span { position: relative; z-index: 1; }
 .cover-thumb { width: 64px; height: 84px; border-radius: 12px; font-size: 1.9rem; }
 .cover-thumb span { font-size: 1.9rem; }
+.cover-img-thumb { width: 64px; height: 84px; object-fit: cover; border-radius: 12px; flex: none; }
+.hero-cover { position: relative; z-index: 1; display: block; width: 100%; height: 200px; object-fit: cover; border-radius: 16px; margin-bottom: 14px; }
+.story-cover { width: 100%; max-height: 340px; object-fit: cover; border-radius: 18px; display: block; margin: 4px 0 14px; }
+.list-cover { width: 64px; height: 84px; object-fit: cover; border-radius: 12px; flex: none; }
+.feed-row.has-cover { display: flex; gap: 14px; align-items: flex-start; }
+.feed-row.has-cover .feed-row-body { flex: 1; min-width: 0; }
+/* ——— কভার প্রিভিউ: ফিডের গল্প যেমন দেখাবে, ঠিক তেমন ——— */
+.cover-field { margin-top: 18px; }
+.cover-field > input[type=text] { margin-top: 10px; }
+.cv-preview { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin: 12px 0 4px; }
+.cv-preview .cv-img { width: 100%; max-height: 260px; object-fit: cover; display: block; }
+.cv-preview .cv-body { padding: 14px 16px 16px; }
+.cv-preview .cv-title { font-size: 1.15rem; font-weight: 700; color: var(--ink); line-height: 1.5; }
+.cv-preview .cv-title.cv-ph { color: var(--muted); font-weight: 400; }
+.cv-preview .cv-meta { font-size: .84rem; color: var(--muted); margin-top: 2px; }
+.cv-preview .cv-text { font-size: .95rem; color: var(--ink); line-height: 1.8; margin-top: 8px; white-space: pre-wrap; }
+.cv-preview .cv-empty { color: var(--muted); font-size: .9rem; margin-top: 8px; }
+.cv-preview .cv-more { background: none; border: none; padding: 0; color: var(--rose); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; margin-top: 6px; }
 .hero {
   position: relative; overflow: hidden; display: block; color: #fff;
   border-radius: 24px; padding: 28px 22px 22px; margin: 6px 0 18px;
@@ -1029,7 +1074,14 @@ def cover_initial(story):
     return title[:1] or "শ"
 
 
+def story_cover(story):
+    return (story.get("cover") or "").strip()
+
+
 def cover_thumb(story):
+    cv = story_cover(story)
+    if cv:
+        return f'<img class="cover-img-thumb" src="{escape(cv)}" alt="">'
     return (f'<span class="cover cover-thumb {cover_variant(story)}">'
             f'<span>{escape(cover_initial(story))}</span></span>')
 
@@ -1131,6 +1183,124 @@ function studioInit() {
   grow(); count();
 }
 document.addEventListener('DOMContentLoaded', studioInit);
+"""
+
+# কভার প্রিভিউ — ফিডের গল্প যেমন দেখাবে, ঠিক তেমন: কভার, নাম, লেখক,
+# তারপর শুধু প্রথম কয়েক লাইন; "আরও পড়ুন"-এ চাপ দিলে পুরো লেখা খোলে।
+# টাইপ করলেই লাইভ আপডেট হয়; ছবি বদলানো/সরানোও সঙ্গে সঙ্গে দেখা যায়।
+COVER_JS = r"""
+function cvExcerpt(text) {
+  var lines = text.split(/\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+  var first = lines.slice(0, 2).join('\n');
+  if (first.length > 180) first = first.slice(0, 180).rstrip() + '…';
+  return first;
+}
+function coverPreviewInit() {
+  var pv = document.getElementById('cvPreview');
+  if (!pv) return;
+  var file = document.getElementById('coverFile');
+  var urlEl = document.getElementById('coverUrl');
+  var rmFlag = document.getElementById('coverRemove');
+  var picked = document.getElementById('coverPicked');
+  var thumb = document.getElementById('coverThumb');
+  var nameEl = document.getElementById('coverName');
+  var rmBtn = document.getElementById('coverRemoveBtn');
+  var img = document.getElementById('cvImg');
+  var titleEl = document.getElementById('cvTitle');
+  var metaEl = document.getElementById('cvMeta');
+  var textEl = document.getElementById('cvExcerpt');
+  var fullEl = document.getElementById('cvFull');
+  var moreBtn = document.getElementById('cvMore');
+  var emptyEl = document.getElementById('cvEmpty');
+  var baseCover = pv.getAttribute('data-cover') || '';
+  var expanded = false;
+  function fullText() {
+    var ta = document.getElementById('chapterText');
+    if (ta) return ta.value;
+    var h = document.getElementById('cvFullText');
+    return h ? h.textContent : '';
+  }
+  function currentSrc() {
+    if (window._cvFileSrc) return window._cvFileSrc;
+    if (rmFlag && rmFlag.value === '1') return '';
+    var u = urlEl ? urlEl.value.trim() : '';
+    return u || baseCover;
+  }
+  function showMedia(src) {
+    if (!img) return;
+    if (src) {
+      img.onerror = function() { img.style.display = 'none'; };
+      img.src = src; img.style.display = 'block';
+    } else {
+      img.removeAttribute('src'); img.style.display = 'none';
+    }
+  }
+  function update() {
+    var t = document.getElementById('storyTitle');
+    var a = document.getElementById('storyAuthor');
+    var g = document.getElementById('storyGenre');
+    var title = t ? t.value.trim() : '';
+    var author = a ? a.value.trim() : '';
+    var genre = g ? g.value.trim() : '';
+    if (titleEl) {
+      titleEl.textContent = title || 'গল্পের নাম';
+      titleEl.classList.toggle('cv-ph', !title);
+    }
+    if (metaEl) metaEl.textContent = [author, genre].filter(Boolean).join(' • ') || 'লেখক';
+    var text = fullText();
+    var ex = cvExcerpt(text);
+    var hasText = !!ex;
+    if (textEl) { textEl.textContent = ex; textEl.style.display = (hasText && !expanded) ? '' : 'none'; }
+    if (fullEl) { fullEl.textContent = text; fullEl.style.display = (hasText && expanded) ? '' : 'none'; }
+    var longer = text.trim().length > ex.length;
+    if (moreBtn) {
+      moreBtn.style.display = (hasText && longer) ? '' : 'none';
+      moreBtn.textContent = expanded ? 'কম দেখুন' : 'আরও পড়ুন';
+    }
+    if (emptyEl) emptyEl.style.display = hasText ? 'none' : '';
+    showMedia(currentSrc());
+  }
+  function pickFile(f) {
+    if (!f) {
+      window._cvFileSrc = '';
+      if (picked) picked.style.display = 'none';
+      if (file) file.value = '';
+      update();
+      return;
+    }
+    if (rmFlag) rmFlag.value = '0';
+    baseCover = '';
+    if (nameEl) nameEl.textContent = f.name;
+    if (picked) picked.style.display = 'flex';
+    var r = new FileReader();
+    r.onload = function(ev) {
+      window._cvFileSrc = ev.target.result;
+      if (thumb) { thumb.src = ev.target.result; thumb.style.display = 'block'; }
+      showMedia(ev.target.result);
+      update();
+    };
+    r.readAsDataURL(f);
+  }
+  ['storyTitle', 'storyAuthor', 'storyGenre', 'chapterText'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', update);
+    if (el) el.addEventListener('change', update);
+  });
+  if (urlEl) urlEl.addEventListener('input', function() {
+    if (urlEl.value.trim() && rmFlag) rmFlag.value = '0';
+    update();
+  });
+  if (file) file.addEventListener('change', function(e) { pickFile(e.target.files[0]); });
+  if (moreBtn) moreBtn.addEventListener('click', function() { expanded = !expanded; update(); });
+  if (rmBtn) rmBtn.addEventListener('click', function() {
+    if (rmFlag) rmFlag.value = '1';
+    if (urlEl) urlEl.value = '';
+    baseCover = '';
+    pickFile(null);
+  });
+  update();
+}
+document.addEventListener('DOMContentLoaded', coverPreviewInit);
 """
 
 # বিজ্ঞাপন কম্পোজারের লাইভ প্রিভিউ — গেটওয়ের ব্যানারের হুবহু ছবি।
@@ -1320,9 +1490,13 @@ def home():
         byline = " • ".join(p for p in (
             (featured.get("author") or "").strip(),
             (featured.get("created") or "").strip()) if p)
+        hero_media = (
+            f'<img class="hero-cover" src="{escape(story_cover(featured))}" alt="">'
+            if story_cover(featured)
+            else f'<span class="hero-mark">{escape(cover_initial(featured))}</span>')
         hero = (
             f'<a class="hero home-hero" href="/story/{featured["id"]}">'
-            f'<span class="hero-mark">{escape(cover_initial(featured))}</span>'
+            f'{hero_media}'
             f'<span class="hero-kicker">{escape(kicker)}</span>'
             f'<span class="hero-title">{escape(featured["title"])}</span>'
             + (f'<p class="hero-meta">{escape(byline)}</p>' if byline else "")
@@ -1415,8 +1589,12 @@ def story_list():
         for s in stories:
             ex = excerpt_of(s)
             ex_html = f'<span class="row-excerpt">{escape(ex)}</span>' if ex else ""
+            row_cover = (
+                f'<img class="list-cover" src="{escape(story_cover(s))}" alt="">'
+                if story_cover(s) else "")
             items += (
-                f'<div class="feed-row">'
+                f'<div class="feed-row{" has-cover" if row_cover else ""}">'
+                f'{row_cover}<div class="feed-row-body">'
                 f'<a class="row-title" href="/story/{s["id"]}">{escape(s["title"])}</a>'
                 f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))} • '
                 f'{escape(s.get("created", ""))}</span>'
@@ -1428,7 +1606,7 @@ def story_list():
                 f'<form method="post" action="/story/{s["id"]}/delete" '
                 f'onSubmit="return confirm(\'এই গল্পটি মুছে ফেলবেন?\')">'
                 f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
-                f'</span></div>'
+                f'</span></div></div>'
             )
         body = (f"<h2>গল্পের তালিকা</h2>"
                 f'<div class="toolbar"><input type="search" id="storySearch" placeholder="গল্প খুঁজুন…" aria-label="গল্প খুঁজুন">'
@@ -1514,8 +1692,12 @@ def story_detail(story_id):
         comments_html = '<p class="empty">এখনো কোনো কমেন্ট নেই।</p>'
     else:
         comments_html = '<div class="card list">' + comments_html + '</div>'
+    detail_cover = (
+        f'<img class="story-cover" src="{escape(story_cover(s))}" alt="">'
+        if story_cover(s) else "")
     body = f"""
 <h2>{escape(s["title"])}</h2>
+{detail_cover}
 <p><span class="badge">{escape(s.get("genre", ""))}</span>
 <span class="meta">{escape(s.get("author", ""))} • {escape(s.get("created", ""))}</span></p>
 <div class="btn-row">
@@ -1623,25 +1805,68 @@ def edit_story(story_id):
             s["title"] = title
             s["author"] = (request.form.get("author") or "").strip()
             s["genre"] = (request.form.get("genre") or "").strip()
+            if (request.form.get("cover_remove") or "") == "1":
+                s["cover"] = ""
+            else:
+                up = save_cover(request.files.get("cover_file"), story_id)
+                if up:
+                    s["cover"] = up
+                else:
+                    new_url = resolve_cover_url(request.form.get("cover_url"))
+                    if new_url:
+                        s["cover"] = new_url
             save_data(data)
             flash("গল্প আপডেট হয়েছে")
             return redirect(url_for("story_detail", story_id=story_id))
+    ch1 = (s.get("chapters") or [{}])[0]
+    ex1 = (ch1.get("text") or "").strip()[:3000]
+    edit_cover_url = s.get("cover", "") if str(s.get("cover", "")).startswith(("http://", "https://")) else ""
     body = f"""
 <p><a class="backlink" href="/story/{s["id"]}">← {escape(s["title"])}</a></p>
 <div class="card studio">
-  <form method="post">
-    <input type="text" name="title" value="{escape(s["title"])}" required aria-label="গল্পের নাম">
+  <form method="post" enctype="multipart/form-data">
+    <input type="text" id="storyTitle" name="title" value="{escape(s["title"])}" required aria-label="গল্পের নাম">
     <div class="studio-meta">
       <div><label>লেখক</label>
-      <input type="text" name="author" value="{escape(s.get("author", ""))}"></div>
+      <input type="text" id="storyAuthor" name="author" value="{escape(s.get("author", ""))}"></div>
       <div><label>ধরন</label>
-      <select name="genre">
+      <select id="storyGenre" name="genre">
         {''.join(f'<option{" selected" if g == s.get("genre") else ""}>{g}</option>' for g in ["রোমান্টিক", "রোমাঞ্চ", "থ্রিলার", "সামাজিক", "হাস্যরস", "অন্যান্য"])}
       </select></div>
+    </div>
+    <div class="cover-field">
+      <label>কভার ছবি</label>
+      <label class="file-drop" for="coverFile">
+        <div class="fd-ic">{ICON_IMG}</div>
+        <div class="fd-t">ছবি যোগ করুন</div>
+        <div class="fd-s">সর্বোচ্চ ১৬ MB</div>
+        <input type="file" id="coverFile" name="cover_file" accept="image/*">
+      </label>
+      <div class="file-picked" id="coverPicked" style="display:none">
+        <img id="coverThumb" alt="" style="display:none">
+        <span id="coverName"></span>
+        <button type="button" id="coverRemoveBtn">সরান</button>
+      </div>
+      <input type="hidden" id="coverRemove" name="cover_remove" value="0">
+      <input type="text" id="coverUrl" name="cover_url" value="{escape(edit_cover_url)}" placeholder="https://res.cloudinary.com/…">
+    </div>
+    <div id="cvFullText" style="display:none">{escape(ex1)}</div>
+    <div class="sec"><span>প্রিভিউ</span></div>
+    <div class="cv-preview" id="cvPreview" data-cover="{escape(s.get("cover", ""))}">
+      <img class="cv-img" id="cvImg" alt="" src="{escape(s.get("cover", ""))}" style="display:{'block' if s.get('cover') else 'none'}">
+      <div class="cv-body">
+        <div class="cv-title" id="cvTitle">{escape(s["title"])}</div>
+        <div class="cv-meta" id="cvMeta">{escape((s.get("author", "") + " • " + s.get("genre", "")).strip(" •"))}</div>
+        <p class="cv-empty" id="cvEmpty" style="display:{'none' if ex1 else ''}">এখানে গল্পের প্রথম লাইনগুলো দেখা যাবে।</p>
+        <div class="cv-text" id="cvExcerpt" style="display:none"></div>
+        <div class="cv-text" id="cvFull" style="display:none"></div>
+        <button type="button" class="cv-more" id="cvMore" style="display:none">আরও পড়ুন</button>
+      </div>
     </div>
     <div class="studio-foot"><button type="submit" class="btn-solid">সংরক্ষণ করুন</button></div>
   </form>
 </div>
+<script>{COVER_JS}</script>
 """
     return page("গল্প সম্পাদনা", "/stories", body)
 
@@ -1694,11 +1919,16 @@ def write():
                     "text": ch_text,
                     "created": now_str(),
                 })
+            story_id = data["next_id"]
+            cover = save_cover(request.files.get("cover_file"), story_id)
+            if not cover:
+                cover = resolve_cover_url(request.form.get("cover_url"))
             story = {
-                "id": data["next_id"],
+                "id": story_id,
                 "title": title,
                 "author": author,
                 "genre": genre,
+                "cover": cover or "",
                 "created": now_str(),
                 "likes": 0,
                 "chapters": chapters,
@@ -1709,15 +1939,15 @@ def write():
             save_data(data)
             flash("গল্প তৈরি হয়েছে")
             return redirect(url_for("story_detail", story_id=story["id"]))
-    body = """
+    body = f"""
 <div class="card studio">
-  <form method="post">
-    <input type="text" name="title" placeholder="গল্পের নাম…" required aria-label="গল্পের নাম">
+  <form method="post" enctype="multipart/form-data">
+    <input type="text" id="storyTitle" name="title" placeholder="গল্পের নাম…" required aria-label="গল্পের নাম">
     <div class="studio-meta">
       <div><label>লেখক</label>
-      <input type="text" name="author" placeholder="লেখকের নাম"></div>
+      <input type="text" id="storyAuthor" name="author" placeholder="লেখকের নাম"></div>
       <div><label>ধরন</label>
-      <select name="genre">
+      <select id="storyGenre" name="genre">
         <option>রোমান্টিক</option>
         <option>রোমাঞ্চ</option>
         <option>থ্রিলার</option>
@@ -1729,12 +1959,41 @@ def write():
     <label>প্রথম পর্বের নাম</label>
     <input type="text" name="chapter_title" placeholder="পর্ব ১">
     <label>প্রথম পর্বের লেখা</label>
-    <textarea name="chapter_text" placeholder="এখানে লিখুন…"></textarea>
+    <textarea id="chapterText" name="chapter_text" placeholder="এখানে লিখুন…"></textarea>
     <div class="wc-row"><span id="wordCount">০ শব্দ</span></div>
+    <div class="cover-field">
+      <label>কভার ছবি</label>
+      <label class="file-drop" for="coverFile">
+        <div class="fd-ic">{ICON_IMG}</div>
+        <div class="fd-t">ছবি যোগ করুন</div>
+        <div class="fd-s">সর্বোচ্চ ১৬ MB</div>
+        <input type="file" id="coverFile" name="cover_file" accept="image/*">
+      </label>
+      <div class="file-picked" id="coverPicked" style="display:none">
+        <img id="coverThumb" alt="" style="display:none">
+        <span id="coverName"></span>
+        <button type="button" id="coverRemoveBtn">সরান</button>
+      </div>
+      <input type="hidden" id="coverRemove" name="cover_remove" value="0">
+      <input type="text" id="coverUrl" name="cover_url" placeholder="https://res.cloudinary.com/…">
+    </div>
+    <div class="sec"><span>প্রিভিউ</span></div>
+    <div class="cv-preview" id="cvPreview">
+      <img class="cv-img" id="cvImg" alt="" style="display:none">
+      <div class="cv-body">
+        <div class="cv-title" id="cvTitle">গল্পের নাম</div>
+        <div class="cv-meta" id="cvMeta">লেখক</div>
+        <p class="cv-empty" id="cvEmpty">এখানে গল্পের প্রথম লাইনগুলো দেখা যাবে।</p>
+        <div class="cv-text" id="cvExcerpt" style="display:none"></div>
+        <div class="cv-text" id="cvFull" style="display:none"></div>
+        <button type="button" class="cv-more" id="cvMore" style="display:none">আরও পড়ুন</button>
+      </div>
+    </div>
     <div class="studio-foot"><button type="submit" class="btn-solid">গল্প প্রকাশ করুন</button></div>
   </form>
 </div>
 <script>{WRITE_JS}</script>
+<script>{COVER_JS}</script>
 """
     return page("লেখার স্টুডিও", "/write", body)
 
