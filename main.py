@@ -1257,9 +1257,12 @@ MEGAPHONE = ('<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1
              '<path d="M3 11v3a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z" fill="#fff" stroke="none"/>'
              '<path d="M14 9a4 4 0 0 1 0 6"/><path d="M17 6.5a8 8 0 0 1 0 11"/></svg>')
 
+# গল্পের তালিকা আর ড্যাশবোর্ডের নেভে নেই — পাঠকের তালিকা এখন গেটওয়েতে
+# (গেটওয়ের নিচের পিলে "গল্পের তালিকা")। গল্প পরিচালনা (সম্পাদনা/মোছা/
+# নতুন গল্প) /manage/stories-এ থাকে — NAV_BOOK আইকনের সংজ্ঞা রেখে দেওয়া
+# হয়েছে, ব্যবস্থাপনার পাতায় ভবিষ্যতে লাগতে পারে।
 NAV = [
     ("/", "হোম", "হোম", NAV_HOME),
-    ("/stories", "গল্পের তালিকা", "গল্প", NAV_BOOK),
     ("/write", "লেখার স্টুডিও", "লেখা", NAV_EDIT),
     ("/ads", "বিজ্ঞাপন", "বিজ্ঞাপন", NAV_ADS),
 ]
@@ -1915,7 +1918,7 @@ def home():
     list_html = ""
     if rows:
         list_html = '<div class="sec"><span>সাম্প্রতিক গল্প</span></div>' + rows
-    more_html = '<a class="home-more" href="/stories">সব গল্প দেখুন →</a>' if stories else ""
+    more_html = '<a class="home-more" href="/manage/stories">সব গল্প দেখুন →</a>' if stories else ""
     # আয় — লেখিকা অনুযায়ী। বিজ্ঞাপনের হার এখনো ঠিক হয়নি, আসল আয়ের ডেটাও
     # নেই — তাই সবার আয় ৳০ দেখায়; হার ঠিক হলে ভিউ/লাইক/কমেন্ট থেকে হিসাব
     # হবে। কোনো হার বা টাকার অঙ্ক বানানো হয়নি — ভিউ/লাইক/কমেন্টের সংখ্যাই
@@ -1966,11 +1969,19 @@ ICON_SEARCH = _icon('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'
 
 
 @app.route("/stories")
-def story_list():
+def stories_redirect():
+    # পুরনো /stories লিংক (বুকমার্ক/হোম) ভাঙবে না — ব্যবস্থাপনার পাতায় পাঠায়।
+    return redirect("/manage/stories")
+
+
+# গল্প পরিচালনা — মালিক/লেখকের কাজের পাতা (খোঁজা, সম্পাদনা, মোছা,
+# নতুন গল্প)। পাঠকের গল্পের তালিকা এখানে আর নেই — সেটা গেটওয়েতে।
+@app.route("/manage/stories")
+def manage_stories():
     data = load_data()
     stories = [s for _, s in sorted(enumerate(data["stories"]), key=lambda t: (t[1].get("created", ""), t[0]), reverse=True)]
     if not stories:
-        body = ('<h2>গল্পের তালিকা</h2>'
+        body = ('<h2>গল্প পরিচালনা</h2>'
                 '<div class="empty-hero">'
                 '<p>এখনো কোনো গল্প নেই।</p>'
                 '<a class="btn-solid" href="/write">প্রথম গল্প লিখুন</a></div>')
@@ -2015,7 +2026,7 @@ def story_list():
                 f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
                 f'</span></div>'
             )
-        body = (f'<h2>গল্পের তালিকা <span class="h2-count">{bn_num(len(stories))}</span></h2>'
+        body = (f'<h2>গল্প পরিচালনা <span class="h2-count">{bn_num(len(stories))}</span></h2>'
                 f'<div class="sl-rule"></div>'
                 f'{pills}'
                 f'<div class="sl-tools"><div class="searchbar">{ICON_SEARCH}'
@@ -2024,7 +2035,7 @@ def story_list():
                 f'<div class="sl-list">{items}</div>'
                 f'<p class="empty" id="searchEmpty" style="display:none">খুঁজে পাওয়া যায়নি।</p>'
                 f'<script>{STORY_SEARCH_JS}</script>')
-    return page("গল্পের তালিকা", "/stories", body)
+    return page("গল্প পরিচালনা", "/manage/stories", body)
 
 
 def author_badge(name, author):
@@ -2040,7 +2051,7 @@ def story_detail(story_id):
     data = load_data()
     s = get_story(data, story_id)
     if not s:
-        return page("গল্প পাওয়া যায়নি", "/stories",
+        return page("গল্প পাওয়া যায়নি", "/manage/stories",
                     '<p class="empty">গল্পটি পাওয়া যায়নি।</p>'), 404
     chapters_html = ""
     for ch in s.get("chapters", []):
@@ -2131,7 +2142,7 @@ def story_detail(story_id):
 </div>
 <script>{COMMENT_JS}</script>
 """
-    return page(s["title"], "/stories", body)
+    return page(s["title"], "/manage/stories", body)
 
 
 @app.route("/story/<int:story_id>/like", methods=["POST"])
@@ -2208,7 +2219,7 @@ def edit_story(story_id):
     data = load_data()
     s = get_story(data, story_id)
     if not s:
-        return page("গল্প পাওয়া যায়নি", "/stories",
+        return page("গল্প পাওয়া যায়নি", "/manage/stories",
                     '<p class="empty">গল্পটি পাওয়া যায়নি।</p>'), 404
     if request.method == "POST":
         title = (request.form.get("title") or "").strip()
@@ -2280,7 +2291,7 @@ def edit_story(story_id):
 </div>
 <script>{COVER_JS}</script>
 """
-    return page("গল্প সম্পাদনা", "/stories", body)
+    return page("গল্প সম্পাদনা", "/manage/stories", body)
 
 
 @app.route("/story/<int:story_id>/delete", methods=["POST"])
@@ -2289,7 +2300,7 @@ def delete_story(story_id):
     data["stories"] = [s for s in data["stories"] if s["id"] != story_id]
     save_data(data)
     flash("গল্প মোছা হয়েছে")
-    return redirect(url_for("story_list"))
+    return redirect(url_for("manage_stories"))
 
 
 @app.route("/story/<int:story_id>/comment/<int:idx>/like", methods=["POST"])
@@ -2416,7 +2427,7 @@ def add_chapter(story_id):
     data = load_data()
     s = get_story(data, story_id)
     if not s:
-        return page("গল্প পাওয়া যায়নি", "/stories",
+        return page("গল্প পাওয়া যায়নি", "/manage/stories",
                     '<p class="empty">গল্পটি পাওয়া যায়নি।</p>'), 404
     if request.method == "POST":
         title = (request.form.get("title") or "").strip()
@@ -2445,7 +2456,7 @@ def add_chapter(story_id):
 </div>
 <script>{WRITE_JS}</script>
 """
-    return page("নতুন পর্ব", "/stories", body)
+    return page("নতুন পর্ব", "/manage/stories", body)
 
 
 # আলাদা কমেন্ট পাতা নেই — কমেন্ট আর রিপ্লাই গল্পের পেজেই থাকে।
