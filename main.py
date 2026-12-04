@@ -953,7 +953,7 @@ html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-togg
   display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
   padding: 8px 13px; height: 44px; flex: none; border-radius: 999px; box-sizing: border-box;
   white-space: nowrap; font-size: .92rem; line-height: 1; transition: background .18s ease, color .18s ease;
-  transform: translateY(-2px); }
+  transform: translateY(-4px); }
 .nav-profile-btn:hover, .nav-profile-btn:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; }
 /* প্রোফাইল কার্ড সব স্ক্রিনে মাঝখানে — কম্পিউটারে ও মোবাইলে, দুটোতেই
    স্ক্রিনের ঠিক মাঝে, পুরোটা ভেতরে, ওপর-নিচ কিছু কাটা পড়বে না।
@@ -3751,15 +3751,9 @@ def writers_page():
     for u in users:
         st = _writer_stats(data, u.get("name", ""))
         active = u.get("active", True)
-        # ফলোয়ার সংখ্যা: ডেটায় থাকলেই দেখায় (users-এ এখনো এমন ঘর
-        # নেই, তাই বানানো সংখ্যা বসানো হয় না); গল্পের সংখ্যাটা আসল।
-        followers = u.get("followers") or u.get("instagram_followers") or 0
-        try:
-            followers = int(followers or 0)
-        except (TypeError, ValueError):
-            followers = 0
-        ig_stat = (f'<span class="wc-stat">{ICON_INSTAGRAM}<b>{_compact_num(followers)}</b></span>'
-                   if followers > 0 else "")
+        # ভিউ: ডিজাইনের প্রথম সংখ্যাটা ভিউ (৫k) — লেখকের সব গল্পের
+        # মোট ভিউ, আসল সংখ্যাই দেখায়; পরেরটা গল্পের সংখ্যা (৩৫)।
+        views_stat = f'<span class="wc-stat">{ICON_INSTAGRAM}<b>{_compact_num(st["views"])}</b></span>'
         rows += (
             f'<article class="writer-card" data-writer-name="{escape(u.get("name", ""))}">'
             f'<a class="wc-photo" href="/writers/{u["id"]}" aria-label="{escape(u.get("name", ""))}">{_writer_card_photo_html(u)}</a>'
@@ -3767,7 +3761,7 @@ def writers_page():
             f'{VERIFIED_BADGE_SVG if active else ""}'
             f'<a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a></div>'
             f'<div class="wc-email">{escape(u.get("username", ""))}</div>'
-            f'<div class="wc-stats">{ig_stat}<span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b></span></div></article>'
+            f'<div class="wc-stats">{views_stat}<span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b></span></div></article>'
         )
     if not rows:
         rows = '<p class="empty">এখনো কোনো লেখক নেই।</p>'
@@ -3797,13 +3791,8 @@ def writer_profile(user_id):
     name = (u.get("name") or "লেখক").strip() or "লেখক"
     st = _writer_stats(data, name)
     active = u.get("active", True)
-    followers = u.get("followers") or u.get("instagram_followers") or 0
-    try:
-        followers = int(followers or 0)
-    except (TypeError, ValueError):
-        followers = 0
-    ig_stat = (f'<span class="wc-stat">{ICON_INSTAGRAM}<b>{_compact_num(followers)}</b></span>'
-               if followers > 0 else "")
+    # ভিউ: ডিজাইনের প্রথম সংখ্যাটা ভিউ (৫k) — লেখকের সব গল্পের মোট ভিউ।
+    views_stat = f'<span class="wc-stat">{ICON_INSTAGRAM}<b>{_compact_num(st["views"])}</b></span>'
     mine = [x for x in data.get("stories", [])
             if (x.get("author") or "").strip() == name]
     mine.sort(key=lambda x: x.get("created", ""), reverse=True)
@@ -3856,10 +3845,9 @@ def writer_profile(user_id):
   {VERIFIED_BADGE_SVG if active else ""}
   <a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a></div>
   <div class="wc-email">{escape(u.get("username", ""))}</div>
-  <div class="wc-stats">{ig_stat}
+  <div class="wc-stats">{views_stat}
     <span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b> গল্প</span>
     <span>পর্ব {bn_num(st["chapters"])}</span>
-    <span>ভিউ {bn_num(st["views"])}</span>
     <span>লাইক {bn_num(st["likes"])}</span>
     <span>কমেন্ট {bn_num(st["comments"])}</span></div>
 </div>
