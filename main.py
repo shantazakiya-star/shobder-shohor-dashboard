@@ -897,6 +897,29 @@ html[data-theme="dark"] .file-drop, html[data-theme="dark"] .searchbar,
 html[data-theme="dark"] .stat-pills span, html[data-theme="dark"] .btn.light,
 html[data-theme="dark"] .btn.danger, html[data-theme="dark"] .pv-cta { background: #1a0b12; border-color: #4a2432; }
 html[data-theme="dark"] .file-drop:hover, html[data-theme="dark"] .file-drop.drag { background: #22101a; border-color: var(--rose); }
+/* ডার্ক মোডে সব লেখা — গোলাপি লেখা কালো পটে অন্ধকার হয়ে যায়, তাই হালকা
+   গোলাপি (#e8a7b8) করে দেওয়া হলো: লিংক, শিরোনাম, লেবেল, নেভের লেখা,
+   কমেন্টের নাম, প্রিভিউ শিরোনাম — প্রত্যেকটা। বিপদের লাল (#a33) হালকা
+   লাল (#ff9d9d), বন্ধ পিল আর ড্রপডাউনের বাছাই রং গাঢ়। */
+html[data-theme="dark"] a, html[data-theme="dark"] header h1, html[data-theme="dark"] h3,
+html[data-theme="dark"] label, html[data-theme="dark"] nav a:not(.active),
+html[data-theme="dark"] .nav-profile-btn, html[data-theme="dark"] .comment .cbubble b,
+html[data-theme="dark"] .mini-btn.on, html[data-theme="dark"] .pv-who b,
+html[data-theme="dark"] .pv-title, html[data-theme="dark"] .stat-pills b,
+html[data-theme="dark"] .file-drop .fd-t, html[data-theme="dark"] .switch-row .sw-text b,
+html[data-theme="dark"] #mediaName, html[data-theme="dark"] .empty-hero .eh-ic,
+html[data-theme="dark"] .cbox-body input[type=text], html[data-theme="dark"] .dd-opt:hover,
+html[data-theme="dark"] .dd-opt.sel:hover, html[data-theme="dark"] select option:hover,
+html[data-theme="dark"] .story-row:hover .row-title, html[data-theme="dark"] .home-more:hover { color: #e8a7b8; }
+html[data-theme="dark"] .pd-opt.danger, html[data-theme="dark"] .pd-opt svg,
+html[data-theme="dark"] .crop-act svg, html[data-theme="dark"] .dd-btn .dd-chev,
+html[data-theme="dark"] .genre-chip { color: #d98aa0; }
+html[data-theme="dark"] .genre-chip { background: #2a101c; }
+html[data-theme="dark"] .btn.danger, html[data-theme="dark"] .mini-btn.danger,
+html[data-theme="dark"] .char-count.over { color: #ff9d9d; }
+html[data-theme="dark"] .pill-off, html[data-theme="dark"] .w-pill.off { background: #2e1822; border-color: #4a2432; }
+html[data-theme="dark"] .dd-opt.sel { background: #2e1a3a; color: #c9a8e8; }
+html[data-theme="dark"] .ad-card-media { background: linear-gradient(135deg, #2a101c, #14070d); }
 .theme-toggle { border: none; background: transparent; color: var(--rose);
   border-radius: 999px; width: 38px; height: 38px; min-height: 38px; padding: 0; margin: 0 0 0 8px;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
@@ -1152,6 +1175,7 @@ button:active, .btn:active { transform: translateY(0); }
 
 /* ——— বিজ্ঞাপন তালিকার কার্ড: সব কার্ডে একই কাঠামো ——— */
 .ad-card { overflow: hidden; }
+.ad-card .pv-cta { margin: 10px 0 2px; }
 .ad-card-media { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: linear-gradient(135deg, #f9e8ec, #f3dde3); margin-bottom: 12px; }
 .ad-card-media img, .ad-card-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ad-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
@@ -4858,12 +4882,19 @@ def ads_page():
             flash("বিজ্ঞাপন যোগ হয়েছে")
             return redirect(url_for("ads_page"))
     def _ad_card_html(media, title, text, link, badge, meta, actions):
-        """বিজ্ঞাপন তালিকার কার্ড — সব কার্ডে একই কাঠামো: ছবি, শিরোনাম,
-        এক লাইন লেখা, লিংক, তথ্য, বোতাম।"""
+        """বিজ্ঞাপন তালিকার কার্ড — সব কার্ডে একই কাঠামো: ব্যানার ছবি,
+        শিরোনাম, এক লাইন লেখা, তারপর আসল ভিজিট বোতাম (ওয়েবসাইট /
+        WhatsApp / কল — লিংক অনুযায়ী আইকন + লেবেল, চাপ দিলে সেই
+        জায়গায় যায়; শুধু লিংক লেখা নয়), তথ্য, বোতাম।"""
         media_html = f'<div class="ad-card-media">{media}</div>' if media else ""
         text_html = f'<p class="ad-card-text">{escape(text)}</p>' if (text or "").strip() else ""
-        link_html = (f'<p class="meta link-line">{escape(link)}</p>'
-                     if (link or "").strip() else "")
+        link = (link or "").strip()
+        if link:
+            tgt = "" if link.lower().startswith("tel:") else ' target="_blank" rel="noopener"'
+            link_html = (f'<a class="pv-cta ad-visit" href="{escape(link)}"{tgt}>'
+                         f'{ad_button_icon(link)}<span>{escape(ad_button_label(link))}</span></a>')
+        else:
+            link_html = ""
         return (f'<div class="card ad-card">{media_html}'
                 f'<div class="ad-card-top"><h3>{escape(title)}</h3>{badge}</div>'
                 f'{text_html}{link_html}'
@@ -4908,8 +4939,7 @@ def ads_page():
                 media = (f'<video src="{escape(b["video_url"])}" controls preload="metadata"></video>')
             elif b.get("image_url"):
                 media = f'<img src="{escape(b["image_url"])}" alt="">'
-            meta = (f'{escape(b.get("name", ""))} • {escape(b.get("mobile", ""))} • {escape(b.get("created", ""))} • '
-                    f'<span class="bk-ic">{ad_button_icon(b.get("link", ""))}</span> {escape(ad_button_label(b.get("link", "")))}')
+            meta = (f'{escape(b.get("name", ""))} • {escape(b.get("mobile", ""))} • {escape(b.get("created", ""))}')
             actions = f"""
 <form method="post" action="/ads/bookings/{b["id"]}/approve" style="display:inline">
   <button type="submit">অনুমোদন করুন</button>
