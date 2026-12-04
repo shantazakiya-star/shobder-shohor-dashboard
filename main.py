@@ -975,6 +975,9 @@ input[type=text]:focus, input[type=password]:focus, input[type=email]:focus, sel
   outline: none; border-color: var(--rose);
   box-shadow: 0 0 0 3px rgba(142, 42, 70, .12);
 }
+/* ভুল ঘর — লাল বর্ডার আর লাল নির্দেশনা (NID/মোবাইল যাচাই)। */
+.field-err { border-color: #d32f2f !important; box-shadow: 0 0 0 3px rgba(211, 47, 47, .12); }
+.err-msg { color: #c62828; font-size: .85rem; margin: 4px 0 0; }
 textarea { min-height: 180px; line-height: 1.9; resize: vertical; }
 input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--rose); vertical-align: -3px; }
 button, .btn {
@@ -1535,26 +1538,27 @@ button:active, .btn:active { transform: translateY(0); }
 .crop-viewer img { max-width: 92vw; max-height: 72vh; border-radius: 16px; }
 .crop-view-close { position: absolute; top: 20px; right: 20px; width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,.15); color: #fff; font-size: 1.6rem; cursor: pointer; }
 .crop-view-change { position: absolute; bottom: 28px; height: 48px; padding: 0 22px; border: none; border-radius: 14px; background: #fff; color: #233b2c; font: inherit; font-weight: 700; cursor: pointer; }
-.crop-modal { position: fixed; inset: 0; z-index: 80; background: #171a18; color: #fff; display: flex; flex-direction: column; }
-.crop-head { min-height: 62px; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* ক্রপের জানালা — ছোট, মাঝখানে (WhatsApp-এর মতো); পুরো পর্দা জুড়ে নয়। */
+.crop-modal { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 340px); max-height: 92vh; overflow-y: auto; z-index: 80; background: #171a18; color: #fff; display: flex; flex-direction: column; border-radius: 20px; box-shadow: 0 0 0 9999px rgba(8,12,9,.65), 0 18px 48px rgba(0,0,0,.45); }
+.crop-head { min-height: 52px; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .crop-head button { background: none; border: none; color: #fff; font: inherit; cursor: pointer; }
 .crop-head .crop-x { font-size: 1.8rem; width: 38px; text-align: left; }
 .crop-head .crop-reset { color: #c6e5ce; font-size: .85rem; }
 .crop-head-t { flex: 1; text-align: center; }
 .crop-head-t b { display: block; font-size: .95rem; }
 .crop-head-t span { font-size: .75rem; color: #b4bbb6; }
-.crop-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 8px 16px; overflow: auto; }
-.crop-wrap { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; justify-content: center; }
-.crop-stage { position: relative; width: min(78vw, 340px); height: min(78vw, 340px); overflow: hidden; border-radius: 12px; background: #252a26; touch-action: none; cursor: grab; outline: none; }
+.crop-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 8px 16px; overflow: auto; }
+.crop-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.crop-stage { position: relative; width: min(72vw, 272px); height: min(72vw, 272px); overflow: hidden; border-radius: 12px; background: #252a26; touch-action: none; cursor: grab; outline: none; }
 .crop-stage:active { cursor: grabbing; }
 .crop-stage img { position: absolute; left: 50%; top: 50%; max-width: none; will-change: transform; }
 .crop-ring { position: absolute; inset: 0; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.55); pointer-events: none; }
-.crop-side { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 6px; }
-.crop-preview { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; position: relative; background: #252a26; border: 2px solid rgba(255,255,255,.35); }
+.crop-side { display: flex; flex-direction: row; align-items: center; gap: 10px; padding-top: 0; }
+.crop-preview { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; position: relative; background: #252a26; border: 2px solid rgba(255,255,255,.35); }
 .crop-preview img { position: absolute; left: 50%; top: 50%; max-width: none; }
 .crop-size { margin: 0; font-size: .8rem; color: #b4bbb6; }
-.crop-zoomrow { width: min(78vw, 340px); display: flex; justify-content: space-between; font-size: .85rem; color: #e6e9e6; }
-.crop-zoomctl { width: min(78vw, 340px); display: flex; align-items: center; gap: 14px; }
+.crop-zoomrow { width: min(72vw, 272px); display: flex; justify-content: space-between; font-size: .85rem; color: #e6e9e6; }
+.crop-zoomctl { width: min(72vw, 272px); display: flex; align-items: center; gap: 14px; }
 .crop-zoomctl button { width: 38px; height: 38px; flex: none; border: 1px solid #515752; border-radius: 12px; background: none; color: #fff; font-size: 1.25rem; cursor: pointer; }
 .crop-zoomctl input[type=range] { flex: 1; accent-color: var(--rose); }
 .crop-foot { min-height: 76px; padding: 12px 20px; border-top: 1px solid #343936; display: flex; gap: 12px; }
@@ -1855,6 +1859,47 @@ DD_JS = """
 # গ্যালারি/ক্যামেরা → টেনে বসানো + জুম (পিঞ্চ/হুইল/কিবোর্ড) → 512×512 JPEG 0.86
 # → photo_file হিসেবে জমা হয়, তারপর আগের মতোই Cloudinary-তে যায়।
 # ছোট ছবি আপস্কেল হয়, বড় ছবির কাজের কপি 1600px-এ নামিয়ে আনা হয়।
+# আবেদন ফর্মের NID/মোবাইল যাচাই — লাইভে, জমা দেওয়ার আগেই। সার্ভারের
+# নিয়মের সঙ্গে এক: NID ১০/১৩/১৭ সংখ্যা, মোবাইল ১১ সংখ্যা ০১ দিয়ে শুরু।
+# বাংলা সংখ্যাও চলে। ভুল হলে ঘরের নিচে লাল নির্দেশনা, জমা আটকে যায়।
+JOIN_JS = """
+(function () {
+  var form = document.getElementById('joinForm');
+  if (!form) return;
+  var BN = '০১২৩৪৫৬৭৮৯';
+  function norm(v) { return (v || '').replace(/[০-৯]/g, function (d) { return String(BN.indexOf(d)); }).replace(/[^0-9]/g, ''); }
+  function okNid(v) { var d = norm(v); return d.length === 10 || d.length === 13 || d.length === 17; }
+  function okMob(v) { var d = norm(v); return d.length === 11 && d.slice(0, 2) === '01'; }
+  function setErr(input, msg) {
+    input.classList.add('field-err');
+    input.setAttribute('aria-invalid', 'true');
+    var next = input.nextElementSibling;
+    if (next && next.classList.contains('err-msg')) { next.textContent = msg; return; }
+    var p = document.createElement('p');
+    p.className = 'err-msg'; p.textContent = msg;
+    input.parentNode.insertBefore(p, input.nextSibling);
+  }
+  function clearErr(input) {
+    input.classList.remove('field-err');
+    input.removeAttribute('aria-invalid');
+    var next = input.nextElementSibling;
+    if (next && next.classList.contains('err-msg')) next.remove();
+  }
+  function check(input, ok, msg) { if (ok(input.value)) { clearErr(input); return true; } setErr(input, msg); return false; }
+  var nid = form.querySelector('input[name="nid"]');
+  var mob = form.querySelector('input[name="mobile"]');
+  if (nid) nid.addEventListener('input', function () { if (nid.value.trim()) check(nid, okNid, 'NID ১০, ১৩ বা ১৭ সংখ্যার হতে হবে'); });
+  if (mob) mob.addEventListener('input', function () { if (mob.value.trim()) check(mob, okMob, 'মোবাইল ১১ সংখ্যার হতে হবে, ০১ দিয়ে শুরু'); });
+  form.addEventListener('submit', function (e) {
+    var bad = null;
+    if (nid && !check(nid, okNid, 'NID ১০, ১৩ বা ১৭ সংখ্যার হতে হবে')) bad = nid;
+    if (mob && !check(mob, okMob, 'মোবাইল ১১ সংখ্যার হতে হবে, ০১ দিয়ে শুরু')) bad = bad || mob;
+    if (bad) { e.preventDefault(); bad.focus(); }
+  });
+})();
+"""
+
+
 CROP_JS = """
 (function () {
   var MAX = 15 * 1024 * 1024;
@@ -1964,7 +2009,7 @@ CROP_JS = """
     prevImg.src = stageImg.src;
     show(modal);
     requestAnimationFrame(function () {
-      stageSize = stage.clientWidth || 340;
+      stageSize = stage.clientWidth || 272;
       update();
       stage.focus();
     });
@@ -1987,7 +2032,7 @@ CROP_JS = """
       el.style.transform = 'translate(calc(-50% + ' + (off.x * k) + 'px), calc(-50% + ' + (off.y * k) + 'px))';
     };
     tf(stageImg, dw, dh, 1);
-    var k = 96 / stageSize;
+    var k = 64 / stageSize;
     tf(prevImg, dw * k, dh * k, k);
     zoomEl.value = String(zoom);
     zoomPct.textContent = bn(Math.round(zoom * 100)) + '%';
@@ -2699,6 +2744,83 @@ def _writer_role(gender):
     return ""
 
 
+_BN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+
+
+def _norm_digits(v):
+    """বাংলা সংখ্যাও ইংরেজি করে শুধু সংখ্যাগুলো রাখে।"""
+    return "".join(ch for ch in (v or "").translate(_BN_DIGITS) if ch.isdigit())
+
+
+def _valid_nid(v):
+    """NID: ১০ (স্মার্ট), ১৩ (পুরনো) বা ১৭ (জন্ম সালসহ পুরনো) সংখ্যা।"""
+    d = _norm_digits(v)
+    return d if len(d) in (10, 13, 17) else ""
+
+
+def _valid_mobile(v):
+    """মোবাইল: ঠিক ১১ সংখ্যা, ০১ দিয়ে শুরু।"""
+    d = _norm_digits(v)
+    return d if len(d) == 11 and d.startswith("01") else ""
+
+
+def _join_form_html(values=None, errors=None):
+    """আবেদন ফর্ম — ভুল হলে মানগুলো রেখেই লাল নির্দেশনা দেখায়।"""
+    values = values or {}
+    errors = errors or {}
+
+    def v(k):
+        return escape(values.get(k, ""))
+
+    def err_cls(k):
+        return ' class="field-err" aria-invalid="true"' if k in errors else ""
+
+    def err_msg(k):
+        return f'<p class="err-msg">{escape(errors[k])}</p>' if k in errors else ""
+
+    gender = values.get("gender", "")
+
+    def sel(val):
+        return " selected" if gender == val else ""
+
+    return f"""
+<div class="card" style="max-width:480px;margin:24px auto;padding:8px 20px 24px">
+  <h2>লেখক হোন</h2>
+  <form method="post" enctype="multipart/form-data" id="joinForm">
+    <label>নাম</label>
+    <input type="text" name="name" placeholder="আপনার নাম" value="{v("name")}" required>
+    <label>লিঙ্গ</label>
+    <select name="gender">
+      <option value="">লিঙ্গ</option>
+      <option value="মহিলা"{sel("মহিলা")}>মহিলা</option>
+      <option value="পুরুষ"{sel("পুরুষ")}>পুরুষ</option>
+      <option value="অন্যান্য"{sel("অন্যান্য")}>অন্যান্য</option>
+    </select>
+    <label>ছবি</label>
+    {_photo_field_html("", "", show_link=False)}
+    <label>ঠিকানা</label>
+    <input type="text" name="address" placeholder="ঠিকানা" value="{v("address")}" required>
+    <label>মোবাইল</label>
+    <input type="text" name="mobile" placeholder="মোবাইল নম্বর" value="{v("mobile")}" required{err_cls("mobile")}>
+    {err_msg("mobile")}
+    <label>NID</label>
+    <input type="text" name="nid" placeholder="NID নম্বর" value="{v("nid")}" required{err_cls("nid")}>
+    {err_msg("nid")}
+    <label>নমুনা লেখা ১</label>
+    <textarea name="sample1" placeholder="লেখার নমুনা…" required>{v("sample1")}</textarea>
+    <label>নমুনা লেখা ২</label>
+    <textarea name="sample2" placeholder="লেখার নমুনা…">{v("sample2")}</textarea>
+    <label>ইমেইল (লগইন)</label>
+    <input type="email" name="username" placeholder="ইমেইল" value="{v("username")}" required>
+    <label>পাসওয়ার্ড</label>
+    <input type="password" name="password" placeholder="নিজের পাসওয়ার্ড দিন" required autocomplete="new-password">
+    <button type="submit" class="btn-solid" style="width:100%">আবেদন পাঠান</button>
+  </form>
+</div>
+<script>{JOIN_JS}</script>
+"""
+
+
 @app.route("/join", methods=["GET", "POST"])
 def join():
     """লেখক হওয়ার আবেদন — লগইন ছাড়াই খোলা। লেখক নিজে ফর্ম পূরণ করেন:
@@ -2712,11 +2834,24 @@ def join():
         gender = (request.form.get("gender") or "").strip()
         username = (request.form.get("username") or "").strip().lower()
         password = request.form.get("password") or ""
-        mobile = (request.form.get("mobile") or "").strip()
-        nid = (request.form.get("nid") or "").strip()
+        mobile = _valid_mobile(request.form.get("mobile") or "")
+        nid = _valid_nid(request.form.get("nid") or "")
         address = (request.form.get("address") or "").strip()
         sample1 = (request.form.get("sample1") or "").strip()
         sample2 = (request.form.get("sample2") or "").strip()
+        errors = {}
+        if not nid:
+            errors["nid"] = "NID ১০, ১৩ বা ১৭ সংখ্যার হতে হবে"
+        if not mobile:
+            errors["mobile"] = "মোবাইল ১১ সংখ্যার হতে হবে, ০১ দিয়ে শুরু"
+        if errors:
+            # ভুল হলে ফর্মেই লাল নির্দেশনা — মানগুলো রেখে আবার দেখানো হয়।
+            values = {"name": name, "gender": gender, "username": username,
+                      "mobile": request.form.get("mobile") or "",
+                      "nid": request.form.get("nid") or "",
+                      "address": address, "sample1": sample1,
+                      "sample2": sample2}
+            return page("লেখক হোন", "", _join_form_html(values, errors))
         ok = bool(name and mobile and nid and address and sample1
                   and "@" in username and password)
         if ok and (find_user(data, username)
@@ -2728,7 +2863,8 @@ def join():
             flash("সব ঘর পূরণ করুন — ইমেইলটি আগে থেকে থাকলে চলবে না")
             return redirect(url_for("join"))
         up = upload_to_cloudinary(request.files.get("photo_file"))
-        photo = up or (request.form.get("photo") or "").strip()
+        # /join-এ ছবির লিংক ঘর নেই — শুধু আপলোড করা ছবিই নেওয়া হয়।
+        photo = up or ""
         aid = data.get("next_application_id", 1)
         data.setdefault("writer_applications", []).append({
             "id": aid, "username": username, "name": name, "gender": gender,
@@ -2747,39 +2883,7 @@ def join():
 </div>
 """
         return page("লেখক হওয়ার আবেদন", "", body)
-    body = f"""
-<div class="card" style="max-width:480px;margin:24px auto;padding:8px 20px 24px">
-  <h2>লেখক হোন</h2>
-  <form method="post" enctype="multipart/form-data">
-    <label>নাম</label>
-    <input type="text" name="name" placeholder="আপনার নাম" required>
-    <label>লিঙ্গ</label>
-    <select name="gender">
-      <option value="">লিঙ্গ</option>
-      <option value="মহিলা">মহিলা</option>
-      <option value="পুরুষ">পুরুষ</option>
-      <option value="অন্যান্য">অন্যান্য</option>
-    </select>
-    {_photo_field_html("", "")}
-    <label>ঠিকানা</label>
-    <input type="text" name="address" placeholder="ঠিকানা" required>
-    <label>মোবাইল</label>
-    <input type="text" name="mobile" placeholder="মোবাইল নম্বর" required>
-    <label>NID</label>
-    <input type="text" name="nid" placeholder="NID নম্বর" required>
-    <label>নমুনা লেখা ১</label>
-    <textarea name="sample1" placeholder="লেখার নমুনা…" required></textarea>
-    <label>নমুনা লেখা ২</label>
-    <textarea name="sample2" placeholder="লেখার নমুনা…"></textarea>
-    <label>ইমেইল (লগইন)</label>
-    <input type="email" name="username" placeholder="ইমেইল" required>
-    <label>পাসওয়ার্ড</label>
-    <input type="password" name="password" placeholder="নিজের পাসওয়ার্ড দিন" required autocomplete="new-password">
-    <button type="submit" class="btn-solid" style="width:100%">আবেদন পাঠান</button>
-  </form>
-</div>
-"""
-    return page("লেখক হোন", "", body)
+    return page("লেখক হোন", "", _join_form_html())
 
 
 def _writer_photo_html(u):
@@ -2795,14 +2899,20 @@ def _writer_photo_html(u):
     return avatar_cm(name)
 
 
-def _photo_field_html(photo_url, name):
+def _photo_field_html(photo_url, name, show_link=True):
     """প্রোফাইল ছবির ক্ষেত্র — অ্যাভাটারে চাপ দিলে বটম-শিট মেনু,
     সেখান থেকে গ্যালারি/ক্যামেরা → ক্রপ → Cloudinary। লিংক-ফিল্ড
-    বিকল্প হিসেবে থাকে; ক্রপ করা ছবি photo_file-এ জমা হয়।"""
+    শুধু show_link=True হলে থাকে (/join-এ থাকে না — সেখানে শুধু
+    আপলোড); ক্রপ করা ছবি photo_file-এ জমা হয়।"""
     photo = (photo_url or "").strip()
     initial = (name or "লেখক").strip()[:1] or "লেখক"
     img_style = "" if photo else ' style="display:none"'
     init_style = ' style="display:none"' if photo else ""
+    link_html = ""
+    if show_link:
+        link_html = f"""
+  <label>ছবির লিংক (Cloudinary)</label>
+  <input type="text" name="photo" value="{escape(photo)}" placeholder="https://res.cloudinary.com/…">"""
     return f"""
 <div class="cropper" data-cropper data-photo="{escape(photo)}" data-initial="{escape(initial)}">
   <button type="button" class="crop-avatar" aria-label="প্রোফাইল ছবি বদলান">
@@ -2812,9 +2922,7 @@ def _photo_field_html(photo_url, name):
   </button>
   <input type="hidden" name="remove_photo" value="">
   <input type="file" class="crop-file" name="photo_file" accept="image/*,.heic,.heif" hidden>
-  <input type="file" class="crop-cam" accept="image/*,.heic,.heif" capture="environment" hidden>
-  <label>ছবির লিংক (Cloudinary)</label>
-  <input type="text" name="photo" value="{escape(photo)}" placeholder="https://res.cloudinary.com/…">
+  <input type="file" class="crop-cam" accept="image/*,.heic,.heif" capture="environment" hidden>{link_html}
 </div>
 """
 
