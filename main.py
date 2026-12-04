@@ -1360,7 +1360,7 @@ button:active, .btn:active { transform: translateY(0); }
 .feed-post h3 { margin: 2px 0 6px; }
 .feed-post .row-excerpt { margin-top: 6px; }
 .feed-post .btn-row { margin-top: 10px; }
-@media (max-width: 640px) { .writer-grid { grid-template-columns: repeat(2, 1fr); gap: 20px 12px; } }
+@media (max-width: 640px) { .writer-grid { grid-template-columns: 1fr; gap: 22px; } }
 .w-pill { font-size: .72rem; font-weight: 600; padding: 1px 9px; border-radius: 999px; vertical-align: 1px; margin-left: 6px; white-space: nowrap; }
 .w-pill.on { background: #f6e3e8; color: var(--rose); border: 1px solid #eccdd6; }
 .w-pill.off { background: #f0e6e8; color: var(--muted); border: 1px solid #e0cdd2; }
@@ -3518,6 +3518,61 @@ def _photo_field_html(photo_url, name):
 """
 
 
+def _edit_photo_field_html(photo_url):
+    """এডিট পেজের ছবির বাক্স — /join ফর্মের ড্র্যাগ-ড্রপ বাক্সের মতোই
+    (গোল বৃত্তের ক্রপার নয়), তবে লেখকের এখনকার ছবিটা আগে থেকে
+    প্রিভিউ হিসেবে দেখায়; × চাপলে ছবি সরানোর নির্দেশ যায়।"""
+    photo = (photo_url or "").strip()
+    has = " has-photo" if photo else ""
+    src = ' src="' + str(escape(photo)) + '"' if photo else ""
+    return """
+<div class="join-photo">
+  <div class="join-photo-box__HAS__" id="editPhotoBox" role="button" tabindex="0" aria-label="ছবি বদলান">
+    <span class="join-photo-ph">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
+      <small>ছবি এখানে টেনে এনে ছাড়ুন, অথবা</small>
+      <span class="join-photo-pick">ছবি বেছে নিন</span>
+    </span>
+    <img id="editPhotoPrev" alt=""__SRC__>
+    <button type="button" class="join-photo-x" id="editPhotoRemove" aria-label="ছবি সরান">×</button>
+  </div>
+  <input type="file" id="editPhotoFile" name="photo_file" accept="image/*,.heic,.heif" hidden>
+  <input type="hidden" name="remove_photo" id="editRemovePhoto" value="">
+</div>
+<script>
+(function () {
+  var file = document.getElementById('editPhotoFile');
+  var box = document.getElementById('editPhotoBox');
+  var prev = document.getElementById('editPhotoPrev');
+  var rm = document.getElementById('editPhotoRemove');
+  var rem = document.getElementById('editRemovePhoto');
+  if (!file || !box || !prev) return;
+  function show(f) {
+    if (!f) return;
+    prev.src = URL.createObjectURL(f);
+    box.classList.add('has-photo');
+    if (rem) rem.value = '';
+  }
+  box.addEventListener('click', function (e) { if (e.target !== rm) file.click(); });
+  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+  ['dragenter', 'dragover'].forEach(function (ev) { box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.add('drag'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.remove('drag'); }); });
+  box.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    var dt = new DataTransfer(); dt.items.add(f); file.files = dt.files; show(f);
+  });
+  file.addEventListener('change', function () { show(file.files && file.files[0]); });
+  if (rm) rm.addEventListener('click', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    file.value = ''; prev.src = ''; box.classList.remove('has-photo');
+    if (rem) rem.value = '1';
+  });
+})();
+</script>
+""".replace("__HAS__", has).replace("__SRC__", src)
+
+
 def _writer_stats(data, name):
     """একজন লেখকের গল্প/পর্ব/ভিউ/লাইক/কমেন্ট — শুধু নিজের গল্প থেকে।"""
     mine = [s for s in data.get("stories", [])
@@ -3775,7 +3830,7 @@ def writers_page():
 </div>
 <script>{WRITERS_SEARCH_JS}</script>
 """
-    return page("লেখক লেখিকা", "/writers", body)
+    return page("লেখক লেখিকা", "/writers", body, wide=True)
 
 
 @app.route("/writers/<int:user_id>")
@@ -3923,7 +3978,7 @@ def edit_writer(user_id):
       <option value="অন্যান্য"{_sel("অন্যান্য")}>অন্যান্য</option>
     </select>
     <label>ছবি</label>
-    {_photo_field_html(u.get("photo", ""), u.get("name", ""))}
+    {_edit_photo_field_html(u.get("photo", ""))}
     <label>ঠিকানা</label>
     <input type="text" name="address" placeholder="ঠিকানা" value="{escape(u.get("address", ""))}">
     <label>মোবাইল</label>
