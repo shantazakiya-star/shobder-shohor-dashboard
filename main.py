@@ -872,11 +872,31 @@ html { -webkit-text-size-adjust: 100%; }
    হালকা = আমাদের গোলাপি-ব্লাশ; গাঢ় = চোখের জন্য আরামদায়ক গাঢ় গোলাপি,
    কালো নয়। */
 html[data-theme="dark"] {
-  --blush: #0a0306; --blush-2: #12060c; --card: #14070d;
+  --blush: #000000; --blush-2: #0d050a; --card: #0d050a;
   --ink: #f6e3e8; --muted: #c9a3ad; --line: #2e1822;
 }
-html[data-theme="dark"] body { background: #0a0306; }
-html[data-theme="dark"] .hero { background: linear-gradient(135deg, #1e0913, #0a0306); }
+html[data-theme="dark"] body { background: #000000; }
+html[data-theme="dark"] .hero { background: linear-gradient(135deg, #14070d, #000000); }
+/* ডার্ক মোডে লেখার ঘরগুলো সাদা নয় — গাঢ় কালো, লেখা হালকা গোলাপি-সাদা,
+   বর্ডার গাঢ় রোজ। ফোকাসে গোলাপি বর্ডার + নরম গোলাপি ছায়া। */
+html[data-theme="dark"] input[type=text], html[data-theme="dark"] input[type=password],
+html[data-theme="dark"] input[type=email], html[data-theme="dark"] select,
+html[data-theme="dark"] textarea { background: #1a0b12; color: #f6e3e8; border-color: #4a2432; }
+html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #a97e8a; }
+html[data-theme="dark"] input[type=text]:focus, html[data-theme="dark"] input[type=password]:focus,
+html[data-theme="dark"] input[type=email]:focus, html[data-theme="dark"] select:focus,
+html[data-theme="dark"] textarea:focus { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(142, 42, 70, .35); }
+html[data-theme="dark"] .join-photo-box { background: #1a0b12; border-color: #4a2432; }
+html[data-theme="dark"] .join-photo-box:hover, html[data-theme="dark"] .join-photo-box.drag { background: #22101a; border-color: var(--rose); }
+/* ডার্ক মোডে সাদা বাক্সগুলোও কালো — নেভের মতো ভাসমান পিল (স্টুডিও স্টিকি),
+   লেখার কাগজ, কভার কার্ড, প্রিভিউ ব্যানার, ফাইল ড্রপ, সার্চ বার, পিল, হালকা
+   বোতামগুলো — কোনোটাই সাদা হয়ে ভেসে থাকবে না। */
+html[data-theme="dark"] .studio-sticky, html[data-theme="dark"] .write-paper,
+html[data-theme="dark"] .cover-field, html[data-theme="dark"] .pv-banner,
+html[data-theme="dark"] .file-drop, html[data-theme="dark"] .searchbar,
+html[data-theme="dark"] .stat-pills span, html[data-theme="dark"] .btn.light,
+html[data-theme="dark"] .btn.danger, html[data-theme="dark"] .pv-cta { background: #1a0b12; border-color: #4a2432; }
+html[data-theme="dark"] .file-drop:hover, html[data-theme="dark"] .file-drop.drag { background: #22101a; border-color: var(--rose); }
 .theme-toggle { border: none; background: transparent; color: var(--rose);
   border-radius: 999px; width: 38px; height: 38px; min-height: 38px; padding: 0; margin: 0 0 0 8px;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
@@ -951,7 +971,7 @@ header h1 a { color: inherit; text-decoration: none; }
 nav {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 30;
   display: flex; gap: 2px; width: max-content; max-width: calc(100vw - 24px);
-  padding: 6px; background: rgba(255, 253, 252, .96);
+  padding: 6px; background: var(--card);
   backdrop-filter: blur(10px);
   border: 1px solid var(--line); border-radius: 999px;
   box-shadow: 0 10px 30px rgba(142, 42, 70, .15);
