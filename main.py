@@ -636,6 +636,20 @@ input[type=text], select, textarea {
   font-family: 'Noto Serif Bengali', serif; font-size: 1rem; background: #fff; color: var(--ink);
   transition: border-color .15s ease, box-shadow .15s ease;
 }
+/* ——— ড্রপডাউন: নীল নয়, আমাদের রং ———
+   ব্রাউজারের নেটিভ নীল তীর আর নীল হাইলাইট সরিয়ে গোলাপি তীর বসানো
+   হয়েছে; খোলা তালিকার অপশনগুলোও সাদা কার্ডে গোলাপি/কালি রঙে। */
+select {
+  -webkit-appearance: none; appearance: none;
+  background-color: var(--card); color: var(--ink);
+  padding-right: 38px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238e2a46' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 8px;
+}
+select::-ms-expand { display: none; }
+select option { background: var(--card); color: var(--ink); }
+select option:checked, select option:hover { background: var(--line); color: var(--rose); }
+select:focus, select:active { outline: none; border-color: var(--rose); background-color: var(--card); }
 input[type=text]:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--rose);
   box-shadow: 0 0 0 3px rgba(142, 42, 70, .12);
@@ -733,8 +747,10 @@ button:active, .btn:active { transform: translateY(0); }
 /* লেখক/ধরন — বাক্স নয়, শিরোনামের মতোই শান্ত আন্ডারলাইন */
 .card.studio .studio-meta input, .card.studio .studio-meta select {
   border: none; border-bottom: 1px solid var(--line); border-radius: 0;
-  background: transparent; padding: 8px 2px; box-shadow: none;
+  background-color: transparent; padding: 8px 2px; box-shadow: none;
 }
+/* স্টুডিওর ধরন-ড্রপডাউন: আন্ডারলাইন রূপই থাকবে, তীরটা শুধু গোলাপি */
+.card.studio .studio-meta select { background-position: right 2px center; padding-right: 26px; }
 .card.studio .studio-meta input:focus, .card.studio .studio-meta select:focus {
   box-shadow: none; border-bottom-color: var(--rose);
 }
