@@ -2,10 +2,11 @@
 """
 শব্দের শহর — ড্যাশবোর্ড
 
-এক ফাইলের Flask অ্যাপ। গল্প লেখা, পর্ব যোগ করা, গল্পের তালিকা, কমেন্ট ও
-লাইক-পরিসংখ্যান দেখা যায়। ডেটা থাকে Turso-তে (libSQL) — TURSO_DATABASE_URL
-আর TURSO_AUTH_TOKEN env var দেওয়া থাকলে; না থাকলে আগের মতো পাশের
-stories.json ফাইলে থাকে।
+এক ফাইলের Flask অ্যাপ। গল্প লেখা, পর্ব যোগ করা, গল্পের তালিকা, লাইক-পরিসংখ্যান
+দেখা যায়। কমেন্টের আলাদা পাতা নেই — কমেন্ট আর রিপ্লাই গল্পের পেজেই থাকে,
+সোশ্যাল মিডিয়ার মতো থ্রেড হিসেবে; গল্পের লেখকের নামের পাশে ব্যাজ দেখায়।
+ডেটা থাকে Turso-তে (libSQL) — TURSO_DATABASE_URL আর TURSO_AUTH_TOKEN env var
+দেওয়া থাকলে; না থাকলে আগের মতো পাশের stories.json ফাইলে থাকে।
 
 চালানো:  python main.py
 Render:  Build: pip install -r requirements.txt | Start: python main.py
@@ -107,6 +108,7 @@ _TURSO_SCHEMA = [
     "CREATE TABLE IF NOT EXISTS stories (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', author TEXT NOT NULL DEFAULT '', genre TEXT NOT NULL DEFAULT '', cover TEXT NOT NULL DEFAULT '', pinned INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS chapters (story_id INTEGER NOT NULL, cid INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, cid))",
     "CREATE TABLE IF NOT EXISTS comments (story_id INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (story_id, pos))",
+    "CREATE TABLE IF NOT EXISTS comment_replies (story_id INTEGER NOT NULL, comment_pos INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (story_id, comment_pos, pos))",
     "CREATE TABLE IF NOT EXISTS ads (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '')",
 ]
 _TURSO_READY = False
@@ -224,6 +226,7 @@ def _turso_load():
         {"type": "execute", "stmt": {"sql": "SELECT id, title, author, genre, cover, pinned, created, likes FROM stories ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT story_id, cid, title, text, created FROM chapters ORDER BY story_id, cid"}},
         {"type": "execute", "stmt": {"sql": "SELECT story_id, pos, name, text, created, likes FROM comments ORDER BY story_id, pos"}},
+        {"type": "execute", "stmt": {"sql": "SELECT story_id, comment_pos, pos, name, text, created, likes FROM comment_replies ORDER BY story_id, comment_pos, pos"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, title, text, image_url, video_url, link, active, created FROM ads ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT key, value FROM meta"}},
     ])
@@ -247,15 +250,22 @@ def _turso_load():
         s = by_story.get(row[0])
         if s is not None:
             s["comments"].append({"name": row[2] or "", "text": row[3] or "",
-                                  "created": row[4] or "", "likes": row[5] or 0})
+                                  "created": row[4] or "", "likes": row[5] or 0,
+                                  "replies": []})
     for row in results[3]["rows"]:
+        s = by_story.get(row[0])
+        if s is not None and 0 <= row[1] < len(s["comments"]):
+            s["comments"][row[1]].setdefault("replies", []).append(
+                {"name": row[3] or "", "text": row[4] or "",
+                 "created": row[5] or "", "likes": row[6] or 0})
+    for row in results[4]["rows"]:
         data["ads"].append({
             "id": row[0], "title": row[1] or "", "text": row[2] or "",
             "image_url": row[3] or "", "video_url": row[4] or "",
             "link": row[5] or "", "active": bool(row[6]),
             "created": row[7] or "",
         })
-    for row in results[4]["rows"]:
+    for row in results[5]["rows"]:
         if row[0] == "next_id":
             try:
                 data["next_id"] = int(row[1])
@@ -278,7 +288,7 @@ def _turso_save(data):
                 "stmt": {"sql": sql, "args": [_turso_to_arg(a) for a in args]}}
 
     reqs = [ex("BEGIN")]
-    for sql in ("DELETE FROM comments", "DELETE FROM chapters",
+    for sql in ("DELETE FROM comment_replies", "DELETE FROM comments", "DELETE FROM chapters",
                 "DELETE FROM stories", "DELETE FROM ads"):
         reqs.append(ex(sql))
     for s in data.get("stories", []):
@@ -300,6 +310,12 @@ def _turso_save(data):
                 " VALUES (?, ?, ?, ?, ?, ?)",
                 (s["id"], pos, c.get("name", ""), c.get("text", ""),
                  c.get("created", ""), c.get("likes", 0))))
+            for rpos, r in enumerate(c.get("replies", [])):
+                reqs.append(ex(
+                    "INSERT INTO comment_replies (story_id, comment_pos, pos, name, text, created, likes)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (s["id"], pos, rpos, r.get("name", ""), r.get("text", ""),
+                     r.get("created", ""), r.get("likes", 0))))
     for a in data.get("ads", []):
         reqs.append(ex(
             "INSERT INTO ads (id, title, text, image_url, video_url, link, active, created)"
@@ -848,53 +864,24 @@ button:active, .btn:active { transform: translateY(0); }
 }
 .studio-sticky .wc-row { margin: 0; flex: 1; }
 .studio-sticky .btn-solid { margin: 0; }
-.cmt-group { display: flex; gap: 12px; align-items: center; padding: 18px 2px 10px; }
-.cmt-group .cover-thumb { width: 44px; height: 58px; border-radius: 9px; font-size: 1.3rem; }
-.cmt-group .cg-title { font-weight: 700; color: var(--ink); font-size: 1.02rem; line-height: 1.4; }
-.cmt-group .cg-meta { font-size: .82rem; color: var(--muted); }
-
-/* ——— কমেন্ট পাতা (আহাদ): গল্প ধরে গোছানো থ্রেড ———
-   ধারণা: Substack-এর পরিষ্কার থ্রেড + The Verge-এর কার্ড + সংবাদপত্রের
-   চিকন রেখা ও একটাই উজ্জ্বল উচ্চারণ। শুধু /comments পাতায় ব্যবহৃত হয়;
-   গল্পের ভেতরের কমেন্ট (.comment/.cbubble) ও বিজ্ঞাপনের পাতা ছোঁয়া হয়নি। */
-.cm-group { padding-top: 16px; }
-.cm-group .cmt-group { padding: 0 0 12px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
-/* গ্রুপ-হেডারের কভার — সবসময় সাইটের নিজের গোলাপি গ্রেডিয়েন্ট; ধরন অনুযায়ী
-   বেগুনি/সবুজ ভ্যারিয়েন্ট এই পাতায় আসে না (রঙের নিয়ম: সাইটের রং স্থির)। */
-.cm-group .cover.cover-thumb { background: linear-gradient(150deg, #b23a5e 0%, #8e2a46 55%, #5f1a30 100%); }
-.cm-group .cg-title a { color: var(--ink); }
-.cm-group .cg-title a:hover { color: var(--rose); }
-.cm-item { display: flex; gap: 12px; align-items: flex-start; padding: 16px 0 14px; }
-.cm-item + .cm-item { border-top: 1px solid var(--line); }
-.cm-item .avatar { width: 42px; height: 42px; font-size: 1.1rem; box-shadow: 0 0 0 2px var(--blush-2); }
-.cm-body { flex: 1; min-width: 0; }
-.cm-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.cm-name { font-weight: 700; color: var(--ink); }
-.cm-time { font-size: .82rem; color: var(--muted); }
-.cm-text { margin: 4px 0 0; font-size: .98rem; line-height: 1.8; }
-.cm-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
-.cm-actions form { display: inline; }
-.cm-chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: var(--blush-2); border: 1px solid transparent; border-radius: 999px;
-  padding: 5px 13px; margin: 0; min-height: 34px;
-  font-family: 'Noto Serif Bengali', serif; font-size: .86rem; font-weight: 600;
-  color: var(--rose); cursor: pointer; text-decoration: none;
-  box-shadow: none; transition: background .15s ease, color .15s ease, border-color .15s ease;
+/* ——— গল্পের ভেতরের কমেন্ট থ্রেড ———
+   আলাদা কমেন্ট পাতা নেই; রিপ্লাই কমেন্টের নিচে থ্রেড হিসেবে জমে।
+   লেখকের ব্যাজ: গল্পের লেখক/লেখিকার নামের পাশে ছোট গোলাপি পিল। */
+.author-badge {
+  display: inline-block; background: var(--rose); color: #fff;
+  border-radius: 999px; padding: 1px 9px; font-size: .74rem; font-weight: 700;
+  letter-spacing: .4px; vertical-align: middle; margin-left: 2px;
 }
-.cm-chip svg { flex: none; display: block; }
-.cm-chip:hover { transform: none; box-shadow: none; background: #f6dbe1; }
-.cm-chip.on { background: var(--rose); color: #fff; }
-.cm-chip.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
-.cm-chip.ghost:hover { color: var(--rose); border-color: #e0b8c2; background: transparent; }
-.cm-chip.danger:hover { color: #a33; border-color: #e5b8b8; }
-.cm-actions form button[type=submit] { width: auto; }
-.cm-empty { text-align: center; }
-.cm-empty .empty-hero { padding: 26px 12px 18px; }
-.cm-empty h3 { font-size: 1.25rem; margin: 0 0 6px; }
+.replies { margin: 12px 0 0 50px; padding-left: 14px; border-left: 2px solid var(--blush-2); }
+.reply { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; }
+.reply + .reply { border-top: 1px solid var(--line); }
+.reply .avatar { width: 30px; height: 30px; font-size: .9rem; }
+.reply .cbody p { margin: 2px 0 0; }
+.reply-form { margin: 10px 0 0 50px; }
+.reply-form .cbox-body { padding: 8px 10px 6px; }
+.reply-form textarea { min-height: 48px; }
 @media (max-width: 520px) {
-  .cm-item .avatar { width: 38px; height: 38px; }
-  .cm-chip { min-height: 36px; }
+  .replies, .reply-form { margin-left: 34px; }
 }
 .comment .cbubble { box-shadow: 0 1px 3px rgba(142,42,70,.06); }
 .list .cmt { padding: 18px 0; }
@@ -970,18 +957,6 @@ NAV_HOME = ('<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"
             'Q2.8 13 2.3 12.5 Q1.6 11.8 2.4 11 Z"/></svg>')
 NAV_BOOK = _nav_icon('M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z')
 NAV_PEN = _nav_icon('M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z')
-# কমেন্টের নেভ আইকন — ইউজারের পাঠানো লাল বুদবুদ শুধু নমুনা, হুবহু নয়।
-# আকৃতি/ধারণা একই রেখে নতুন করে আঁকা: ভরা, মসৃণ, পেশাদার; দুটো দাগ
-# একই পুরুত্বে (২.২) ও সমান ফাঁকে; রং currentColor — নেভিগেশনে গোলাপি/
-# সাদা হয়, লাল নেওয়া হয়নি। দাগ দুটো evenodd ছিদ্র — পেছনের রং দেখা যায়।
-NAV_CHAT = ('<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" '
-            'aria-hidden="true"><path fill-rule="evenodd" d="M12 2 C6.5 2 2 5.9 2 10.6 '
-            'C2 13.8 3.7 16.5 6.2 18 L5.2 21.8 C5.1 22.4 5.8 22.9 6.3 22.5 L9.9 19.6 '
-            'C10.6 19.8 11.3 19.9 12 19.9 C17.5 19.9 22 15.8 22 10.6 C22 5.9 17.5 2 12 2 Z '
-            'M6.5 8.2 H17.5 A1.1 1.1 0 0 1 17.5 10.4 H6.5 A1.1 1.1 0 0 1 6.5 8.2 Z '
-            'M6.5 12.5 H17.5 A1.1 1.1 0 0 1 17.5 14.7 H6.5 A1.1 1.1 0 0 1 6.5 12.5 Z"/>'
-            '</svg>')
-
 
 def _heart(filled):
     """কমেন্টের লাইক-চিপের হার্ট — লাইক থাকলে ভরা গোলাপি, না থাকলে শুধু রেখা।"""
@@ -1012,7 +987,6 @@ NAV = [
     ("/", "হোম", "হোম", NAV_HOME),
     ("/stories", "গল্পের তালিকা", "গল্প", NAV_BOOK),
     ("/write", "লেখার স্টুডিও", "লেখা", NAV_PEN),
-    ("/comments", "কমেন্ট", "কমেন্ট", NAV_CHAT),
     ("/ads", "বিজ্ঞাপন", "বিজ্ঞাপন", NAV_TAG),
 ]
 
@@ -1125,14 +1099,19 @@ function storySearchInit() {
 document.addEventListener('DOMContentLoaded', storySearchInit);
 """
 
-# কমেন্টে উত্তর — নামটা লেখার ঘরে বসিয়ে ফোকাস করে।
+# কমেন্টে উত্তর — ওই কমেন্টের নিচের উত্তর-ঘরটা খুলে ফোকাস করে।
+# রিপ্লাই সেখানেই জমা হয়, থ্রেড হিসেবে; মূল কমেন্ট-বক্সে আর @নাম বসে না।
 COMMENT_JS = """
-function replyTo(name) {
-  var box = document.getElementById('commentText');
-  if (!box) return;
-  box.value = '@' + name + ' ';
-  box.scrollIntoView({behavior: 'smooth', block: 'center'});
-  box.focus();
+function replyTo(idx, name) {
+  var form = document.getElementById('reply-form-' + idx);
+  if (!form) return;
+  var show = form.style.display === 'none';
+  form.style.display = show ? '' : 'none';
+  if (show) {
+    var box = form.querySelector('textarea');
+    if (box) box.focus();
+    form.scrollIntoView({behavior: 'smooth', block: 'center'});
+  }
 }
 """
 
@@ -1459,6 +1438,14 @@ def story_list():
     return page("গল্পের তালিকা", "/stories", body)
 
 
+def author_badge(name, author):
+    """গল্পের লেখক/লেখিকা কমেন্ট বা রিপ্লাই দিলে নামের পাশে ছোট ব্যাজ।
+    লেখকের লিঙ্গ কোথাও সংরক্ষিত থাকে না, তাই ব্যাজের লেখা একটাই — "লেখক"।"""
+    if (author or "").strip() and (name or "").strip().lower() == author.strip().lower():
+        return '<span class="author-badge">লেখক</span>'
+    return ""
+
+
 @app.route("/story/<int:story_id>")
 def story_detail(story_id):
     data = load_data()
@@ -1475,32 +1462,58 @@ def story_detail(story_id):
         )
     if not chapters_html:
         chapters_html = '<p class="empty">এখনো কোনো পর্ব নেই।</p>'
+    author = (s.get("author", "") or "").strip()
     comments_html = ""
     cmts = s.get("comments", [])
     for idx in sorted(range(len(cmts)), key=lambda i: (cmts[i].get("created", ""), i), reverse=True):
         c = cmts[idx]
         clikes = c.get("likes", 0)
+        replies_html = ""
+        for ridx, r in enumerate(c.get("replies", [])):
+            rlikes = r.get("likes", 0)
+            replies_html += (
+                f'<div class="reply">{avatar(r.get("name", "পাঠক"))}'
+                f'<div class="cbody"><div class="cbubble">'
+                f'<b>{escape(r.get("name", "পাঠক"))}</b>{author_badge(r.get("name", "পাঠক"), author)} '
+                f'<span class="meta">{escape(r.get("created", ""))}</span>'
+                f'<p>{escape(r["text"])}</p></div>'
+                f'<div class="c-actions">'
+                f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply/{ridx}/like">'
+                f'<button type="submit" class="mini-btn{" on" if rlikes else ""}">♥ লাইক ({rlikes})</button></form>'
+                f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply/{ridx}/delete" '
+                f'onSubmit="return confirm(\'এই উত্তরটি মুছে ফেলবেন?\')">'
+                f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
+                f'</div></div></div>'
+            )
+        if replies_html:
+            replies_html = f'<div class="replies">{replies_html}</div>'
         comments_html += (
-            f'<div class="cmt"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
+            f'<div class="cmt" id="comment-{idx}"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
             f'<div class="cbody"><div class="cbubble">'
-            f'<b>{escape(c.get("name", "পাঠক"))}</b> '
+            f'<b>{escape(c.get("name", "পাঠক"))}</b>{author_badge(c.get("name", "পাঠক"), author)} '
             f'<span class="meta">{escape(c.get("created", ""))}</span>'
             f'<p>{escape(c["text"])}</p></div>'
             f'<div class="c-actions">'
             f'<form method="post" action="/story/{s["id"]}/comment/{idx}/like">'
             f'<button type="submit" class="mini-btn{" on" if clikes else ""}">♥ লাইক ({clikes})</button></form>'
-            f'<button type="button" class="mini-btn" onclick="replyTo({json.dumps(c.get("name", "পাঠক"), ensure_ascii=False)})">উত্তর</button>'
+            f'<button type="button" class="mini-btn" onclick="replyTo({idx}, {json.dumps(c.get("name", "পাঠক"), ensure_ascii=False)})">উত্তর</button>'
             f'<form method="post" action="/story/{s["id"]}/comment/{idx}/delete" '
             f'onSubmit="return confirm(\'এই কমেন্টটি মুছে ফেলবেন?\')">'
             f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
-            f'</div></div></div></div>'
+            f'</div>'
+            f'{replies_html}'
+            f'<div class="reply-form" id="reply-form-{idx}" style="display:none">'
+            f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply" class="cbox-body">'
+            f'<input type="text" name="name" placeholder="আপনার নাম" aria-label="নাম" required>'
+            f'<textarea name="text" rows="2" placeholder="@{escape(c.get("name", "পাঠক"))} — উত্তর লিখুন…" aria-label="উত্তর" required></textarea>'
+            f'<div class="cbox-foot"><button type="submit">উত্তর দিন</button></div>'
+            f'</form></div>'
+            f'</div></div></div>'
         )
     if not comments_html:
         comments_html = '<p class="empty">এখনো কোনো কমেন্ট নেই।</p>'
     else:
         comments_html = '<div class="card list">' + comments_html + '</div>'
-    reply_to = (request.args.get("reply_to") or "").strip()
-    prefill = f"@{escape(reply_to)} " if reply_to else ""
     body = f"""
 <h2>{escape(s["title"])}</h2>
 <p><span class="badge">{escape(s.get("genre", ""))}</span>
@@ -1519,7 +1532,7 @@ def story_detail(story_id):
   {avatar("শব্দের শহর")}
   <form method="post" action="/story/{s["id"]}/comment" class="cbox-body">
     <input type="text" name="name" placeholder="আপনার নাম" aria-label="নাম" required>
-    <textarea id="commentText" name="text" rows="2" placeholder="মন্তব্য লিখুন…" aria-label="মন্তব্য" required>{prefill}</textarea>
+    <textarea id="commentText" name="text" rows="2" placeholder="মন্তব্য লিখুন…" aria-label="মন্তব্য" required></textarea>
     <div class="cbox-foot"><button type="submit">পাঠান</button></div>
   </form>
 </div>
@@ -1548,10 +1561,53 @@ def add_comment(story_id):
         text = (request.form.get("text") or "").strip()
         if text:
             s.setdefault("comments", []).append(
-                {"name": name, "text": text, "created": now_str()})
+                {"name": name, "text": text, "created": now_str(),
+                 "likes": 0, "replies": []})
             save_data(data)
             flash("কমেন্ট পাঠানো হয়েছে")
     return redirect(url_for("story_detail", story_id=story_id))
+
+
+@app.route("/story/<int:story_id>/comment/<int:idx>/reply", methods=["POST"])
+def add_reply(story_id, idx):
+    """কমেন্টের নিচে থ্রেড হিসেবে রিপ্লাই জমা হয় — সবাই সবাইকে রিপ্লাই দিতে পারে।"""
+    data = load_data()
+    s = get_story(data, story_id)
+    if s and 0 <= idx < len(s.get("comments", [])):
+        name = (request.form.get("name") or "পাঠক").strip()
+        text = (request.form.get("text") or "").strip()
+        if text:
+            c = s["comments"][idx]
+            c.setdefault("replies", []).append(
+                {"name": name, "text": text, "created": now_str(), "likes": 0})
+            save_data(data)
+            flash("উত্তর পাঠানো হয়েছে")
+    return redirect(url_for("story_detail", story_id=story_id) + f"#comment-{idx}")
+
+
+@app.route("/story/<int:story_id>/comment/<int:idx>/reply/<int:ridx>/like", methods=["POST"])
+def like_reply(story_id, idx, ridx):
+    data = load_data()
+    s = get_story(data, story_id)
+    if s and 0 <= idx < len(s.get("comments", [])):
+        replies = s["comments"][idx].get("replies", [])
+        if 0 <= ridx < len(replies):
+            replies[ridx]["likes"] = replies[ridx].get("likes", 0) + 1
+            save_data(data)
+    return redirect(url_for("story_detail", story_id=story_id) + f"#comment-{idx}")
+
+
+@app.route("/story/<int:story_id>/comment/<int:idx>/reply/<int:ridx>/delete", methods=["POST"])
+def delete_reply(story_id, idx, ridx):
+    data = load_data()
+    s = get_story(data, story_id)
+    if s and 0 <= idx < len(s.get("comments", [])):
+        replies = s["comments"][idx].get("replies", [])
+        if 0 <= ridx < len(replies):
+            del replies[ridx]
+            save_data(data)
+            flash("উত্তর মোছা হয়েছে")
+    return redirect(url_for("story_detail", story_id=story_id) + f"#comment-{idx}")
 
 
 @app.route("/story/<int:story_id>/edit", methods=["GET", "POST"])
@@ -1607,8 +1663,7 @@ def like_comment(story_id, idx):
         c = s["comments"][idx]
         c["likes"] = c.get("likes", 0) + 1
         save_data(data)
-    nxt = request.args.get("next")
-    return redirect(nxt if nxt == "/comments" else url_for("story_detail", story_id=story_id))
+    return redirect(url_for("story_detail", story_id=story_id))
 
 
 @app.route("/story/<int:story_id>/comment/<int:idx>/delete", methods=["POST"])
@@ -1619,8 +1674,7 @@ def delete_comment(story_id, idx):
         del s["comments"][idx]
         save_data(data)
         flash("কমেন্ট মোছা হয়েছে")
-    nxt = request.args.get("next")
-    return redirect(nxt if nxt == "/comments" else url_for("story_detail", story_id=story_id))
+    return redirect(url_for("story_detail", story_id=story_id))
 
 
 @app.route("/write", methods=["GET", "POST"])
@@ -1722,68 +1776,11 @@ def add_chapter(story_id):
     return page("নতুন পর্ব", "/stories", body)
 
 
+# আলাদা কমেন্ট পাতা নেই — কমেন্ট আর রিপ্লাই গল্পের পেজেই থাকে।
+# পুরনো /comments লিংক এলে হোমে পাঠিয়ে দেওয়া হয়।
 @app.route("/comments")
 def all_comments():
-    data = load_data()
-    groups = {}
-    order = []
-    total = 0
-    for s in data["stories"]:
-        for idx, c in enumerate(s.get("comments", [])):
-            total += 1
-            if s["id"] not in groups:
-                groups[s["id"]] = (s, [])
-                order.append(s["id"])
-            groups[s["id"]][1].append((idx, c))
-    for _sid, (_s, cs) in groups.items():
-        cs.sort(key=lambda t: t[1].get("created", ""), reverse=True)
-    order.sort(key=lambda sid: groups[sid][1][0][1].get("created", ""), reverse=True)
-    chips = f'<span>মোট {bn_num(total)}টি কমেন্ট</span>'
-    if groups:
-        chips += f'<span>{bn_num(len(groups))}টি গল্পে</span>'
-    hero = (f'<div class="hero"><div class="hero-kicker">পাঠকদের কথা</div>'
-            f'<div class="hero-title">কমেন্ট</div>'
-            f'<div class="hero-counts">{chips}</div></div>')
-    if not groups:
-        body = (hero +
-                '<div class="card cm-empty"><div class="empty-hero">'
-                f'<div class="eh-ic">{NAV_CHAT}</div>'
-                '<h3>এখনো কোনো কমেন্ট নেই</h3>'
-                '<p>পাঠকেরা গল্পে মন্তব্য করলেই এখানে দেখা যাবে।</p>'
-                '<a class="btn-solid" href="/stories">গল্পের তালিকা দেখুন</a>'
-                '</div></div>')
-    else:
-        rows = ""
-        for sid in order:
-            s, cs = groups[sid]
-            items_html = ""
-            for idx, c in cs:
-                clikes = c.get("likes", 0)
-                items_html += (
-                    f'<div class="cm-item">{avatar_cm(c.get("name", "পাঠক"))}'
-                    f'<div class="cm-body">'
-                    f'<div class="cm-head"><span class="cm-name">{escape(c.get("name", "পাঠক"))}</span>'
-                    f'<span class="cm-time">{escape(c.get("created", ""))}</span></div>'
-                    f'<p class="cm-text">{escape(c["text"])}</p>'
-                    f'<div class="cm-actions">'
-                    f'<form method="post" action="/story/{s["id"]}/comment/{idx}/like?next=/comments">'
-                    f'<button type="submit" class="cm-chip{" on" if clikes else ""}">'
-                    f'{_heart(bool(clikes))} {bn_num(clikes)}</button></form>'
-                    f'<a class="cm-chip ghost" href="/story/{s["id"]}?reply_to={quote(c.get("name", "পাঠক"))}#comment-form">উত্তর</a>'
-                    f'<form method="post" action="/story/{s["id"]}/comment/{idx}/delete?next=/comments" '
-                    f'onSubmit="return confirm(\'এই কমেন্টটি মুছে ফেলবেন?\')">'
-                    f'<button type="submit" class="cm-chip ghost danger">মুছুন</button></form>'
-                    f'</div></div></div>'
-                )
-            rows += (
-                f'<section class="card cm-group">'
-                f'<div class="cmt-group">{cover_thumb(s)}'
-                f'<div><div class="cg-title"><a href="/story/{s["id"]}">{escape(s["title"])}</a></div>'
-                f'<div class="cg-meta">{bn_num(len(cs))}টি কমেন্ট</div></div></div>'
-                f'{items_html}</section>'
-            )
-        body = hero + rows
-    return page("কমেন্ট", "/comments", body)
+    return redirect(url_for("home"))
 
 
 @app.route("/ads", methods=["GET", "POST"])
