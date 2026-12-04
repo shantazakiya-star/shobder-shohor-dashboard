@@ -880,8 +880,18 @@ html[data-theme="dark"] .hero { background: linear-gradient(135deg, #14070d, #00
 /* ডার্ক মোডে লেখার ঘরগুলো সাদা নয় — গাঢ় কালো, লেখা হালকা গোলাপি-সাদা,
    বর্ডার গাঢ় রোজ। ফোকাসে গোলাপি বর্ডার + নরম গোলাপি ছায়া। */
 html[data-theme="dark"] input[type=text], html[data-theme="dark"] input[type=password],
-html[data-theme="dark"] input[type=email], html[data-theme="dark"] select,
-html[data-theme="dark"] textarea { background: #1a0b12; color: #f6e3e8; border-color: #4a2432; }
+html[data-theme="dark"] input[type=email], html[data-theme="dark"] input[type=search],
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea { background: #1a0b12; color: #f3cdd8; border-color: #4a2432; }
+/* লেখার স্টুডিওর শিরোনাম/গল্পের ঘর — ওগুলোর নিজের রং (var(--ink)) ডার্ক
+   মোডে সাদা-সাদা দেখায়; এখানেও একই হালকা গোলাপি আভা। */
+html[data-theme="dark"] .card.studio input[name=title],
+html[data-theme="dark"] .card.studio textarea,
+html[data-theme="dark"] .card.studio .studio-meta input,
+html[data-theme="dark"] .card.studio .studio-meta select { color: #f3cdd8; }
+html[data-theme="dark"] .searchbar input[type=search],
+html[data-theme="dark"] .toolbar input[type=search],
+html[data-theme="dark"] .search-box input[type=search] { color: #f3cdd8; }
 html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #a97e8a; }
 html[data-theme="dark"] input[type=text]:focus, html[data-theme="dark"] input[type=password]:focus,
 html[data-theme="dark"] input[type=email]:focus, html[data-theme="dark"] select:focus,
@@ -895,7 +905,7 @@ html[data-theme="dark"] .studio-sticky, html[data-theme="dark"] .write-paper,
 html[data-theme="dark"] .cover-field, html[data-theme="dark"] .pv-banner,
 html[data-theme="dark"] .file-drop, html[data-theme="dark"] .searchbar,
 html[data-theme="dark"] .stat-pills span, html[data-theme="dark"] .btn.light,
-html[data-theme="dark"] .btn.danger, html[data-theme="dark"] .pv-cta { background: #1a0b12; border-color: #4a2432; }
+html[data-theme="dark"] .btn.danger { background: #1a0b12; border-color: #4a2432; }
 html[data-theme="dark"] .file-drop:hover, html[data-theme="dark"] .file-drop.drag { background: #22101a; border-color: var(--rose); }
 /* ডার্ক মোডে সব লেখা — গোলাপি লেখা কালো পটে অন্ধকার হয়ে যায়, তাই হালকা
    গোলাপি (#e8a7b8) করে দেওয়া হলো: লিংক, শিরোনাম, লেবেল, নেভের লেখা,
@@ -919,7 +929,7 @@ html[data-theme="dark"] .btn.danger, html[data-theme="dark"] .mini-btn.danger,
 html[data-theme="dark"] .char-count.over { color: #ff9d9d; }
 html[data-theme="dark"] .pill-off, html[data-theme="dark"] .w-pill.off { background: #2e1822; border-color: #4a2432; }
 html[data-theme="dark"] .dd-opt.sel { background: #2e1a3a; color: #c9a8e8; }
-html[data-theme="dark"] .ad-card-media { background: linear-gradient(135deg, #2a101c, #14070d); }
+html[data-theme="dark"] .pv-cta { background: #2a101c; border-color: #4a2432; }
 .theme-toggle { border: none; background: transparent; color: var(--rose);
   border-radius: 999px; width: 38px; height: 38px; min-height: 38px; padding: 0; margin: 0 0 0 8px;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
@@ -939,8 +949,9 @@ html[data-theme="dark"] .theme-toggle { color: #d98aa0; }
    ভেতরেই ছবি + নাম + জিমেইল, আর তার নিচেই WhatsApp-এর মতো ছবি
    বাছাই/ক্রপ লাইব্রেরির অপশনগুলো — আলাদা কোনো প্রোফাইল পেজ নেই। */
 .nav-profile-btn { background: none; border: none; font: inherit; color: var(--rose);
-  display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
-  padding: 6px 10px; border-radius: 12px; }
+  display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 7px;
+  cursor: pointer; padding: 8px 14px; min-height: 44px; font-size: .9rem; line-height: 1;
+  white-space: nowrap; border-radius: 999px; }
 .nav-profile-btn:hover, .nav-profile-btn:active { color: var(--purple); }
 .profile-drop { position: fixed; top: 0; left: 50%; transform: translate(-50%, 0);
   width: min(360px, calc(100vw - 24px)); z-index: 55; background: var(--card);
@@ -1016,7 +1027,7 @@ nav a.active {
   box-shadow: 0 3px 10px rgba(142, 42, 70, .28);
 }
 nav a:hover, nav a:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; }
-nav a .lbl-short { display: none; }
+nav .lbl-short { display: none; }
 
 main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
 
@@ -1174,16 +1185,14 @@ button:active, .btn:active { transform: translateY(0); }
 .story-title { margin: 0 0 2px; }
 
 /* ——— বিজ্ঞাপন তালিকার কার্ড: সব কার্ডে একই কাঠামো ——— */
-.ad-card { overflow: hidden; }
-.ad-card .pv-cta { margin: 10px 0 2px; }
-.ad-card-media { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: linear-gradient(135deg, #f9e8ec, #f3dde3); margin-bottom: 12px; }
-.ad-card-media img, .ad-card-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ad-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.ad-card-top h3 { margin: 0; }
-.ad-card-top .pill-on, .ad-card-top .pill-off { flex: none; margin-top: 2px; }
-.ad-card-text { margin: 6px 0 2px; }
-.ad-card .meta { margin: 2px 0; }
-.ad-card .btn-row { margin-top: 12px; }
+/* বিজ্ঞাপন দেখার কার্ড — প্রিভিউ/হাউস ব্যানারের মতোই pv-banner ভাষা:
+   ছবি কিনারা পর্যন্ত, ট্যাগ + চালু/বন্ধ পিল এক সারিতে, ভিজিট বোতাম,
+   এক লাইন তথ্য, তারপর রেখার নিচে পরিচালনার বোতাম। */
+.ad-view-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+.ad-view .pv-cta { margin: 10px 0 2px; }
+.ad-view .meta { margin: 10px 0 0; }
+.ad-manage { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.ad-manage .btn-row { margin-top: 0; }
 
 /* ——— ফিড-স্টাইল সারি (গল্পের তালিকা) ——— */
 .row { display: flex; gap: 14px; align-items: flex-start; color: inherit; }
@@ -1320,7 +1329,7 @@ button:active, .btn:active { transform: translateY(0); }
 .pv-feedhead .pv-who { line-height: 1.35; }
 .pv-feedhead .pv-who b { color: var(--rose); font-size: .95rem; display: block; }
 .pv-feedhead .pv-who span { font-size: .8rem; color: var(--muted); }
-.pv-banner { display: block; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(142, 42, 70, .08); cursor: default; }
+.pv-banner { display: block; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(142, 42, 70, .08); cursor: default; margin: 12px 0; }
 .pv-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(135deg, #b23a5e 0%, #8e2a46 55%, #5f1a30 100%); }
 .pv-media img, .pv-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pv-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
@@ -1340,7 +1349,10 @@ button:active, .btn:active { transform: translateY(0); }
 .bk-ic svg { width: 15px; height: 15px; }
 
 /* ——— বিজ্ঞাপন ফর্ম: প্রশস্ত ফাঁকা জায়গা, একটাই স্পষ্ট ক্রম ——— */
-.composer .card { padding: 26px 22px 28px; margin-top: 26px; }
+.composer .card { padding: 18px 20px 22px; margin-top: 12px; }
+/* /ads পেজ গোছানো — সব কার্ড একই ছন্দে: ব্যানারের নিচে ১২px, কার্ডের
+   ভেতরে একই প্যাডিং, মেটা লাইনের ওপরে ফাঁকা, বোতামের সারিতে একই ব্যবধান। */
+.ads-house-form label:first-of-type { margin-top: 2px; }
 .composer h3 { font-size: 1.25rem; color: var(--rose); margin: 0 0 4px; }
 .field { margin-top: 22px; }
 .field > label { margin: 0 0 7px; font-size: .92rem; }
@@ -1387,9 +1399,9 @@ button:active, .btn:active { transform: translateY(0); }
 }
 
 @media (max-width: 680px) {
-  nav a .lbl-long { display: none; }
-  nav a .lbl-short { display: inline; }
-  nav a { padding: 8px 12px; font-size: .86rem; gap: 6px; }
+  nav .lbl-long { display: none; }
+  nav .lbl-short { display: inline; }
+  nav a, .nav-profile-btn { padding: 8px 12px; font-size: .86rem; gap: 6px; }
   header h1 { font-size: 1.4rem; }
   main { padding: 26px 14px 32px; }
   .stat .num { font-size: 1.5rem; }
@@ -1401,6 +1413,8 @@ button:active, .btn:active { transform: translateY(0); }
 }
 @media (max-width: 520px) {
   nav { gap: 2px; padding: 5px; bottom: 10px; }
+  nav .lbl-long, nav .lbl-short { display: none; }
+  nav a, .nav-profile-btn { padding: 8px 11px; }
   form button[type=submit] { width: 100%; }
   .btn-row .btn, .btn-row button { flex: 1 1 auto; }
 }
@@ -1753,9 +1767,9 @@ button:active, .btn:active { transform: translateY(0); }
 .adm-home { display: flex; flex-direction: column; gap: 14px; }
 .adm-dateline { color: var(--muted); font-size: .9rem; text-align: center; padding: 2px 4px 0; }
 .adm-dateline b { color: var(--rose); font-variant-numeric: tabular-nums; }
-.adm-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px 12px; }
-.adm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-.adm-head h3 { margin: 0; font-size: 1.05rem; color: var(--ink); }
+.adm-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+.adm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; margin-bottom: 4px; flex-wrap: wrap; }
+.adm-head h3 { margin: 0; font-size: 1.05rem; color: var(--ink); white-space: nowrap; }
 .adm-more { font-size: .88rem; font-weight: 700; color: var(--rose); white-space: nowrap; }
 .adm-more:hover, .adm-more:active { color: var(--purple); }
 .adm-count-pill { font-size: .8rem; font-weight: 700; color: var(--rose); background: var(--blush-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1940,7 +1954,10 @@ NAV_ADS = _nav_icon('M3.8 6.2 L19.0 10.0 Q20.6 10.3 20.6 12.0 Q20.6 13.7 19.0 14
 # থিম টগল আইকন — ইউজারের light-mode.svg-র সূর্যের আসল path হুবহু
 # (আকৃতি একদম তেমনই, রং শুধু currentColor = আমাদের গোলাপি প্যালেট; কমলা/
 # কালো ব্যাকগ্রাউন্ড নয়, লাল বোতাম নয়)। একটাই আইকন, সব পেজে একই — চাপলেই
-# ডার্ক মোড হয়। /join-এ এই বোতাম থাকে না (bare পেজ)।
+# ডার্ক মোড হয়। /join-এ এই বোতাম থাকে না (bare পেজ) — আর /join ও /login
+# পেজে ডার্ক মোড একদমই থাকে না: ফর্মের পেজ আর লগইন পেজ, তাই সবসময়
+# হালকা/সাদা। page() bare পেজে THEME_JS বসায় না, data-theme সরিয়ে দেয়;
+# সংরক্ষিত পছন্দ ছোঁয়া হয় না — অন্য পেজে ডার্ক মোড আগের মতোই থাকে।
 THEME_ICON = ('<svg viewBox="0 0 640 640" aria-hidden="true">'
     '<path d="M476.48,340.27c30.72-13.03,64.48-20.27,99.95-20.27h0c-33.53,0-65.53-6.47-94.87-18.19-10.44-4.17-13.07-17.69-4.95-25.47,22.82-21.85,50.06-39.84,81.15-52.4h0c-31.08,12.56-63.18,18.54-94.78,18.67-11.24.05-18.74-11.51-14.13-21.76,12.97-28.81,31.49-55.7,55.61-78.99h0c-24.12,23.29-51.63,40.86-80.88,52.82-10.4,4.25-21.69-3.65-21.25-14.88,1.23-31.57,8.33-63.44,21.97-94.07h0c-14.43,32.4-34.77,60.31-59.18,83.07-7.93,7.4-20.61,4.7-24.85-5.28-13.03-30.72-20.27-64.48-20.27-99.95h0c0,33.53-6.47,65.53-18.19,94.87-4.17,10.44-17.69,13.07-25.47,4.95-21.85-22.82-39.84-50.06-52.4-81.15h0c12.56,31.08,18.54,63.18,18.67,94.78.05,11.24-11.51,18.74-21.76,14.13-28.81-12.97-55.7-31.49-78.99-55.61h0c23.29,24.12,40.86,51.63,52.82,80.88,4.25,10.41-3.65,21.69-14.88,21.25-31.57-1.23-63.44-8.33-94.07-21.97h0c32.4,14.43,60.31,34.78,83.07,59.18,7.4,7.93,4.7,20.61-5.28,24.85-30.72,13.03-64.48,20.27-99.95,20.27h0c33.53,0,65.53,6.47,94.87,18.19,10.44,4.17,13.07,17.69,4.95,25.47-22.82,21.85-50.06,39.84-81.15,52.4h0c31.08-12.56,63.18-18.54,94.78-18.67,11.24-.05,18.74,11.51,14.13,21.76-12.97,28.81-31.49,55.7-55.61,78.99h0c24.12-23.29,51.63-40.86,80.88-52.82,10.4-4.25,21.69,3.65,21.25,14.88-1.23,31.57-8.33,63.44-21.97,94.07h0c14.43-32.4,34.77-60.31,59.18-83.07,7.93-7.4,20.61-4.7,24.85,5.28,13.03,30.72,20.27,64.48,20.27,99.95h0c0-33.53,6.47-65.53,18.19-94.87,4.17-10.44,17.69-13.07,25.47-4.95,21.85,22.82,39.84,50.06,52.4,81.15h0c-12.56-31.08-18.54-63.18-18.67-94.78-.05-11.24,11.51-18.74,21.76-14.13,28.81,12.97,55.7,31.49,78.99,55.61h0c-23.29-24.12-40.86-51.63-52.82-80.88-4.25-10.4,3.65-21.69,14.88-21.25,31.57,1.23,63.44,8.33,94.07,21.97h0c-32.4-14.43-60.31-34.78-83.07-59.18-7.4-7.93-4.7-20.61,5.28-24.85ZM320,454.23c-74.13,0-134.23-60.09-134.23-134.23s60.09-134.23,134.23-134.23,134.23,60.09,134.23,134.23-60.09,134.23-134.23,134.23Z" fill="currentColor"/></svg>')
 
@@ -2198,7 +2215,7 @@ def page(title, active, body, bare=False):
 <script>{PROFILE_DROP_JS}</script>
 <script>{DD_JS}</script>
 <script>{CROP_JS}</script>
-<script>{THEME_JS}</script>
+{'<script>document.documentElement.removeAttribute("data-theme");</script>' if bare else f'<script>{THEME_JS}</script>'}
 </body>
 </html>"""
 
@@ -3187,7 +3204,7 @@ def login():
   <p class="empty" style="margin-top:18px">লেখক হতে চান? <a href="/join">আবেদন করুন</a></p>
 </div>
 """
-    return page("লগইন", "/login", body)
+    return page("লগইন", "/login", body, bare=True)
 
 
 @app.route("/logout")
@@ -4881,25 +4898,29 @@ def ads_page():
             save_data(data)
             flash("বিজ্ঞাপন যোগ হয়েছে")
             return redirect(url_for("ads_page"))
-    def _ad_card_html(media, title, text, link, badge, meta, actions):
-        """বিজ্ঞাপন তালিকার কার্ড — সব কার্ডে একই কাঠামো: ব্যানার ছবি,
-        শিরোনাম, এক লাইন লেখা, তারপর আসল ভিজিট বোতাম (ওয়েবসাইট /
-        WhatsApp / কল — লিংক অনুযায়ী আইকন + লেবেল, চাপ দিলে সেই
-        জায়গায় যায়; শুধু লিংক লেখা নয়), তথ্য, বোতাম।"""
-        media_html = f'<div class="ad-card-media">{media}</div>' if media else ""
-        text_html = f'<p class="ad-card-text">{escape(text)}</p>' if (text or "").strip() else ""
+    def _ad_card_html(media, title, text, link, badge, meta, actions, tag="বিজ্ঞাপন"):
+        """বিজ্ঞাপন দেখার কার্ড — ফিডের বিজ্ঞাপনের মতোই এক ভাষা: ব্যানার
+        ছবি কার্ডের কিনারা পর্যন্ত, নিচে ট্যাগ + শিরোনাম + এক লাইন লেখা,
+        ভিজিট বোতাম, এক লাইন তথ্য, তারপর একটা হালকা রেখার নিচে পরিচালনার
+        বোতামগুলো। বিজ্ঞাপন আর পরিচালনা আলাদা থাকে, তাই এলোমেলো লাগে না।"""
+        media_inner = media if media else f'<div class="pv-ph">{MEGAPHONE}</div>'
+        text_html = f'<div class="pv-text">{escape(text)}</div>' if (text or "").strip() else ""
         link = (link or "").strip()
         if link:
             tgt = "" if link.lower().startswith("tel:") else ' target="_blank" rel="noopener"'
-            link_html = (f'<a class="pv-cta ad-visit" href="{escape(link)}"{tgt}>'
-                         f'{ad_button_icon(link)}<span>{escape(ad_button_label(link))}</span></a>')
+            cta_html = (f'<a class="pv-cta ad-visit" href="{escape(link)}"{tgt}>'
+                        f'{ad_button_icon(link)}<span>{escape(ad_button_label(link))}</span></a>')
         else:
-            link_html = ""
-        return (f'<div class="card ad-card">{media_html}'
-                f'<div class="ad-card-top"><h3>{escape(title)}</h3>{badge}</div>'
-                f'{text_html}{link_html}'
-                f'<p class="meta">{meta}</p>'
-                f'<div class="btn-row">{actions}</div></div>')
+            cta_html = ""
+        meta_html = f'<p class="meta">{meta}</p>' if (meta or "").strip() else ""
+        return (f'<div class="pv-banner ad-view">'
+                f'<div class="pv-media">{media_inner}</div>'
+                f'<div class="pv-body">'
+                f'<div class="ad-view-head"><span class="pv-tag">{tag}</span>{badge}</div>'
+                f'<div class="pv-title">{escape(title)}</div>'
+                f'{text_html}{cta_html}{meta_html}'
+                f'<div class="ad-manage"><div class="btn-row">{actions}</div></div>'
+                f'</div></div>')
 
     ads = sorted(data.get("ads", []), key=lambda a: a.get("created", ""), reverse=True)
     ads_head = '<div class="sec"><span>বিজ্ঞাপন' + (f' ({bn_num(len(ads))})' if ads else '') + '</span></div>'
@@ -4915,8 +4936,7 @@ def ads_page():
                 media = (f'<video src="{escape(a["video_url"])}" controls preload="metadata"></video>')
             elif a.get("image_url"):
                 media = f'<img src="{escape(a["image_url"])}" alt="">'
-            meta = (f'<span class="bk-ic">{ad_button_icon(a.get("link", ""))}</span> '
-                    f'{escape(ad_button_label(a.get("link", "")))} • {escape(a.get("created", ""))}')
+            meta = escape(a.get("created", ""))
             actions = f"""
 <form method="post" action="/ads/{a["id"]}/toggle" style="display:inline">
   <button type="submit" class="btn light">{"বন্ধ করুন" if a.get("active") else "চালু করুন"}</button>
@@ -4948,7 +4968,7 @@ def ads_page():
       onsubmit="return confirm('এই অনুরোধটি মুছে ফেলবেন?')">
   <button type="submit" class="btn danger">মুছুন</button>
 </form>"""
-            booking_rows += _ad_card_html(media, b["title"], b.get("text", ""), b.get("link", ""), "", meta, actions)
+            booking_rows += _ad_card_html(media, b["title"], b.get("text", ""), b.get("link", ""), "", meta, actions, tag="বুকিং অনুরোধ")
     house = (data.get("settings", {}).get("house_banner") or {})
     house_img = (house.get("image_url") or "").strip()
     house_media = (f'<img src="{escape(house_img)}" alt="">' if house_img
@@ -4960,14 +4980,13 @@ def ads_page():
   <div class="pv-body">
     <span class="pv-tag">বিজ্ঞাপন</span>
     <div class="pv-title">মাত্র দশ টাকায় বিজ্ঞাপন দিন</div>
-    <div class="pv-text">এখান থেকে বুক করুন</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <span class="pv-cta">বিজ্ঞাপন দিন</span>
       <span class="pv-cta pv-cta-ghost">লেখক লেখিকা হতে চান</span>
     </div>
   </div>
 </div>
-<div class="card" style="padding:8px 20px 24px">
+<div class="card ads-house-form">
   <form method="post">
     <input type="hidden" name="form" value="banner">
     <label>ব্যানারের ছবির লিংক</label>
