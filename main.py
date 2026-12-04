@@ -854,6 +854,7 @@ CSS = """* { box-sizing: border-box; }
 :root {
   --blush: #fdf6f3;
   --blush-2: #f9e8ec;
+  --search-bg: #f2d0d9;
   --rose: #8e2a46;
   --rose-soft: #a8435f;
   --rose-deep: #6e1e35;
@@ -872,7 +873,7 @@ html { -webkit-text-size-adjust: 100%; }
    হালকা = আমাদের গোলাপি-ব্লাশ; গাঢ় = প্রায় পুরো কালো — জমিনে লাল আভা
    যতটা সম্ভব কম, গোলাপি শুধু বোতাম/সংখ্যা/লেখার আভায়। */
 html[data-theme="dark"] {
-  --blush: #000000; --blush-2: #0b0b0b; --card: #0b0b0b;
+  --blush: #000000; --blush-2: #0b0b0b; --search-bg: #0b0b0b; --card: #0b0b0b;
   --ink: #f6e3e8; --muted: #c9a3ad; --line: #262626;
 }
 html[data-theme="dark"] body { background: #000000; }
@@ -1305,8 +1306,8 @@ button:active, .btn:active { transform: translateY(0); }
 .toolbar .btn { margin-top: 0; flex: none; white-space: nowrap; }
 
 /* ——— লেখক-তালিকা: গোল খোঁজার বাক্স + গোছানো সারি ——— */
-.search-box { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: var(--blush-2); border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 0 14px; margin: 0; box-shadow: 0 2px 10px rgba(142, 42, 70, .07); }
-.search-box svg { width: 17px; height: 17px; flex: none; color: var(--muted); }
+.search-box { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: var(--search-bg); border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 0 14px; margin: 0; box-shadow: 0 2px 10px rgba(142, 42, 70, .07); }
+.search-box svg { width: 17px; height: 17px; flex: none; color: var(--rose); }
 .search-box input[type=search] { border: none; padding: 10px 0; background: transparent; flex: 1; min-width: 0; font-family: 'Noto Serif Bengali', serif; font-size: 1rem; color: var(--ink); }
 .search-box input[type=search]:focus { outline: none; box-shadow: none; }
 .search-box:focus-within { border-color: var(--rose); box-shadow: 0 4px 16px rgba(142, 42, 70, .12); }
@@ -1681,7 +1682,7 @@ button:active, .btn:active { transform: translateY(0); }
   border-radius: 999px; padding: 2px 11px; font-size: .8rem; font-weight: 700; margin-top: 6px;
 }
 .searchbar {
-  display: flex; align-items: center; gap: 10px; background: var(--blush-2);
+  display: flex; align-items: center; gap: 10px; background: var(--search-bg);
   border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 4px 6px 4px 16px; margin: 14px 0 6px;
   box-shadow: 0 2px 10px rgba(142, 42, 70, .07);
 }
@@ -5194,7 +5195,7 @@ def ads_page():
                 f'</div></div>')
 
     ads = sorted(data.get("ads", []), key=lambda a: a.get("created", ""), reverse=True)
-    ads_head = '<div class="sec"><span>বিজ্ঞাপন' + (f' ({bn_num(len(ads))})' if ads else '') + '</span></div>'
+    ads_head = '<div class="sec"><span>বিজ্ঞাপন</span></div>'
     if not ads:
         rows = '<p class="empty">এখনো কিছু নেই।</p>'
     else:
@@ -5223,7 +5224,7 @@ def ads_page():
         booking_rows = ('<div class="sec"><span>বুকিং অনুরোধ</span></div>'
                         '<p class="empty">কোনো অনুরোধ নেই।</p>')
     else:
-        booking_rows = f'<div class="sec"><span>বুকিং অনুরোধ ({bn_num(len(pending))})</span></div>'
+        booking_rows = '<div class="sec"><span>বুকিং অনুরোধ</span></div>'
         for b in pending:
             media = ""
             if b.get("video_url"):
@@ -5278,7 +5279,6 @@ def ads_page():
         '</div>'
     )
     body = f"""
-<h2>বিজ্ঞাপন</h2>
 {summary_html}
 {ads_head}
 {rows}
