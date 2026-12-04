@@ -705,21 +705,39 @@ button:active, .btn:active { transform: translateY(0); }
 .c-actions { display: flex; gap: 18px; margin: 6px 0 0 2px; align-items: center; }
 .c-actions form { display: inline; }
 
-/* ——— লেখার স্টুডিও (ডিসট্রাকশন-ফ্রি) ——— */
-.card.studio { background: transparent; border: none; box-shadow: none; padding: 4px 2px; }
+/* ——— লেখার স্টুডিও (ডিসট্রাকশন-ফ্রি, সম্পাদকীয়) ———
+   সংবাদপত্র/ম্যাগাজিনের লেখার ঘর ধাঁচে: শিরোনামের ওপরে একটাই ছোট
+   গোলাপি দাগ, তারপর শুধু লেখা — বাড়তি কিছু নেই। প্রিভিউটাই পাতার
+   একটাই উজ্জ্বল জিনিস; লেখার জায়গাটা ইচ্ছে করেই শান্ত। */
+.card.studio { background: transparent; border: none; box-shadow: none; padding: 4px 2px; position: relative; }
+.card.studio::before {
+  content: ""; position: absolute; top: -4px; left: 2px; width: 56px; height: 3px;
+  border-radius: 99px; background: linear-gradient(90deg, var(--rose), var(--rose-soft));
+}
 .card.studio input[name=title] {
   border: none; border-bottom: 1px solid var(--line); border-radius: 0;
   background: transparent; padding: 10px 2px;
-  font-size: 1.9rem; font-weight: 700; color: var(--ink);
+  font-size: 1.9rem; font-weight: 700; color: var(--ink); caret-color: var(--rose);
 }
+.card.studio input[name=title]::placeholder { color: #c9a3ad; font-weight: 400; }
 .card.studio input[name=title]:focus { box-shadow: none; border-bottom-color: var(--rose); }
 .card.studio textarea {
   border: none; background: transparent; padding: 8px 2px;
-  font-size: 1.08rem; line-height: 2; min-height: 420px;
+  font-size: 1.08rem; line-height: 2; min-height: 420px; caret-color: var(--rose);
 }
+.card.studio textarea::placeholder { color: #c9a3ad; }
 .card.studio textarea:focus { box-shadow: none; }
+.card.studio textarea::selection { background: rgba(142, 42, 70, .14); }
 
 .studio-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+/* লেখক/ধরন — বাক্স নয়, শিরোনামের মতোই শান্ত আন্ডারলাইন */
+.card.studio .studio-meta input, .card.studio .studio-meta select {
+  border: none; border-bottom: 1px solid var(--line); border-radius: 0;
+  background: transparent; padding: 8px 2px; box-shadow: none;
+}
+.card.studio .studio-meta input:focus, .card.studio .studio-meta select:focus {
+  box-shadow: none; border-bottom-color: var(--rose);
+}
 
 @media (max-width: 520px) { .studio-meta { grid-template-columns: 1fr; } }
 
@@ -882,16 +900,22 @@ button:active, .btn:active { transform: translateY(0); }
 .backlink { display: inline-block; font-size: .9rem; color: var(--muted); margin: 0 0 16px; }
 .backlink:hover { color: var(--rose); }
 
-/* ——— স্টুডিও: জমা বোতাম ডানে, ছোট ও শান্ত ——— */
-.studio-foot { text-align: right; margin-top: 22px; }
-.studio-foot .btn-solid { margin-top: 0; }
-.card.studio label { color: var(--muted); font-size: .8rem; letter-spacing: .6px; }
+/* ——— স্টুডিও: জমা বোতাম ডানে — পাতার একটাই গাঢ় বোতাম ——— */
+.studio-foot { text-align: right; margin-top: 26px; }
+.studio-foot .btn-solid { margin-top: 0; box-shadow: 0 8px 20px rgba(142, 42, 70, .22); }
+.card.studio label { display: block; color: var(--muted); font-size: .8rem; letter-spacing: .6px; margin: 14px 0 2px; }
+.card.studio .studio-meta label { margin-top: 10px; }
 .card.studio input[name=chapter_title] {
   border: none; border-bottom: 1px solid var(--line); border-radius: 0;
   background: transparent; padding: 6px 2px;
-  font-size: 1.05rem; font-weight: 600; color: var(--ink);
+  font-size: 1.05rem; font-weight: 600; color: var(--ink); caret-color: var(--rose);
 }
+.card.studio input[name=chapter_title]::placeholder { color: #c9a3ad; font-weight: 400; }
 .card.studio input[name=chapter_title]:focus { box-shadow: none; border-bottom-color: var(--rose); }
+/* প্রিভিউর শিরোনাম — ছোট লেবেল, পাশে হালকা রেখা (শুধু স্টুডিওতে; বিজ্ঞাপনের .sec ছোঁয়া হয়নি) */
+.sec-studio { display: flex; align-items: center; gap: 12px; margin: 38px 0 14px; }
+.sec-studio span { font-size: .82rem; font-weight: 700; letter-spacing: 1.2px; color: var(--rose); white-space: nowrap; }
+.sec-studio::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
 /* ——— শিরোনামের পাশে ছোট গোলাপি সংখ্যা — পাতার একটাই উচ্চারণ ——— */
 .h2-count { color: var(--rose); font-size: 1.6rem; }
@@ -926,13 +950,17 @@ button:active, .btn:active { transform: translateY(0); }
 .list-cover { width: 64px; height: 84px; object-fit: cover; border-radius: 12px; flex: none; }
 .feed-row.has-cover { display: flex; gap: 14px; align-items: flex-start; }
 .feed-row.has-cover .feed-row-body { flex: 1; min-width: 0; }
-/* ——— কভার প্রিভিউ: ফিডের গল্প যেমন দেখাবে, ঠিক তেমন ——— */
-.cover-field { margin-top: 18px; }
-.cover-field > input[type=text] { margin-top: 10px; }
-.cv-preview { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin: 12px 0 4px; }
+/* ——— কভার: লেখার জায়গা থেকে আলাদা, নরম কার্ডে ——— */
+.cover-field { margin-top: 20px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px 16px 16px; }
+.cover-field > label { margin: 0 0 10px; }
+.cover-field > input[type=text] { margin-top: 2px; }
+.cover-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .82rem; margin: 14px 0 10px; }
+.cover-or::before, .cover-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+/* ——— কভার প্রিভিউ: ফিডের গল্প যেমন দেখাবে, ঠিক তেমন — পাতার একটাই উজ্জ্বল জিনিস ——— */
+.cv-preview { background: var(--card); border: 1px solid #ecd0d8; border-radius: 20px; overflow: hidden; margin: 12px 0 4px; box-shadow: 0 16px 38px rgba(142, 42, 70, .13); }
 .cv-preview .cv-img { width: 100%; max-height: 260px; object-fit: cover; display: block; }
 .cv-preview .cv-body { padding: 14px 16px 16px; }
-.cv-preview .cv-title { font-size: 1.15rem; font-weight: 700; color: var(--ink); line-height: 1.5; }
+.cv-preview .cv-title { font-size: 1.22rem; font-weight: 700; color: var(--ink); line-height: 1.5; }
 .cv-preview .cv-title.cv-ph { color: var(--muted); font-weight: 400; }
 .cv-preview .cv-meta { font-size: .84rem; color: var(--muted); margin-top: 2px; }
 .cv-preview .cv-text { font-size: .95rem; color: var(--ink); line-height: 1.8; margin-top: 8px; white-space: pre-wrap; }
@@ -1004,6 +1032,18 @@ button:active, .btn:active { transform: translateY(0); }
   .sl-tools { flex-direction: column; align-items: stretch; }
   .sl-tools .btn-solid { width: 100%; }
   .sl-list .story-row .row-title { font-size: 1.15rem; }
+}
+/* মোবাইল-ফার্স্ট — ফোনে স্টুডিও: ছোট শিরোনাম, কম উচ্চতার লেখার ঘর,
+   টাইট প্রিভিউ — কম্পিউটারের সাজ ছোট করা নয়, ফোনের মতো করে সাজানো। */
+@media (max-width: 520px) {
+  .card.studio input[name=title] { font-size: 1.55rem; padding: 8px 2px; }
+  .card.studio textarea { min-height: 320px; font-size: 1.02rem; }
+  .cover-field { padding: 14px 12px 12px; border-radius: 18px; }
+  .cv-preview { border-radius: 18px; }
+  .cv-preview .cv-body { padding: 12px 14px 14px; }
+  .cv-preview .cv-title { font-size: 1.12rem; }
+  .sec-studio { margin: 30px 0 12px; }
+  .studio-foot .btn-solid { width: 100%; }
 }
 .genre-chip {
   display: inline-block; background: var(--blush-2); color: var(--rose);
@@ -2177,10 +2217,11 @@ def edit_story(story_id):
         <button type="button" id="coverRemoveBtn">সরান</button>
       </div>
       <input type="hidden" id="coverRemove" name="cover_remove" value="0">
-      <input type="text" id="coverUrl" name="cover_url" value="{escape(edit_cover_url)}" placeholder="https://res.cloudinary.com/…">
+      <div class="cover-or"><span>অথবা</span></div>
+      <input type="text" id="coverUrl" aria-label="কভার ছবির লিংক" name="cover_url" value="{escape(edit_cover_url)}" placeholder="https://res.cloudinary.com/…">
     </div>
     <div id="cvFullText" style="display:none">{escape(ex1)}</div>
-    <div class="sec"><span>প্রিভিউ</span></div>
+    <div class="sec-studio"><span>প্রিভিউ</span></div>
     <div class="cv-preview" id="cvPreview" data-cover="{escape(s.get("cover", ""))}">
       <img class="cv-img" id="cvImg" alt="" src="{escape(s.get("cover", ""))}" style="display:{'block' if s.get('cover') else 'none'}">
       <div class="cv-body">
@@ -2304,9 +2345,10 @@ def write():
         <button type="button" id="coverRemoveBtn">সরান</button>
       </div>
       <input type="hidden" id="coverRemove" name="cover_remove" value="0">
-      <input type="text" id="coverUrl" name="cover_url" placeholder="https://res.cloudinary.com/…">
+      <div class="cover-or"><span>অথবা</span></div>
+      <input type="text" id="coverUrl" aria-label="কভার ছবির লিংক" name="cover_url" placeholder="https://res.cloudinary.com/…">
     </div>
-    <div class="sec"><span>প্রিভিউ</span></div>
+    <div class="sec-studio"><span>প্রিভিউ</span></div>
     <div class="cv-preview" id="cvPreview">
       <img class="cv-img" id="cvImg" alt="" style="display:none">
       <div class="cv-body">
