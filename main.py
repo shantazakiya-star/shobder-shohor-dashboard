@@ -3,8 +3,9 @@
 শব্দের শহর — ড্যাশবোর্ড
 
 এক ফাইলের Flask অ্যাপ। গল্প লেখা, পর্ব যোগ করা, গল্পের তালিকা, কমেন্ট ও
-লাইক-পরিসংখ্যান দেখা যায়। ডেটা পাশের stories.json ফাইলে থাকে — কোনো
-আলাদা ডেটাবেস নেই।
+লাইক-পরিসংখ্যান দেখা যায়। ডেটা থাকে Turso-তে (libSQL) — TURSO_DATABASE_URL
+আর TURSO_AUTH_TOKEN env var দেওয়া থাকলে; না থাকলে আগের মতো পাশের
+stories.json ফাইলে থাকে।
 
 চালানো:  python main.py
 Render:  Build: pip install -r requirements.txt | Start: python main.py
@@ -13,6 +14,7 @@ import json
 import os
 from datetime import datetime
 
+import requests
 from flask import (Flask, flash, get_flashed_messages, jsonify, redirect,
                    request, send_from_directory, url_for)
 from markupsafe import escape
@@ -53,11 +55,30 @@ def save_media(file_storage, ad_id):
 
 
 # ---------------------------------------------------------------------------
-# ডেটা স্টোর (JSON ফাইল)
+# ডেটা স্টোর — Turso (libSQL) অথবা JSON ফাইল
 # ---------------------------------------------------------------------------
-def load_data():
+# Render ফ্রি প্ল্যানে রিডিপ্লয়ে stories.json মুছে যায়, তাই লেখা/তথ্য
+# রাখতে Turso ব্যবহার করা হয়। TURSO_DATABASE_URL আর TURSO_AUTH_TOKEN —
+# দুটো env var-ই দেওয়া থাকলে Turso চলবে; না থাকলে আগের মতো stories.json
+# চলবে (লোকালে চালানো + Render — যতদিন env var না বসে)। টোকেন/URL কোডে
+# কখনো লেখা হয় না; শুধু env var থেকে পড়া হয়।
+TURSO_DATABASE_URL = os.environ.get("TURSO_DATABASE_URL", "").strip()
+TURSO_AUTH_TOKEN = os.environ.get("TURSO_AUTH_TOKEN", "").strip()
+USE_TURSO = bool(TURSO_DATABASE_URL and TURSO_AUTH_TOKEN)
+
+
+class TursoError(Exception):
+    """Turso-র সঙ্গে কথা বলতে গিয়ে কোনো সমস্যা হলে।"""
+
+
+def _empty_data():
+    return {"stories": [], "next_id": 1, "ads": [], "next_ad_id": 1}
+
+
+# --- JSON ফাইল (আগের আচরণ, অপরিবর্তিত) --------------------------------------
+def _load_json():
     if not os.path.exists(DATA_FILE):
-        return {"stories": [], "next_id": 1, "ads": [], "next_ad_id": 1}
+        return _empty_data()
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -67,14 +88,253 @@ def load_data():
         data.setdefault("next_ad_id", 1)
         return data
     except (json.JSONDecodeError, OSError):
-        return {"stories": [], "next_id": 1, "ads": [], "next_ad_id": 1}
+        return _empty_data()
 
 
-def save_data(data):
+def _save_json(data):
     tmp = DATA_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(tmp, DATA_FILE)
+
+
+# --- Turso (libSQL) — stateless HTTP pipeline API ---------------------------
+# Turso-র /v2/pipeline এন্ডপয়েন্টে JSON পাঠানো হয়; নেটিভ ক্লায়েন্ট লাগে
+# না, তাই Render ফ্রি প্ল্যানেও বিল্ড-ঝামেলা ছাড়াই চলে। একটাই HTTP কলে
+# একাধিক স্টেটমেন্ট চালানো যায় (BEGIN … COMMIT সহ)।
+_TURSO_SCHEMA = [
+    "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS stories (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', author TEXT NOT NULL DEFAULT '', genre TEXT NOT NULL DEFAULT '', cover TEXT NOT NULL DEFAULT '', pinned INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS chapters (story_id INTEGER NOT NULL, cid INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, cid))",
+    "CREATE TABLE IF NOT EXISTS comments (story_id INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (story_id, pos))",
+    "CREATE TABLE IF NOT EXISTS ads (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '')",
+]
+_TURSO_READY = False
+
+
+def _turso_endpoint():
+    """libsql:// হোস্ট → https://হোস্ট/v2/pipeline (http(s):// ও চলবে)।"""
+    url = TURSO_DATABASE_URL.strip().rstrip("/")
+    for scheme in ("libsql://", "https://", "http://"):
+        if url.startswith(scheme):
+            host = url[len(scheme):]
+            proto = "http" if scheme == "http://" else "https"
+            return "%s://%s/v2/pipeline" % (proto, host)
+    return "https://" + url + "/v2/pipeline"
+
+
+def _turso_from_value(v):
+    t = v.get("type")
+    if t == "null":
+        return None
+    if t == "integer":
+        return int(v["value"])
+    if t == "float":
+        return float(v["value"])
+    if t == "blob":
+        return v["value"]
+    return v.get("value")
+
+
+def _turso_to_arg(v):
+    if v is None:
+        return {"type": "null"}
+    if isinstance(v, bool):
+        return {"type": "integer", "value": "1" if v else "0"}
+    if isinstance(v, int):
+        return {"type": "integer", "value": str(v)}
+    if isinstance(v, float):
+        return {"type": "float", "value": v}
+    return {"type": "text", "value": str(v)}
+
+
+def _turso_pipeline(requests_list, timeout=20):
+    """একটাই HTTP কলে একাধিক স্টেটমেন্ট চালায়; execute-র ফল ফেরত দেয়।"""
+    payload = {"requests": list(requests_list) + [{"type": "close"}]}
+    try:
+        resp = requests.post(
+            _turso_endpoint(), json=payload, timeout=timeout,
+            headers={"Authorization": "Bearer " + TURSO_AUTH_TOKEN,
+                     "Content-Type": "application/json"},
+        )
+    except requests.RequestException as exc:
+        raise TursoError("Turso-তে পৌঁছানো যায়নি: " + str(exc))
+    if resp.status_code != 200:
+        raise TursoError("Turso HTTP %s: %s" % (resp.status_code, resp.text[:200]))
+    try:
+        body = resp.json()
+    except ValueError:
+        raise TursoError("Turso থেকে অচেনা জবাব এসেছে")
+    if body.get("error"):
+        err = body["error"]
+        raise TursoError("Turso: " + str(err.get("message", err) if isinstance(err, dict) else err))
+    out = []
+    for item in body.get("results", [])[:-1]:  # শেষটা close-র জবাব
+        if item.get("type") == "error":
+            err = item.get("error", {})
+            raise TursoError("Turso: " + str(err.get("message", err) if isinstance(err, dict) else err))
+        res = item.get("response", {})
+        if res.get("type") == "execute":
+            result = res.get("result", {})
+            cols = [c["name"] for c in result.get("cols", [])]
+            rows = [[_turso_from_value(v) for v in row] for row in result.get("rows", [])]
+            out.append({"cols": cols, "rows": rows,
+                        "affected": result.get("affected_row_count", 0)})
+        else:
+            out.append(None)
+    return out
+
+
+def _turso_exec(sql, args=()):
+    req = {"type": "execute",
+           "stmt": {"sql": sql, "args": [_turso_to_arg(a) for a in args]}}
+    return _turso_pipeline([req])[0]
+
+
+def _turso_query(sql, args=()):
+    res = _turso_exec(sql, args)
+    return [dict(zip(res["cols"], row)) for row in res["rows"]]
+
+
+def _turso_ensure_ready():
+    """টেবিল বানানো + প্রথমবার stories.json থেকে মাইগ্রেশন — প্রসেসে একবার।"""
+    global _TURSO_READY
+    if _TURSO_READY:
+        return
+    reqs = [{"type": "execute", "stmt": {"sql": sql}} for sql in _TURSO_SCHEMA]
+    _turso_pipeline(reqs)
+    _TURSO_READY = True
+    _turso_maybe_migrate()
+
+
+def _turso_maybe_migrate():
+    """প্রথমবার Turso ব্যবহারের সময় stories.json-এর লেখা Turso-তে তোলা।"""
+    rows = _turso_query("SELECT value FROM meta WHERE key = 'migrated_from_json'")
+    if rows:
+        return
+    data = _load_json()
+    if data.get("stories") or data.get("ads"):
+        _turso_save(data)
+    _turso_exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('migrated_from_json', '1')")
+
+
+def _turso_load():
+    _turso_ensure_ready()
+    results = _turso_pipeline([
+        {"type": "execute", "stmt": {"sql": "SELECT id, title, author, genre, cover, pinned, created, likes FROM stories ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT story_id, cid, title, text, created FROM chapters ORDER BY story_id, cid"}},
+        {"type": "execute", "stmt": {"sql": "SELECT story_id, pos, name, text, created, likes FROM comments ORDER BY story_id, pos"}},
+        {"type": "execute", "stmt": {"sql": "SELECT id, title, text, image_url, video_url, link, active, created FROM ads ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT key, value FROM meta"}},
+    ])
+    data = _empty_data()
+    by_story = {}
+    for row in results[0]["rows"]:
+        story = {
+            "id": row[0], "title": row[1] or "", "author": row[2] or "",
+            "genre": row[3] or "", "cover": row[4] or "",
+            "pinned": bool(row[5]), "created": row[6] or "",
+            "likes": row[7] or 0, "chapters": [], "comments": [],
+        }
+        data["stories"].append(story)
+        by_story[story["id"]] = story
+    for row in results[1]["rows"]:
+        s = by_story.get(row[0])
+        if s is not None:
+            s["chapters"].append({"id": row[1], "title": row[2] or "",
+                                  "text": row[3] or "", "created": row[4] or ""})
+    for row in results[2]["rows"]:
+        s = by_story.get(row[0])
+        if s is not None:
+            s["comments"].append({"name": row[2] or "", "text": row[3] or "",
+                                  "created": row[4] or "", "likes": row[5] or 0})
+    for row in results[3]["rows"]:
+        data["ads"].append({
+            "id": row[0], "title": row[1] or "", "text": row[2] or "",
+            "image_url": row[3] or "", "video_url": row[4] or "",
+            "link": row[5] or "", "active": bool(row[6]),
+            "created": row[7] or "",
+        })
+    for row in results[4]["rows"]:
+        if row[0] == "next_id":
+            try:
+                data["next_id"] = int(row[1])
+            except (TypeError, ValueError):
+                pass
+        elif row[0] == "next_ad_id":
+            try:
+                data["next_ad_id"] = int(row[1])
+            except (TypeError, ValueError):
+                pass
+    return data
+
+
+def _turso_save(data):
+    """পুরো ডেটা এক ট্রানজাকশনে Turso-তে লেখে (আগের সারিগুলো বদলে দেয়)।"""
+    _turso_ensure_ready()
+
+    def ex(sql, args=()):
+        return {"type": "execute",
+                "stmt": {"sql": sql, "args": [_turso_to_arg(a) for a in args]}}
+
+    reqs = [ex("BEGIN")]
+    for sql in ("DELETE FROM comments", "DELETE FROM chapters",
+                "DELETE FROM stories", "DELETE FROM ads"):
+        reqs.append(ex(sql))
+    for s in data.get("stories", []):
+        reqs.append(ex(
+            "INSERT INTO stories (id, title, author, genre, cover, pinned, created, likes)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (s["id"], s.get("title", ""), s.get("author", ""), s.get("genre", ""),
+             s.get("cover", ""), 1 if s.get("pinned") else 0,
+             s.get("created", ""), s.get("likes", 0))))
+        for ch in s.get("chapters", []):
+            reqs.append(ex(
+                "INSERT INTO chapters (story_id, cid, title, text, created)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (s["id"], ch.get("id", 0), ch.get("title", ""),
+                 ch.get("text", ""), ch.get("created", ""))))
+        for pos, c in enumerate(s.get("comments", [])):
+            reqs.append(ex(
+                "INSERT INTO comments (story_id, pos, name, text, created, likes)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (s["id"], pos, c.get("name", ""), c.get("text", ""),
+                 c.get("created", ""), c.get("likes", 0))))
+    for a in data.get("ads", []):
+        reqs.append(ex(
+            "INSERT INTO ads (id, title, text, image_url, video_url, link, active, created)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (a["id"], a.get("title", ""), a.get("text", ""), a.get("image_url", ""),
+             a.get("video_url", ""), a.get("link", ""), 1 if a.get("active") else 0,
+             a.get("created", ""))))
+    reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_id', ?)",
+                   (str(data.get("next_id", 1)),)))
+    reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_ad_id', ?)",
+                   (str(data.get("next_ad_id", 1)),)))
+    reqs.append(ex("COMMIT"))
+    try:
+        _turso_pipeline(reqs)
+    except TursoError:
+        try:
+            _turso_pipeline([ex("ROLLBACK")])
+        except TursoError:
+            pass
+        raise
+
+
+# --- বাইরের মুখ: load_data / save_data — রুটগুলো এগুলোই ব্যবহার করে --------
+def load_data():
+    """Turso থাকলে Turso থেকে, না থাকলে stories.json থেকে — একই আকারে।"""
+    if USE_TURSO:
+        return _turso_load()
+    return _load_json()
+
+
+def save_data(data):
+    if USE_TURSO:
+        _turso_save(data)
+    else:
+        _save_json(data)
 
 
 def now_str():
