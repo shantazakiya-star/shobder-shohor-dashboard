@@ -950,9 +950,10 @@ html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-togg
    ভেতরেই ছবি + নাম + জিমেইল, আর তার নিচেই WhatsApp-এর মতো ছবি
    বাছাই/ক্রপ লাইব্রেরির অপশনগুলো — আলাদা কোনো প্রোফাইল পেজ নেই। */
 .nav-profile-btn { background: none; border: none; font: inherit; color: var(--rose);
-  display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
-  padding: 6px 10px; border-radius: 12px; }
-.nav-profile-btn:hover, .nav-profile-btn:active { color: var(--purple); }
+  display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+  padding: 8px 13px; height: 44px; flex: none; border-radius: 999px; box-sizing: border-box;
+  white-space: nowrap; font-size: .92rem; line-height: 1; transition: background .18s ease, color .18s ease; }
+.nav-profile-btn:hover, .nav-profile-btn:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; }
 /* প্রোফাইল কার্ড সব স্ক্রিনে মাঝখানে — কম্পিউটারে ও মোবাইলে, দুটোতেই
    স্ক্রিনের ঠিক মাঝে, পুরোটা ভেতরে, ওপর-নিচ কিছু কাটা পড়বে না।
    মোবাইলে চওড়া হয় (প্রায় পুরো স্ক্রিন, দুই পাশে ৮px করে ফাঁকা)। */
@@ -1006,22 +1007,23 @@ header h1 a { color: inherit; text-decoration: none; }
 
 /* ——— নেভিগেশন: সরু, ঠিক মাঝখানে, কখনো কাত নয় ——— */
 nav {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 30;
-  display: flex; gap: 2px; width: max-content; max-width: calc(100vw - 24px);
-  padding: 6px; background: var(--card);
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30;
+  display: flex; gap: 4px; width: max-content; max-width: calc(100vw - 24px);
+  height: 56px; align-items: center; box-sizing: border-box;
+  padding: 5px; background: var(--card);
   backdrop-filter: blur(10px);
   border: 1px solid var(--line); border-radius: 999px;
-  box-shadow: 0 10px 30px rgba(142, 42, 70, .15);
+  box-shadow: 0 6px 24px rgba(142, 42, 70, .16);
   overflow: hidden;
 }
 nav a {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  border-radius: 999px; padding: 8px 14px; min-height: 44px; font-size: .9rem; line-height: 1; color: var(--rose);
-  white-space: nowrap; transition: background .18s ease, color .18s ease;
+  border-radius: 999px; padding: 8px 13px; height: 44px; flex: none; font-size: .92rem; line-height: 1; color: var(--rose);
+  white-space: nowrap; transition: background .18s ease, color .18s ease; box-sizing: border-box;
 }
-nav a svg { flex: none; display: block; }
-nav a .nav-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; display: block; border: 1.5px solid var(--line); }
-nav a .nav-avatar-initial { width: 22px; height: 22px; border-radius: 50%; background: var(--rose); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; flex: none; }
+nav a svg { flex: none; display: block; width: 20px; height: 20px; }
+nav .nav-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; display: block; border: 1.5px solid var(--line); }
+nav .nav-avatar-initial { width: 22px; height: 22px; border-radius: 50%; background: var(--rose); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; flex: none; }
 nav a.active .nav-avatar { border-color: #fff; }
 nav a.active .nav-avatar-initial { background: #fff; color: var(--rose); }
 nav a.active {
@@ -1292,12 +1294,13 @@ button:active, .btn:active { transform: translateY(0); }
 /* ——— টুলবার (খোঁজা + প্রাইমারি অ্যাকশন) ——— */
 .toolbar { display: flex; gap: 10px; align-items: center; margin: 16px 0 4px; }
 .toolbar input[type=search] {
-  flex: 1; min-width: 0; padding: 10px 2px; border: none;
-  border-bottom: 1.5px solid #e6c3cb;
-  border-radius: 0; font-family: 'Noto Serif Bengali', serif; font-size: 1rem;
-  background: transparent; color: var(--ink);
+  flex: 1; min-width: 0; padding: 10px 16px;
+  border: 1.5px solid #e6c3cb; border-radius: 999px;
+  font-family: 'Noto Serif Bengali', serif; font-size: 1rem;
+  background: var(--card); color: var(--ink);
+  box-shadow: 0 2px 10px rgba(142, 42, 70, .07);
 }
-.toolbar input[type=search]:focus { outline: none; border-bottom-color: var(--rose); box-shadow: none; }
+.toolbar input[type=search]:focus { outline: none; border-color: var(--rose); box-shadow: 0 4px 16px rgba(142, 42, 70, .12); }
 .toolbar .btn { margin-top: 0; flex: none; white-space: nowrap; }
 
 /* ——— লেখক-তালিকা: গোল খোঁজার বাক্স + গোছানো সারি ——— */
@@ -1455,7 +1458,8 @@ button:active, .btn:active { transform: translateY(0); }
 @media (max-width: 680px) {
   nav a .lbl-long { display: none; }
   nav a .lbl-short { display: inline; }
-  nav a { padding: 8px 12px; font-size: .86rem; gap: 6px; }
+  nav a { padding: 8px 10px; font-size: .86rem; gap: 6px; }
+  .nav-profile-btn { padding: 8px 10px; font-size: .86rem; gap: 6px; }
   header h1 { font-size: 1.4rem; }
   main { padding: 26px 14px 32px; }
   .stat .num { font-size: 1.5rem; }
@@ -1466,7 +1470,7 @@ button:active, .btn:active { transform: translateY(0); }
   .home-stats .stat:nth-child(2), .home-stats .stat:nth-child(4) { border-left: none; padding-left: 0; }
 }
 @media (max-width: 520px) {
-  nav { gap: 2px; padding: 5px; bottom: 10px; }
+  nav { gap: 4px; padding: 5px; }
   form button[type=submit] { width: 100%; }
   .btn-row .btn, .btn-row button { flex: 1 1 auto; }
 }
@@ -1678,7 +1682,9 @@ button:active, .btn:active { transform: translateY(0); }
 .searchbar {
   display: flex; align-items: center; gap: 10px; background: #fff;
   border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 4px 6px 4px 16px; margin: 14px 0 6px;
+  box-shadow: 0 2px 10px rgba(142, 42, 70, .07);
 }
+.searchbar:focus-within { border-color: var(--rose); box-shadow: 0 4px 16px rgba(142, 42, 70, .12); }
 .searchbar svg { flex: none; color: var(--rose); }
 .searchbar input[type=search] {
   flex: 1; min-width: 0; border: none; background: transparent; padding: 8px 2px;
