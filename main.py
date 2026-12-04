@@ -1305,7 +1305,7 @@ button:active, .btn:active { transform: translateY(0); }
 .toolbar .btn { margin-top: 0; flex: none; white-space: nowrap; }
 
 /* ——— লেখক-তালিকা: গোল খোঁজার বাক্স + গোছানো সারি ——— */
-.search-box { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: var(--card); border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 0 14px; margin: 0; box-shadow: 0 2px 10px rgba(142, 42, 70, .07); }
+.search-box { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: var(--blush-2); border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 0 14px; margin: 0; box-shadow: 0 2px 10px rgba(142, 42, 70, .07); }
 .search-box svg { width: 17px; height: 17px; flex: none; color: var(--muted); }
 .search-box input[type=search] { border: none; padding: 10px 0; background: transparent; flex: 1; min-width: 0; font-family: 'Noto Serif Bengali', serif; font-size: 1rem; color: var(--ink); }
 .search-box input[type=search]:focus { outline: none; box-shadow: none; }
@@ -1681,7 +1681,7 @@ button:active, .btn:active { transform: translateY(0); }
   border-radius: 999px; padding: 2px 11px; font-size: .8rem; font-weight: 700; margin-top: 6px;
 }
 .searchbar {
-  display: flex; align-items: center; gap: 10px; background: #fff;
+  display: flex; align-items: center; gap: 10px; background: var(--blush-2);
   border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 4px 6px 4px 16px; margin: 14px 0 6px;
   box-shadow: 0 2px 10px rgba(142, 42, 70, .07);
 }
