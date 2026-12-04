@@ -1368,6 +1368,33 @@ button:active, .btn:active { transform: translateY(0); }
   text-decoration: none; transition: background .15s ease;
 }
 .btn-solid:hover, .btn-solid:active { background: var(--purple); }
+/* লেখক হোন ফর্মের জমা বোতাম — ওপরের ঘরের (পাসওয়ার্ড) সঙ্গে জুড়ে থাকবে না:
+   নিজের আলাদা সারিতে, ওপরে ২৪px ফাঁকা জায়গা নিয়ে, ফর্মের নিচে একা থাকবে। */
+#joinForm > button[type=submit] { margin-top: 24px; }
+.join-submit { margin-top: 28px; padding-top: 4px; clear: both; display: block; }
+.join-submit > button[type=submit] { margin-top: 0; }
+/* লেখক হোন ফর্মের ছবির বাক্স — স্ক্রিনশটের মতো ড্র্যাগ-ড্রপ বাক্স, কিন্তু ডানে-বামে
+   কমানো (সর্বোচ্চ ৩৬০px, কার্ডের মাঝখানে)। "ছবি এখানে টেনে এনে ছাড়ুন, অথবা"
+   + "ছবি বেছে নিন" বোতাম। ছবি বাছলেই আমাদের লাইব্রেরি নীরবে স্কয়ার করে নেয়
+   (প্রিভিউ object-fit: cover) — কাটা/জুম/ক্রপ কিছুই দেখা যায় না। */
+.join-photo { margin: 2px 0 0; }
+.join-photo-box { position: relative; display: block; width: 100%; max-width: 360px; margin: 0 auto;
+  min-height: 148px; border: 1.5px dashed #d8a7b4; border-radius: 16px; background: #fffdfc;
+  padding: 20px 16px 18px; text-align: center; cursor: pointer; color: var(--rose); overflow: hidden; }
+.join-photo-box:hover, .join-photo-box.drag { border-color: var(--rose); background: #fdf6f3; }
+.join-photo-ph { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.join-photo-ph small { color: var(--muted); font-size: .9rem; font-weight: 400; }
+.join-photo-pick { display: inline-flex; align-items: center; justify-content: center; background: var(--rose);
+  color: #fff; border-radius: 999px; padding: 9px 24px; font-weight: 600; font-size: .95rem; }
+.join-photo-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+.join-photo-box.has-photo img { display: block; }
+.join-photo-box.has-photo .join-photo-ph { display: none; }
+.join-photo-x { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(74, 44, 53, .75); color: #fff; border: none; font-size: 1rem; line-height: 1;
+  display: none; align-items: center; justify-content: center; cursor: pointer; margin: 0; padding: 0; min-height: 0; box-shadow: none; z-index: 2; }
+.join-photo-box.has-photo .join-photo-x { display: flex; }
+/* লেখক হোন কার্ড — মাথার শিরোনাম মাঝখানে, গোলাপি, শান্ত ফাঁকা জায়গা। */
+.join-card h2 { text-align: center; color: var(--rose); margin: 2px 0 4px; font-size: 1.45rem; }
 .btn-quiet {
   display: inline-flex; align-items: center; gap: 6px;
   background: none; border: none; box-shadow: none; padding: 8px 2px; margin: 0;
@@ -2067,7 +2094,7 @@ PROFILE_DROP_JS = """
 """
 
 
-def page(title, active, body):
+def page(title, active, body, bare=False):
     # রোল অনুযায়ী নেভ — লগইন ছাড়া নেভ থাকে না (লগইন পাতা)।
     if is_admin():
         nav_items = NAV_ADMIN
@@ -2097,12 +2124,12 @@ def page(title, active, body):
         inner = "".join('<div class="toast">' + escape(m) + "</div>" for m in msgs)
         toast_html = '<div class="toasts">' + inner + "</div><script>" + TOAST_JS + "</script>"
     u = session_user()
-    if u:
+    if u and not bare:
         who = "অ্যাডমিন" if u["role"] == "admin" else escape(u["name"] or "লেখক")
         head_meta = f'<div class="head-meta">{who} • <a href="/logout">লগআউট</a></div>'
     else:
         head_meta = ""
-    nav_html = f"<nav>{NAV_DEFS}{nav}</nav>" if nav_items else ""
+    nav_html = f"<nav>{NAV_DEFS}{nav}</nav>" if (nav_items and not bare) else ""
     return f"""<!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -2114,8 +2141,8 @@ def page(title, active, body):
 </head>
 <body>
 {toast_html}
-<header><h1><a href="/">শব্দের শহর</a></h1>
-<button type="button" class="theme-toggle" aria-label="থিম বদলান" title="থিম বদলান">{THEME_ICON}</button></header>
+<header><h1>{'<a href="/">শব্দের শহর</a>' if not bare else 'শব্দের শহর'}</h1>
+{'<button type="button" class="theme-toggle" aria-label="থিম বদলান" title="থিম বদলান">' + THEME_ICON + '</button>' if not bare else ''}</header>
 {head_meta}
 <main>{body}</main>
 {nav_html}
@@ -3153,6 +3180,54 @@ def _valid_mobile(v):
     return d if len(d) == 11 and d.startswith("01") else ""
 
 
+def _join_photo_field_html():
+    """লেখক হোন ফর্মের ছবির বাক্স — স্ক্রিনশটের মতো ড্র্যাগ-ড্রপ বাক্স, ডানে-বামে
+    কমানো। প্রোফাইল ছবি বদলানোর ক্রপার/মেনু এখানে ব্যবহার হয় না; ছবি বাছলেই
+    নীরবে স্কয়ার প্রিভিউ দেখায়, কাটা/জুম কিছুই দেখায় না।"""
+    return """
+<div class="join-photo">
+  <div class="join-photo-box" id="joinPhotoBox" role="button" tabindex="0" aria-label="ছবি যোগ করুন">
+    <span class="join-photo-ph">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
+      <small>ছবি এখানে টেনে এনে ছাড়ুন, অথবা</small>
+      <span class="join-photo-pick">ছবি বেছে নিন</span>
+    </span>
+    <img id="joinPhotoPrev" alt="">
+    <button type="button" class="join-photo-x" id="joinPhotoRemove" aria-label="ছবি সরান">×</button>
+  </div>
+  <input type="file" id="joinPhotoFile" name="photo_file" accept="image/*,.heic,.heif" hidden>
+</div>
+<script>
+(function () {
+  var file = document.getElementById('joinPhotoFile');
+  var box = document.getElementById('joinPhotoBox');
+  var prev = document.getElementById('joinPhotoPrev');
+  var rm = document.getElementById('joinPhotoRemove');
+  if (!file || !box || !prev) return;
+  function show(f) {
+    if (!f) return;
+    prev.src = URL.createObjectURL(f);
+    box.classList.add('has-photo');
+  }
+  box.addEventListener('click', function (e) { if (e.target !== rm) file.click(); });
+  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+  ['dragenter', 'dragover'].forEach(function (ev) { box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.add('drag'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.remove('drag'); }); });
+  box.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    var dt = new DataTransfer(); dt.items.add(f); file.files = dt.files; show(f);
+  });
+  file.addEventListener('change', function () { show(file.files && file.files[0]); });
+  if (rm) rm.addEventListener('click', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    file.value = ''; prev.src = ''; box.classList.remove('has-photo');
+  });
+})();
+</script>
+"""
+
+
 def _join_form_html(values=None, errors=None):
     """আবেদন ফর্ম — ভুল হলে মানগুলো রেখেই লাল নির্দেশনা দেখায়।"""
     values = values or {}
@@ -3173,7 +3248,7 @@ def _join_form_html(values=None, errors=None):
         return " selected" if gender == val else ""
 
     return f"""
-<div class="card" style="max-width:480px;margin:24px auto;padding:8px 20px 24px">
+<div class="card join-card" style="max-width:480px;margin:24px auto;padding:20px 22px 28px">
   <h2>লেখক হোন</h2>
   <form method="post" enctype="multipart/form-data" id="joinForm">
     <label>নাম</label>
@@ -3186,7 +3261,7 @@ def _join_form_html(values=None, errors=None):
       <option value="অন্যান্য"{sel("অন্যান্য")}>অন্যান্য</option>
     </select>
     <label>ছবি</label>
-    {_photo_field_html("", "")}
+    {_join_photo_field_html()}
     <label>ঠিকানা</label>
     <input type="text" name="address" placeholder="ঠিকানা" value="{v("address")}" required>
     <label>মোবাইল</label>
@@ -3203,7 +3278,7 @@ def _join_form_html(values=None, errors=None):
     <input type="email" name="username" placeholder="ইমেইল" value="{v("username")}" required>
     <label>পাসওয়ার্ড</label>
     <input type="password" name="password" placeholder="নিজের পাসওয়ার্ড দিন" required autocomplete="new-password">
-    <button type="submit" class="btn-solid" style="width:100%">আবেদন পাঠান</button>
+    <div class="join-submit"><button type="submit" class="btn-solid" style="width:100%">আবেদন পাঠান</button></div>
   </form>
 </div>
 <script>{JOIN_JS}</script>
@@ -3244,7 +3319,7 @@ def join():
                       "nid": request.form.get("nid") or "",
                       "address": address, "sample1": sample1,
                       "sample2": sample2}
-            return page("লেখক হোন", "", _join_form_html(values, errors))
+            return page("লেখক হোন", "", _join_form_html(values, errors), bare=True)
         ok = bool(name and mobile and nid and address and sample1
                   and "@" in username and password)
         if ok and (find_user(data, username)
@@ -3280,8 +3355,8 @@ def join():
   <a class="btn-solid" href="/login">লগইনে যান</a>
 </div>
 """
-        return page("লেখক হওয়ার আবেদন", "", body)
-    return page("লেখক হোন", "", _join_form_html())
+        return page("লেখক হওয়ার আবেদন", "", body, bare=True)
+    return page("লেখক হোন", "", _join_form_html(), bare=True)
 
 
 def _writer_photo_html(u):
