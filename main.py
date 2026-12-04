@@ -954,7 +954,7 @@ html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-togg
   padding: 8px 13px; height: 44px; flex: none; border-radius: 999px; box-sizing: border-box;
   white-space: nowrap; font-size: .92rem; line-height: 1; transition: background .18s ease, color .18s ease;
   transform: translateY(-10px); }
-.nav-profile-btn:hover, .nav-profile-btn:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; }
+.nav-profile-btn:hover, .nav-profile-btn:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; transform: translateY(-10px); }
 /* প্রোফাইল কার্ড সব স্ক্রিনে মাঝখানে — কম্পিউটারে ও মোবাইলে, দুটোতেই
    স্ক্রিনের ঠিক মাঝে, পুরোটা ভেতরে, ওপর-নিচ কিছু কাটা পড়বে না।
    মোবাইলে চওড়া হয় (প্রায় পুরো স্ক্রিন, দুই পাশে ৮px করে ফাঁকা)। */
