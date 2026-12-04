@@ -51,14 +51,14 @@ VIDEO_EXT = {"mp4", "webm", "mov"}
 
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # সর্বোচ্চ ১৬ MB
 
-# --- আয়ের হিসাব (মালিক এখনো হার ঠিক করেননি — তাই সব ডিফল্ট ০) ---
-# মোট বিজ্ঞাপন আয় = মোট ভিউ / ১০০০ × ad_rate; তারপর ভ্যাট আর ওয়েবসাইটের
-# ভাগ বাদ দিয়ে বাকিটা সব লেখকের ভিউ অনুযায়ী ভাগ হয়। হার/ভ্যাট/ভাগ
-# settings-এ বসে — /admin/settings থেকে বদলানো যায়; এখানে কোনো
-# চূড়ান্ত হার বানানো হয়নি।
-EARNINGS_AD_RATE_PER_1000_VIEWS = 0.0  # ৳ প্রতি ১০০০ ভিউ
-EARNINGS_VAT_RATE = 0.0  # মোট আয়ের ভাগ, 0–1
-EARNINGS_SITE_SHARE_RATE = 0.0  # মোট আয়ের ভাগ, 0–1
+# --- আয়ের হিসাব (মালিকের সিদ্ধান্ত ২০২৬-১২-০৫) ---
+# মোট বিজ্ঞাপন আয় = মোট ভিউ / ১০০০ × ad_rate; তারপর ভ্যাট ১৫% আর
+# ওয়েবসাইটের ভাগ ২০% বাদ দিয়ে বাকি ৬৫% সব লেখকের ভিউ অনুযায়ী ভাগ হয়।
+# বিজ্ঞাপনের হার (ad_rate) এখনো ঠিক হয়নি — সেটা হলে আয় গণনা শুরু হবে।
+# হারগুলো settings-এ বসে — /admin/settings থেকে বদলানো যায়।
+EARNINGS_AD_RATE_PER_1000_VIEWS = 0.0  # ৳ প্রতি ১০০০ ভিউ — হার এখনো ঠিক হয়নি
+EARNINGS_VAT_RATE = 0.15  # মোট আয়ের ১৫% — মালিকের সিদ্ধান্ত ২০২৬-১২-০৫
+EARNINGS_SITE_SHARE_RATE = 0.20  # মোট আয়ের ২০% — মালিকের সিদ্ধান্ত ২০২৬-১২-০৫ (৩% বা ১০% নয়)
 
 # বিজ্ঞাপন বুকিং ফর্মের ঠিকানা — হাউস স্লট আর /api/ads এখানেই দেখায়।
 ADVERTISE_URL = "https://shobder-shohor-dashboard.onrender.com/advertise"
@@ -950,9 +950,8 @@ html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-togg
    ভেতরেই ছবি + নাম + জিমেইল, আর তার নিচেই WhatsApp-এর মতো ছবি
    বাছাই/ক্রপ লাইব্রেরির অপশনগুলো — আলাদা কোনো প্রোফাইল পেজ নেই। */
 .nav-profile-btn { background: none; border: none; font: inherit; color: var(--rose);
-  display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 7px;
-  cursor: pointer; padding: 8px 13px; font-size: .9rem; line-height: 1;
-  white-space: nowrap; border-radius: 999px; }
+  display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+  padding: 6px 10px; border-radius: 12px; }
 .nav-profile-btn:hover, .nav-profile-btn:active { color: var(--purple); }
 /* প্রোফাইল কার্ড সব স্ক্রিনে মাঝখানে — কম্পিউটারে ও মোবাইলে, দুটোতেই
    স্ক্রিনের ঠিক মাঝে, পুরোটা ভেতরে, ওপর-নিচ কিছু কাটা পড়বে না।
@@ -1005,26 +1004,24 @@ header h1 a { color: inherit; text-decoration: none; }
 .head-meta a { font-weight: 700; }
 .avatar-img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; }
 
-/* ——— নেভিগেশন: গেটওয়ের পিলের মতো চিকন — ড্যাশবোর্ডে মোটা মানায় না।
-   মাপ গেটওয়ে থেকে হুবহু: পিল প্যাডিং ৫px, আইটেম ৮px ১৩px, কোনো
-   min-height নয় — ২০px আইকনই উচ্চতা ঠিক করে। আইকন, ক্রম, রং একই। ——— */
+/* ——— নেভিগেশন: সরু, ঠিক মাঝখানে, কখনো কাত নয় ——— */
 nav {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30;
-  display: flex; gap: 4px; width: max-content; max-width: calc(100vw - 24px);
-  padding: 5px; background: var(--card);
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 30;
+  display: flex; gap: 2px; width: max-content; max-width: calc(100vw - 24px);
+  padding: 6px; background: var(--card);
   backdrop-filter: blur(10px);
   border: 1px solid var(--line); border-radius: 999px;
-  box-shadow: 0 6px 24px rgba(142, 42, 70, .16);
+  box-shadow: 0 10px 30px rgba(142, 42, 70, .15);
   overflow: hidden;
 }
 nav a {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  border-radius: 999px; padding: 8px 13px; font-size: .9rem; line-height: 1; color: var(--rose);
+  border-radius: 999px; padding: 8px 14px; min-height: 44px; font-size: .9rem; line-height: 1; color: var(--rose);
   white-space: nowrap; transition: background .18s ease, color .18s ease;
 }
 nav a svg { flex: none; display: block; }
-nav a .nav-avatar { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; display: block; border: 1.5px solid var(--line); }
-nav a .nav-avatar-initial { width: 20px; height: 20px; border-radius: 50%; background: var(--rose); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .68rem; font-weight: 700; flex: none; }
+nav a .nav-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; display: block; border: 1.5px solid var(--line); }
+nav a .nav-avatar-initial { width: 22px; height: 22px; border-radius: 50%; background: var(--rose); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; flex: none; }
 nav a.active .nav-avatar { border-color: #fff; }
 nav a.active .nav-avatar-initial { background: #fff; color: var(--rose); }
 nav a.active {
@@ -1033,7 +1030,7 @@ nav a.active {
   box-shadow: 0 3px 10px rgba(142, 42, 70, .28);
 }
 nav a:hover, nav a:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; }
-nav .lbl-short { display: none; }
+nav a .lbl-short { display: none; }
 
 main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
 @media (min-width: 1000px) {
@@ -1312,6 +1309,33 @@ button:active, .btn:active { transform: translateY(0); }
 #writersList .w-row { flex-wrap: wrap; row-gap: 2px; }
 #writersList .w-row .er-body { flex: 1 1 calc(100% - 62px); }
 #writersList .w-row .row-actions { flex: 1 1 100%; justify-content: flex-end; margin-top: 0; gap: 16px; }
+/* ——— লেখক-কার্ড (ইলাস্ট্রেটর রেফারেন্স): বর্গাকার ছবি, নাম + ভেরিফায়েড
+   ব্যাজ + পেন্সিল, ছোট ধূসর ইমেইল, নিচে পরিসংখ্যান। ডেস্কটপে ৪,
+   মোবাইলে ২ কলাম। ছবি Cloudinary URL-ই, লিংক ঘর কোথাও নেই। ——— */
+.writer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px 18px; margin-top: 18px; }
+.writer-card { min-width: 0; container-type: inline-size; background: var(--card); border-radius: 32px; border-radius: 12.6cqw; padding: 12px; padding: 3.9cqw 3.9cqw 5.9cqw; }
+.wc-photo { display: block; aspect-ratio: 1 / 1; border-radius: 10%; overflow: hidden; background: var(--blush-2); border: 1px solid rgba(142,42,70,.28); }
+.wc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wc-photo-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--rose-soft), var(--rose)); color: #fff; font-size: 3rem; font-weight: 700; }
+.wc-photo:hover img, .wc-photo:active img { opacity: .92; }
+.wc-name-row { display: flex; align-items: center; gap: 8px; margin-top: 18px; margin-top: 6.4cqw; padding-left: 8.1cqw; min-width: 0; }
+.wc-name { font-weight: 700; color: var(--ink); font-size: 1.02rem; font-size: 5.43cqw; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-name:hover, .wc-name:active { color: var(--purple); }
+.wc-verified { width: 20px; width: 6.85cqw; height: 20px; height: 6.85cqw; flex: none; }
+.wc-verified svg { width: 100%; height: 100%; display: block; }
+.wc-edit { color: #a3a3a3; flex: none; display: inline-flex; padding: 2px; border-radius: 6px; }
+.wc-edit svg { width: 17px; width: 5.6cqw; height: 17px; height: 5.6cqw; display: block; }
+.wc-edit:hover, .wc-edit:active { color: var(--purple); }
+.wc-email { font-size: .85rem; font-size: 4.46cqw; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; margin-top: 2.1cqw; padding-left: 8.1cqw; }
+.wc-stats { display: flex; gap: 28px; gap: 12.4cqw; margin-top: 30px; margin-top: 11.9cqw; color: var(--muted); font-size: .95rem; font-size: 4.46cqw; padding-left: 8.1cqw; }
+.wc-stat { display: inline-flex; align-items: center; gap: 7px; gap: 2.7cqw; }
+.wc-stat svg { width: 19px; width: 5.6cqw; height: 19px; height: 5.6cqw; display: block; }
+.wc-stat b { font-weight: 400; color: var(--ink); }
+.wc-admin { display: flex; gap: 14px; margin-top: 8px; }
+.wc-admin-btn { background: none; border: none; padding: 0; font: inherit; font-size: .82rem; color: var(--muted); cursor: pointer; }
+.wc-admin-btn:hover, .wc-admin-btn:active { color: var(--purple); }
+.wc-admin-btn.danger:hover, .wc-admin-btn.danger:active { color: #b3261e; }
+@media (max-width: 640px) { .writer-grid { grid-template-columns: repeat(2, 1fr); gap: 20px 12px; } }
 .w-pill { font-size: .72rem; font-weight: 600; padding: 1px 9px; border-radius: 999px; vertical-align: 1px; margin-left: 6px; white-space: nowrap; }
 .w-pill.on { background: #f6e3e8; color: var(--rose); border: 1px solid #eccdd6; }
 .w-pill.off { background: #f0e6e8; color: var(--muted); border: 1px solid #e0cdd2; }
@@ -1408,9 +1432,9 @@ button:active, .btn:active { transform: translateY(0); }
 }
 
 @media (max-width: 680px) {
-  nav .lbl-long { display: none; }
-  nav .lbl-short { display: inline; }
-  nav a, .nav-profile-btn { padding: 8px 12px; font-size: .86rem; gap: 6px; }
+  nav a .lbl-long { display: none; }
+  nav a .lbl-short { display: inline; }
+  nav a { padding: 8px 12px; font-size: .86rem; gap: 6px; }
   header h1 { font-size: 1.4rem; }
   main { padding: 26px 14px 32px; }
   .stat .num { font-size: 1.5rem; }
@@ -1422,8 +1446,6 @@ button:active, .btn:active { transform: translateY(0); }
 }
 @media (max-width: 520px) {
   nav { gap: 2px; padding: 5px; bottom: 10px; }
-  nav .lbl-long, nav .lbl-short { display: none; }
-  nav a, .nav-profile-btn { padding: 8px 11px; }
   form button[type=submit] { width: 100%; }
   .btn-row .btn, .btn-row button { flex: 1 1 auto; }
 }
@@ -3566,6 +3588,30 @@ def _rename_author(data, old_name, new_name):
             s["author"] = new_name
 
 
+def _compact_num(n):
+    """১০০০+ সংখ্যা সংক্ষেপে — ৫০০০ → ৫k (রেফারেন্সের মতো)।"""
+    try:
+        n = int(n or 0)
+    except (TypeError, ValueError):
+        n = 0
+    if n >= 1000:
+        return bn_num(round(n / 1000)) + "k"
+    return bn_num(n)
+
+
+def _writer_card_photo_html(u):
+    """কার্ডের বর্গাকার ছবি (SVG-র মতো ১০% গোল কোণা); ছবি না থাকলে নামের
+    প্রথম অক্ষরের গোলাপি বর্গ — কখনো ভাঙা ছবি নয়।"""
+    photo = (u.get("photo") or "").strip()
+    name = (u.get("name") or "লেখক").strip() or "লেখক"
+    if photo:
+        return (f'<img src="{escape(photo)}" alt="" loading="lazy" '
+                f'onerror="this.style.display=\'none\';'
+                f'this.nextElementSibling.style.display=\'flex\'">'
+                f'<span class="wc-photo-fallback" style="display:none">{escape(name[:1])}</span>')
+    return f'<span class="wc-photo-fallback">{escape(name[:1])}</span>'
+
+
 # লেখক-তালিকার খোঁজা — নাম লিখলেই সারি ছেঁকে যায় (গেটওয়ের মতো)।
 WRITERS_SEARCH_JS = """
 (function () {
@@ -3574,7 +3620,7 @@ WRITERS_SEARCH_JS = """
   box.addEventListener('input', function () {
     var q = box.value.trim().toLowerCase();
     var found = false;
-    document.querySelectorAll('#writersList .earn-row').forEach(function (row) {
+    document.querySelectorAll('#writersList .writer-card').forEach(function (row) {
       var hit = !q || (row.getAttribute('data-writer-name') || '').toLowerCase().indexOf(q) !== -1;
       row.style.display = hit ? '' : 'none';
       if (hit) found = true;
@@ -3643,32 +3689,40 @@ def writers_page():
     for u in users:
         st = _writer_stats(data, u.get("name", ""))
         active = u.get("active", True)
-        pill = (f'<span class="w-pill on">চালু</span>' if active
-                else '<span class="w-pill off">বন্ধ</span>')
+        # ফলোয়ার সংখ্যা: ডেটায় থাকলেই দেখায় (users-এ এখনো এমন ঘর
+        # নেই, তাই বানানো সংখ্যা বসানো হয় না); গল্পের সংখ্যাটা আসল।
+        followers = u.get("followers") or u.get("instagram_followers") or 0
+        try:
+            followers = int(followers or 0)
+        except (TypeError, ValueError):
+            followers = 0
+        ig_stat = (f'<span class="wc-stat">{ICON_INSTAGRAM}<b>{_compact_num(followers)}</b></span>'
+                   if followers > 0 else "")
         rows += (
-            f'<div class="earn-row w-row" data-writer-name="{escape(u.get("name", ""))}">{_writer_photo_html(u)}'
-            f'<a class="er-body" href="/writers/{u["id"]}/edit">'
-            f'<span class="er-name">{escape(u.get("name", ""))}{pill}</span>'
-            f'<span class="er-meta">{bn_num(st["stories"])} গল্প · {bn_num(st["chapters"])} পর্ব · '
-            f'{bn_num(st["views"])} ভিউ · {bn_num(st["likes"])} লাইক</span>'
-            f'<span class="er-meta link-line">{escape(u.get("username", ""))}</span></a>'
-            f'<span class="row-actions">'
-            f'<a class="mini-btn" href="/writers/{u["id"]}/edit">সম্পাদনা</a>'
+            f'<article class="writer-card" data-writer-name="{escape(u.get("name", ""))}">'
+            f'<a class="wc-photo" href="/writers/{u["id"]}/edit" aria-label="{escape(u.get("name", ""))}">{_writer_card_photo_html(u)}</a>'
+            f'<div class="wc-name-row"><a class="wc-name" href="/writers/{u["id"]}/edit">{escape(u.get("name", ""))}</a>'
+            f'{VERIFIED_BADGE_SVG if active else ""}'
+            f'<a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a>'
+            f'{"<span class=\"w-pill off\">বন্ধ</span>" if not active else ""}</div>'
+            f'<div class="wc-email">{escape(u.get("username", ""))}</div>'
+            f'<div class="wc-stats">{ig_stat}<span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b></span></div>'
+            f'<div class="wc-admin">'
             f'<form method="post" action="/writers/{u["id"]}/toggle">'
-            f'<button type="submit" class="mini-btn">{"বন্ধ করুন" if active else "চালু করুন"}</button></form>'
+            f'<button type="submit" class="wc-admin-btn">{"বন্ধ করুন" if active else "চালু করুন"}</button></form>'
             f'<form method="post" action="/writers/{u["id"]}/delete" '
             f'onSubmit="return confirm(\'এই লেখককে মুছে ফেলবেন?\')">'
-            f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
-            f'</span></div>'
+            f'<button type="submit" class="wc-admin-btn danger">মুছুন</button></form>'
+            f'</div></article>'
         )
     if not rows:
         rows = '<p class="empty">এখনো কোনো লেখক নেই।</p>'
     # এখানে শুধু লেখক লেখিকাদের প্রোফাইল — আবেদন অনুমোদন অ্যাডমিন
     # হোমের "অনুমোদনের অপেক্ষায়" অংশে থাকে, এখানে নয়।
     body = f"""
-<h2>লেখক লেখিকা <span class="h2-count">{bn_num(len(users))}</span></h2>
-<div class="toolbar"><label class="search-box">{ICON_SEARCH}<input type="search" id="writersSearch" placeholder="লেখকের নাম খুঁজুন…" aria-label="লেখক খুঁজুন"></label></div>
-<div id="writersList">
+<h2>লেখক লেখিকা</h2>
+<div class="toolbar"><label class="search-box">{ICON_SEARCH}<input type="search" id="writersSearch" placeholder="" aria-label="লেখক খুঁজুন"></label></div>
+<div id="writersList" class="writer-grid">
 {rows}
 <p class="empty" id="writersEmpty" style="display:none">এই খোঁজে কোনো লেখক মেলেনি</p>
 </div>
@@ -3852,6 +3906,7 @@ def admin_settings():
             save_data(data)
             flash("অ্যাডমিনের তথ্য বদলানো হয়েছে")
             return redirect(url_for("admin_settings"))
+    cfg = _earn_settings(data)
     body = f"""
 <h2>অ্যাডমিন সেটিংস</h2>
 <div class="card" style="padding:8px 20px 24px">
@@ -3865,11 +3920,11 @@ def admin_settings():
     <label>নতুন পাসওয়ার্ড আবার</label>
     <input type="password" name="confirm_password" placeholder="নতুন পাসওয়ার্ড আবার">
     <label>বিজ্ঞাপনের হার (৳ / ১০০০ ভিউ)</label>
-    <input type="number" name="ad_rate" step="0.01" min="0" value="{(data.get("settings", {}).get("ad_rate") or 0)}">
+    <input type="number" name="ad_rate" step="0.01" min="0" value="{cfg["ad_rate"]}">
     <label>ভ্যাট — মোট আয়ের শতাংশ</label>
-    <input type="number" name="vat_rate" step="0.1" min="0" max="100" value="{round(float((data.get("settings", {}).get("vat_rate") or 0)) * 100, 1)}">
+    <input type="number" name="vat_rate" step="0.1" min="0" max="100" value="{round(cfg["vat_rate"] * 100, 1)}">
     <label>ওয়েবসাইটের ভাগ — মোট আয়ের শতাংশ</label>
-    <input type="number" name="site_share_rate" step="0.1" min="0" max="100" value="{round(float((data.get("settings", {}).get("site_share_rate") or 0)) * 100, 1)}">
+    <input type="number" name="site_share_rate" step="0.1" min="0" max="100" value="{round(cfg["site_share_rate"] * 100, 1)}">
     <button type="submit" class="btn-solid">সংরক্ষণ করুন</button>
   </form>
 </div>
@@ -4287,6 +4342,17 @@ def home():
 
 # খোঁজার বারের ম্যাগনিফায়ার — _icon() দিয়েই বানানো, করিমের নকশার মতো।
 ICON_SEARCH = _icon('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>', 18)
+
+# লেখক-কার্ডের আইকন — ব্যবহারকারীর ইলাস্ট্রেটর SVG
+# (workspace/user/files/Untitled-1.svg) থেকে নেওয়া আসল path হুবহু;
+# শুধু ব্যাজের #ba497b → সাইটের রোজ #8e2a46। ছবি (embedded <image>)
+# নেওয়া হয়নি — প্রত্যেক কার্ডে লেখকের নিজের ছবি বসে।
+VERIFIED_BADGE_SVG = ('<span class="wc-verified" title="ভেরিফায়েড লেখক">'
+    '<svg viewBox="0 0 64.41 65.33" aria-hidden="true"><g transform="translate(-1008.99 -1358.48)"><path fill="#8e2a46" d="M1068.69,1382.81l-.96-.46c-3.35-1.6-5.23-5.23-4.6-8.89l.18-1.05c1.15-6.65-5.71-11.81-11.78-8.86l-.96.47c-3.34,1.63-7.35.83-9.81-1.95l-.71-.8c-4.48-5.05-12.79-2.9-14.27,3.69l-.23,1.04c-.81,3.62-3.93,6.26-7.64,6.46l-1.07.06c-6.74.35-10.24,8.19-6.01,13.45l.67.83c2.33,2.89,2.44,6.98.28,10l-.62.87c-3.93,5.49.02,13.12,6.77,13.09h1.07c3.71-.02,6.98,2.44,8,6.01l.29,1.03c1.85,6.49,10.27,8.16,14.45,2.87l.66-.84c2.3-2.91,6.26-3.94,9.69-2.5l.98.41c6.23,2.61,12.78-2.94,11.25-9.51l-.24-1.04c-.84-3.62.83-7.35,4.08-9.13l.94-.51c5.92-3.24,5.67-11.83-.42-14.73Z"/></g></svg>'
+    "</span>")
+ICON_EDIT_PENCIL = '<svg viewBox="0 0 52.86 54.0" aria-hidden="true"><g transform="translate(-1132.06 -1364.15)"><path fill="#a3a3a3" d="M1147.54,1389.65l23-23.04c1.59-1.59,3.71-2.46,5.97-2.46s4.36.87,5.95,2.46c1.59,1.59,2.46,3.7,2.46,5.95s-.87,4.36-2.46,5.95l-22.99,22.99-11.77.13-.16-11.99ZM1151.39,1397.85l6.47-.08,16.92-16.9-6.59-6.59-16.88,16.9.08,6.67ZM1177.44,1378.22l2.35-2.35c.89-.89,1.37-2.06,1.37-3.32,0-1.24-.49-2.41-1.37-3.27-.89-.89-2.06-1.37-3.31-1.37s-2.41.47-3.31,1.37l-2.34,2.34,6.6,6.6Z"/><path fill="#a3a3a3" d="M1146.76,1418.15c-8.11,0-14.7-6.6-14.7-14.7v-21.44c0-8.11,6.6-14.7,14.7-14.7h9.07c1.44,0,2.6,1.17,2.6,2.6s-1.17,2.6-2.6,2.6h-9.07c-5.23,0-9.49,4.26-9.49,9.49v21.44c0,5.23,4.26,9.49,9.49,9.49h21.44c5.23,0,9.49-4.26,9.49-9.49v-11.36c0-1.44,1.17-2.6,2.6-2.6s2.6,1.17,2.6,2.6v11.36c0,8.11-6.6,14.7-14.7,14.7h-21.44Z"/></g></svg>'
+ICON_INSTAGRAM = '<svg viewBox="0 0 52.78 52.78" aria-hidden="true"><g transform="translate(-554.56 -1564.72)"><path fill="#a3a3a3" d="M580.95,1607.79c-9.2,0-16.68-7.48-16.68-16.68s7.48-16.68,16.68-16.68,16.68,7.48,16.68,16.68-7.48,16.68-16.68,16.68ZM580.95,1579.43c-6.44,0-11.68,5.24-11.68,11.68s5.24,11.68,11.68,11.68,11.68-5.24,11.68-11.68-5.24-11.68-11.68-11.68Z"/><path fill="#a3a3a3" d="M593.15,1617.5h-24.4c-7.83,0-14.19-6.37-14.19-14.19v-24.4c0-7.83,6.37-14.19,14.19-14.19h24.4c7.83,0,14.19,6.37,14.19,14.19v24.4c0,7.83-6.37,14.19-14.19,14.19ZM568.75,1569.72c-5.07,0-9.19,4.12-9.19,9.19v24.4c0,5.07,4.12,9.19,9.19,9.19h24.4c5.07,0,9.19-4.12,9.19-9.19v-24.4c0-5.07-4.12-9.19-9.19-9.19h-24.4Z"/></g></svg>'
+ICON_STACKS = '<svg viewBox="0 0 58.12 57.49" aria-hidden="true"><g transform="translate(-804.16 -1562.37)"><path fill="#a3a3a3" d="M852.9,1619.86h-25.27c-5.18,0-9.38-4.21-9.38-9.38v-25.27c0-5.18,4.21-9.38,9.38-9.38h25.27c5.17,0,9.38,4.21,9.38,9.38v25.27c0,5.18-4.21,9.38-9.38,9.38ZM827.63,1581.96c-1.79,0-3.25,1.46-3.25,3.25v25.27c0,1.79,1.46,3.25,3.25,3.25h25.27c1.79,0,3.25-1.46,3.25-3.25v-25.27c0-1.79-1.46-3.25-3.25-3.25h-25.27Z"/><path fill="#a3a3a3" d="M813.19,1606.65c-1.39,0-2.65-.95-2.98-2.36l-5.8-24.59c-.57-2.44-.16-4.96,1.16-7.09s3.39-3.62,5.84-4.19l24.59-5.8c2.44-.57,4.96-.16,7.09,1.16,2.13,1.32,3.62,3.39,4.19,5.83.39,1.65-.63,3.3-2.28,3.69-1.64.39-3.3-.63-3.69-2.28-.41-1.75-2.17-2.84-3.9-2.43l-24.59,5.8c-.85.2-1.57.71-2.03,1.45-.46.74-.6,1.61-.4,2.45l5.8,24.59c.39,1.65-.63,3.3-2.28,3.69-.24.06-.47.08-.71.08Z"/></g></svg>'
 
 
 @app.route("/stories")
