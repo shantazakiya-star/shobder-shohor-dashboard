@@ -872,16 +872,18 @@ html { -webkit-text-size-adjust: 100%; }
    হালকা = আমাদের গোলাপি-ব্লাশ; গাঢ় = চোখের জন্য আরামদায়ক গাঢ় গোলাপি,
    কালো নয়। */
 html[data-theme="dark"] {
-  --blush: #241019; --blush-2: #3a1f2b; --card: #331a24;
-  --ink: #f6e3e8; --muted: #c9a3ad; --line: #4a2432;
+  --blush: #0a0306; --blush-2: #12060c; --card: #14070d;
+  --ink: #f6e3e8; --muted: #c9a3ad; --line: #2e1822;
 }
-html[data-theme="dark"] body { background: #241019; }
-html[data-theme="dark"] .hero { background: linear-gradient(135deg, #5e1830, #3a1220); }
-.theme-toggle { border: 1px solid var(--line); background: var(--card); color: var(--rose);
-  border-radius: 999px; width: 38px; height: 38px; display: inline-flex; align-items: center;
-  justify-content: center; cursor: pointer; vertical-align: middle; margin-left: 8px; }
-.theme-toggle:hover, .theme-toggle:active { background: var(--purple); color: #fff; border-color: var(--purple); }
-.theme-toggle svg { width: 20px; height: 20px; display: block; }
+html[data-theme="dark"] body { background: #0a0306; }
+html[data-theme="dark"] .hero { background: linear-gradient(135deg, #1e0913, #0a0306); }
+.theme-toggle { border: none; background: transparent; color: var(--rose);
+  border-radius: 999px; width: 38px; height: 38px; min-height: 38px; padding: 0; margin: 0 0 0 8px;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  vertical-align: middle; box-shadow: none; }
+.theme-toggle:hover, .theme-toggle:active { background: rgba(123, 94, 167, .12); color: var(--purple); border: none; box-shadow: none; transform: none; }
+.theme-toggle svg { width: 22px; height: 22px; display: block; }
+html[data-theme="dark"] .theme-toggle { color: #d98aa0; }
 /* লগইন — গোলাপি "শ" চিহ্ন, শিরোনাম, ইমেইল, পাসওয়ার্ড, ঢুকুন বোতাম,
    নিচে আবেদনের লিংক — সব এক কার্ডে, কাটা-কাটা নয়। */
 .login-card { max-width: 420px; margin: 24px auto; padding: 8px 20px 24px; }
@@ -1891,12 +1893,13 @@ NAV_ADS = _nav_icon('M3.8 6.2 L19.0 10.0 Q20.6 10.3 20.6 12.0 Q20.6 13.7 19.0 14
 # থিম টগল আইকন — ইউজারের custom-theme.svg (দ্বিতীয় আইকন: এক আইকনে
 # দুই রঙের সূর্য) — আকৃতি হুবহু, রং শুধু আমাদের প্যালেটে: বাম অর্ধেক
 # গাঢ় রোজ, ডান অর্ধেক নরম রোজ; কমলা/কালো নয়।
-THEME_ICON = ('<svg viewBox="0 0 24 24" aria-hidden="true">'
-    '<circle cx="12" cy="12" r="4.4" fill="#8e2a46"/>'
-    '<g stroke="#8e2a46" stroke-width="1.7" stroke-linecap="round">'
-    '<path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/></g>'
-    '<path d="M12 7.6a4.4 4.4 0 0 1 0 8.8z" fill="#a8435f"/>'
-    '<path d="M12 7.6a4.4 4.4 0 0 0 0 8.8z" fill="#6e1e35"/></svg>')
+# থিম টগল আইকন — ইউজারের light-mode.svg-র সূর্যের আসল path হুবহু
+# (আকৃতি একদম তেমনই, রং শুধু currentColor = আমাদের গোলাপি প্যালেট; কমলা/
+# কালো ব্যাকগ্রাউন্ড নয়, লাল বোতাম নয়)। একটাই আইকন, সব পেজে একই — চাপলেই
+# ডার্ক মোড হয়। /join-এ এই বোতাম থাকে না (bare পেজ)।
+THEME_ICON = ('<svg viewBox="0 0 640 640" aria-hidden="true">'
+    '<path d="M476.48,340.27c30.72-13.03,64.48-20.27,99.95-20.27h0c-33.53,0-65.53-6.47-94.87-18.19-10.44-4.17-13.07-17.69-4.95-25.47,22.82-21.85,50.06-39.84,81.15-52.4h0c-31.08,12.56-63.18,18.54-94.78,18.67-11.24.05-18.74-11.51-14.13-21.76,12.97-28.81,31.49-55.7,55.61-78.99h0c-24.12,23.29-51.63,40.86-80.88,52.82-10.4,4.25-21.69-3.65-21.25-14.88,1.23-31.57,8.33-63.44,21.97-94.07h0c-14.43,32.4-34.77,60.31-59.18,83.07-7.93,7.4-20.61,4.7-24.85-5.28-13.03-30.72-20.27-64.48-20.27-99.95h0c0,33.53-6.47,65.53-18.19,94.87-4.17,10.44-17.69,13.07-25.47,4.95-21.85-22.82-39.84-50.06-52.4-81.15h0c12.56,31.08,18.54,63.18,18.67,94.78.05,11.24-11.51,18.74-21.76,14.13-28.81-12.97-55.7-31.49-78.99-55.61h0c23.29,24.12,40.86,51.63,52.82,80.88,4.25,10.41-3.65,21.69-14.88,21.25-31.57-1.23-63.44-8.33-94.07-21.97h0c32.4,14.43,60.31,34.78,83.07,59.18,7.4,7.93,4.7,20.61-5.28,24.85-30.72,13.03-64.48,20.27-99.95,20.27h0c33.53,0,65.53,6.47,94.87,18.19,10.44,4.17,13.07,17.69,4.95,25.47-22.82,21.85-50.06,39.84-81.15,52.4h0c31.08-12.56,63.18-18.54,94.78-18.67,11.24-.05,18.74,11.51,14.13,21.76-12.97,28.81-31.49,55.7-55.61,78.99h0c24.12-23.29,51.63-40.86,80.88-52.82,10.4-4.25,21.69,3.65,21.25,14.88-1.23,31.57-8.33,63.44-21.97,94.07h0c14.43-32.4,34.77-60.31,59.18-83.07,7.93-7.4,20.61-4.7,24.85,5.28,13.03,30.72,20.27,64.48,20.27,99.95h0c0-33.53,6.47-65.53,18.19-94.87,4.17-10.44,17.69-13.07,25.47-4.95,21.85,22.82,39.84,50.06,52.4,81.15h0c-12.56-31.08-18.54-63.18-18.67-94.78-.05-11.24,11.51-18.74,21.76-14.13,28.81,12.97,55.7,31.49,78.99,55.61h0c-23.29-24.12-40.86-51.63-52.82-80.88-4.25-10.4,3.65-21.69,14.88-21.25,31.57,1.23,63.44,8.33,94.07,21.97h0c-32.4-14.43-60.31-34.78-83.07-59.18-7.4-7.93-4.7-20.61,5.28-24.85ZM320,454.23c-74.13,0-134.23-60.09-134.23-134.23s60.09-134.23,134.23-134.23,134.23,60.09,134.23,134.23-60.09,134.23-134.23,134.23Z" fill="currentColor"/></svg>')
+
 THEME_JS = """
 (function () {
   var key = 'shobder-shohor-theme';
