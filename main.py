@@ -854,7 +854,6 @@ CSS = """* { box-sizing: border-box; }
 :root {
   --blush: #fdf6f3;
   --blush-2: #f9e8ec;
-  --search-bg: #f2d0d9;
   --rose: #8e2a46;
   --rose-soft: #a8435f;
   --rose-deep: #6e1e35;
@@ -873,7 +872,7 @@ html { -webkit-text-size-adjust: 100%; }
    হালকা = আমাদের গোলাপি-ব্লাশ; গাঢ় = প্রায় পুরো কালো — জমিনে লাল আভা
    যতটা সম্ভব কম, গোলাপি শুধু বোতাম/সংখ্যা/লেখার আভায়। */
 html[data-theme="dark"] {
-  --blush: #000000; --blush-2: #0b0b0b; --search-bg: #0b0b0b; --card: #0b0b0b;
+  --blush: #000000; --blush-2: #0b0b0b; --card: #0b0b0b;
   --ink: #f6e3e8; --muted: #c9a3ad; --line: #262626;
 }
 html[data-theme="dark"] body { background: #000000; }
@@ -954,8 +953,8 @@ html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-togg
   display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
   padding: 8px 13px; height: 44px; flex: none; border-radius: 999px; box-sizing: border-box;
   white-space: nowrap; font-size: .92rem; line-height: 1; transition: background .18s ease, color .18s ease;
-  transform: translateY(-10px); }
-.nav-profile-btn:hover, .nav-profile-btn:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; transform: translateY(-10px); }
+  transform: translateY(-8px); }
+.nav-profile-btn:hover, .nav-profile-btn:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; transform: translateY(-8px); }
 /* প্রোফাইল কার্ড সব স্ক্রিনে মাঝখানে — কম্পিউটারে ও মোবাইলে, দুটোতেই
    স্ক্রিনের ঠিক মাঝে, পুরোটা ভেতরে, ওপর-নিচ কিছু কাটা পড়বে না।
    মোবাইলে চওড়া হয় (প্রায় পুরো স্ক্রিন, দুই পাশে ৮px করে ফাঁকা)। */
@@ -1306,7 +1305,7 @@ button:active, .btn:active { transform: translateY(0); }
 .toolbar .btn { margin-top: 0; flex: none; white-space: nowrap; }
 
 /* ——— লেখক-তালিকা: গোল খোঁজার বাক্স + গোছানো সারি ——— */
-.search-box { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: var(--search-bg); border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 0 14px; margin: 0; box-shadow: 0 2px 10px rgba(142, 42, 70, .07); }
+.search-box { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: var(--blush-2); border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 0 14px; margin: 0; box-shadow: 0 2px 10px rgba(142, 42, 70, .07); }
 .search-box svg { width: 17px; height: 17px; flex: none; color: var(--rose); }
 .search-box input[type=search] { border: none; padding: 10px 0; background: transparent; flex: 1; min-width: 0; font-family: 'Noto Serif Bengali', serif; font-size: 1rem; color: var(--ink); }
 .search-box input[type=search]:focus { outline: none; box-shadow: none; }
@@ -1346,9 +1345,10 @@ button:active, .btn:active { transform: translateY(0); }
 .wc-stat svg { width: 17px; height: 17px; display: block; }
 .wc-stat b { font-weight: 400; color: var(--ink); }
 .wc-admin { display: flex; gap: 14px; margin-top: 8px; }
-.wc-admin-btn { background: none; border: none; padding: 0; font: inherit; font-size: .82rem; color: var(--muted); cursor: pointer; }
-.wc-admin-btn:hover, .wc-admin-btn:active { color: var(--purple); }
-.wc-admin-btn.danger:hover, .wc-admin-btn.danger:active { color: #b3261e; }
+.wc-admin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: transparent; border: 1.5px solid var(--rose); color: var(--rose); border-radius: 999px; padding: 11px 20px; font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; }
+.wc-admin-btn:hover, .wc-admin-btn:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); border-color: var(--purple); color: #fff; transform: translateY(-1px); box-shadow: 0 7px 16px rgba(123, 94, 167, .28); }
+.wc-admin-btn.danger { border-color: #c05a7a; color: #a83a5c; background: #fbe9ee; }
+.wc-admin-btn.danger:hover, .wc-admin-btn.danger:active { background: linear-gradient(135deg, #c65b7a, #a83a5c); border-color: #a83a5c; color: #fff; }
 /* ——— লেখক-প্রোফাইল (কার্ডের নকশাই বড় করে) + ফেসবুক-ধরনের ফিড ——— */
 .writer-profile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 20px 12px 6px; }
 .writer-profile .wc-photo { width: 100%; max-width: 230px; }
@@ -1527,9 +1527,6 @@ button:active, .btn:active { transform: translateY(0); }
 .feature:hover .row-title { text-decoration: underline; }
 .feature .row-excerpt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 1rem; color: var(--muted); line-height: 1.8; margin-top: 6px; }
 
-/* ——— শান্ত ফিরতি লিংক ——— */
-.backlink { display: inline-block; font-size: .9rem; color: var(--muted); margin: 0 0 16px; }
-.backlink:hover { color: var(--rose); }
 
 /* ——— স্টুডিও: জমা বোতাম ডানে — পাতার একটাই গাঢ় বোতাম ——— */
 .studio-foot { text-align: right; margin-top: 26px; }
@@ -1682,7 +1679,7 @@ button:active, .btn:active { transform: translateY(0); }
   border-radius: 999px; padding: 2px 11px; font-size: .8rem; font-weight: 700; margin-top: 6px;
 }
 .searchbar {
-  display: flex; align-items: center; gap: 10px; background: var(--search-bg);
+  display: flex; align-items: center; gap: 10px; background: var(--blush-2);
   border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 4px 6px 4px 16px; margin: 14px 0 6px;
   box-shadow: 0 2px 10px rgba(142, 42, 70, .07);
 }
@@ -3965,7 +3962,6 @@ def edit_writer(user_id):
         return " selected" if gender == val else ""
 
     body = f"""
-<p><a class="backlink" href="/writers">← লেখক লেখিকা</a></p>
 <div class="card join-card" style="max-width:480px;margin:24px auto;padding:20px 22px 28px">
   <h2>{escape(u.get("name", ""))}</h2>
   <form method="post" enctype="multipart/form-data">
@@ -3997,10 +3993,10 @@ def edit_writer(user_id):
     <div class="join-submit"><button type="submit" class="btn-solid" style="width:100%">সংরক্ষণ করুন</button></div>
   </form>
   <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;gap:10px">
-    <form method="post" action="/writers/{user_id}/toggle">
+    <form method="post" action="/writers/{user_id}/toggle" style="flex:1">
       <button type="submit" class="wc-admin-btn">{"বন্ধ করুন" if u.get("active", True) else "চালু করুন"}</button>
     </form>
-    <form method="post" action="/writers/{user_id}/delete" onSubmit="return confirm('এই লেখককে মুছে ফেলবেন?')">
+    <form method="post" action="/writers/{user_id}/delete" style="flex:1" onSubmit="return confirm('এই লেখককে মুছে ফেলবেন?')">
       <button type="submit" class="wc-admin-btn danger">মুছুন</button>
     </form>
   </div>
@@ -4895,7 +4891,6 @@ def edit_story(story_id):
     ch1 = (s.get("chapters") or [{}])[0]
     ex1 = (ch1.get("text") or "").strip()[:3000]
     body = f"""
-<p><a class="backlink" href="/story/{s["id"]}">← {escape(s["title"])}</a></p>
 <div class="card studio">
   <form method="post" enctype="multipart/form-data">
     <input type="text" id="storyTitle" name="title" value="{escape(s["title"])}" required aria-label="গল্পের নাম">
@@ -5100,7 +5095,6 @@ def add_chapter(story_id):
             flash("পর্ব যোগ হয়েছে")
             return redirect(url_for("story_detail", story_id=story_id))
     body = f"""
-<p><a class="backlink" href="/story/{s["id"]}">← {escape(s["title"])}</a></p>
 <div class="card studio">
   <form method="post">
     <label>পর্বের নাম</label>
