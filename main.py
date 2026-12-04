@@ -1350,11 +1350,11 @@ button:active, .btn:active { transform: translateY(0); }
 .wc-admin-btn.danger { border-color: #c05a7a; color: #a83a5c; background: #fbe9ee; }
 .wc-admin-btn.danger:hover, .wc-admin-btn.danger:active { background: linear-gradient(135deg, #c65b7a, #a83a5c); border-color: #a83a5c; color: #fff; }
 /* ——— লেখক-প্রোফাইল (কার্ডের নকশাই বড় করে) + ফেসবুক-ধরনের ফিড ——— */
-.writer-profile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 20px 12px 6px; }
-.writer-profile .wc-photo { width: 100%; max-width: 230px; }
-.writer-profile .wc-name-row { margin-top: 14px; padding-left: 0; justify-content: center; }
-.writer-profile .wc-email { padding-left: 0; margin-top: 4px; }
-.writer-profile .wc-stats { padding-left: 0; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+.writer-profile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 12px 10px; }
+.writer-profile .wc-photo { width: 100%; max-width: 320px; }
+.writer-profile .wc-name-row { margin-top: 16px; padding-left: 0; justify-content: center; }
+.writer-profile .wc-email { padding-left: 0; margin-top: 6px; }
+.writer-profile .wc-stats { padding-left: 0; margin-top: 16px; justify-content: center; flex-wrap: wrap; }
 .writer-profile .wc-admin { margin-top: 10px; }
 .feed-post { margin-top: 16px; padding: 18px; }
 .feed-post .story-cover { border-radius: 14px; margin: 10px 0 4px; }
@@ -1378,6 +1378,20 @@ button:active, .btn:active { transform: translateY(0); }
   transition: opacity .4s ease, transform .4s ease;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+
+/* ——— বিজ্ঞাপন পাতা: মাথা (শিরোনাম + সারাংশ এক কার্ডে) ——— */
+.ads-head { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 16px 16px; margin-bottom: 6px; }
+.ads-head-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.ads-head-ic { width: 40px; height: 40px; border-radius: 50%; background: var(--rose); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.ads-head-ic svg { width: 20px; height: 20px; }
+.ads-head-top h2 { font-size: 1.35rem; margin: 0; color: var(--ink); }
+.ads-head .adm-kpi { margin: 0; }
+.ads-head .adm-kpi .kpi { background: var(--blush-2); border: none; }
+.ads-head .adm-kpi .num { font-size: 1.6rem; }
+/* ——— বিজ্ঞাপন পাতা: খালি অবস্থা (আইকন + এক লাইন) ——— */
+.ads-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 30px 16px; background: var(--card); border: 1px dashed var(--line); border-radius: 18px; color: var(--muted); font-size: .92rem; }
+.ads-empty-ic { width: 48px; height: 48px; border-radius: 50%; background: var(--rose); display: inline-flex; align-items: center; justify-content: center; }
+.ads-empty-ic svg { width: 22px; height: 22px; }
 
 /* ——— বিজ্ঞাপন: একটাই শান্ত কলাম — উপরে ফিডের মতো প্রিভিউ, নিচে ফর্ম ——— */
 .composer { margin-top: 18px; }
@@ -3899,10 +3913,7 @@ def writer_profile(user_id):
   <a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a></div>
   <div class="wc-email">{escape(u.get("username", ""))}</div>
   <div class="wc-stats">{views_stat}
-    <span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b> গল্প</span>
-    <span>পর্ব {bn_num(st["chapters"])}</span>
-    <span>লাইক {bn_num(st["likes"])}</span>
-    <span>কমেন্ট {bn_num(st["comments"])}</span></div>
+    <span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b> গল্প</span></div>
 </div>
 <div class="sec"><span>গল্প</span></div>
 {feed}
@@ -5191,7 +5202,7 @@ def ads_page():
     ads = sorted(data.get("ads", []), key=lambda a: a.get("created", ""), reverse=True)
     ads_head = '<div class="sec"><span>বিজ্ঞাপন</span></div>'
     if not ads:
-        rows = '<p class="empty">এখনো কিছু নেই।</p>'
+        rows = f'<div class="ads-empty"><span class="ads-empty-ic">{MEGAPHONE}</span>এখনো কোনো বিজ্ঞাপন নেই।</div>'
     else:
         rows = ""
         for a in ads:
@@ -5216,7 +5227,7 @@ def ads_page():
     pending = sorted(pending, key=lambda b: b.get("created", ""), reverse=True)
     if not pending:
         booking_rows = ('<div class="sec"><span>বুকিং অনুরোধ</span></div>'
-                        '<p class="empty">কোনো অনুরোধ নেই।</p>')
+                        f'<div class="ads-empty"><span class="ads-empty-ic">{MEGAPHONE}</span>কোনো বুকিং অনুরোধ নেই।</div>')
     else:
         booking_rows = '<div class="sec"><span>বুকিং অনুরোধ</span></div>'
         for b in pending:
@@ -5273,7 +5284,10 @@ def ads_page():
         '</div>'
     )
     body = f"""
-{summary_html}
+<div class="ads-head">
+  <div class="ads-head-top"><span class="ads-head-ic">{MEGAPHONE}</span><h2>বিজ্ঞাপন</h2></div>
+  {summary_html}
+</div>
 {ads_head}
 {rows}
 {booking_rows}
