@@ -16,6 +16,7 @@ from datetime import datetime
 from flask import (Flask, flash, get_flashed_messages, jsonify, redirect,
                    request, send_from_directory, url_for)
 from markupsafe import escape
+from urllib.parse import quote
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
@@ -87,6 +88,15 @@ def get_story(data, story_id):
     return None
 
 
+def excerpt_of(story, n=120):
+    """প্রথম পর্বের প্রথম ১২০ অক্ষর — তালিকায় ছোট পরিচয় হিসেবে।"""
+    for ch in story.get("chapters", []):
+        text = (ch.get("text") or "").strip().replace("\n", " ")
+        if text:
+            return text if len(text) <= n else text[:n].rstrip() + "…"
+    return ""
+
+
 # ---------------------------------------------------------------------------
 # UI — নরম রোমান্টিক সাজ (blush / rosewood / gold, Noto Serif Bengali)
 # ---------------------------------------------------------------------------
@@ -114,9 +124,10 @@ body {
 }
 a { color: var(--rose); text-decoration: none; }
 
-/* ——— মাথা: শুধু শিরোনাম, তার নিচে আর কিছু নয় ——— */
-header { text-align: center; padding: 34px 16px 20px; border-bottom: 1px solid var(--line); }
-header h1 { margin: 0; font-size: 2rem; font-weight: 700; letter-spacing: .5px; line-height: 1.25; color: var(--rose); }
+/* ——— মাথা: পাতলা, হালকা — শুধু শিরোনাম আর নিচে একটা চিকন রেখা ——— */
+header { text-align: center; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: .3px; line-height: 1.3; color: var(--rose); }
+header h1 a { color: inherit; text-decoration: none; }
 
 /* ——— নেভিগেশন: সরু, ঠিক মাঝখানে, কখনো কাত নয় ——— */
 nav {
@@ -141,7 +152,7 @@ nav a.active {
 }
 nav a .lbl-short { display: none; }
 
-main { max-width: 720px; margin: 0 auto; padding: 32px 16px 40px; }
+main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
 
 /* ——— শিরোনাম: বামে, শান্ত; বিভাগ-লেবেল: ছোট, রেখা দিয়ে ——— */
 h2 {
@@ -162,17 +173,16 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 .card.link { transition: border-color .18s ease, box-shadow .18s ease; }
 .card.link:hover { border-color: #e0b8c2; box-shadow: 0 2px 8px rgba(142, 42, 70, .08); }
 
-/* ——— পরিসংখ্যান: শান্ত ফালি, সমান ঘর, সারণি-সংখ্যা ——— */
+/* ——— পরিসংখ্যান: বাক্স নয় — শুধু বড় সংখ্যা, বামে, হালকা রেখায় আলাদা ——— */
 .stats {
   display: grid; grid-template-columns: repeat(4, 1fr);
-  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
-  overflow: hidden; margin: 0 0 8px;
-  box-shadow: 0 1px 3px rgba(142, 42, 70, .06);
+  margin: 4px 0 8px; padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
 }
-.stat { padding: 18px 4px 16px; text-align: center; }
-.stat + .stat { border-left: 1px solid var(--line); }
-.stat .num { font-size: 1.7rem; font-weight: 700; color: var(--rose); line-height: 1.2; font-variant-numeric: tabular-nums; }
-.stat .lbl { font-size: .82rem; color: var(--muted); letter-spacing: .3px; margin-top: 2px; }
+.stat { padding: 6px 18px 2px 0; text-align: left; }
+.stat + .stat { border-left: 1px solid var(--line); padding-left: 18px; }
+.stat .num { font-size: 1.9rem; font-weight: 700; color: var(--rose); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stat .lbl { font-size: .84rem; color: var(--muted); letter-spacing: .3px; margin-top: 3px; }
 
 /* ——— ব্যাজ ও মেটা ——— */
 .meta { font-size: .85rem; color: var(--muted); }
@@ -265,19 +275,61 @@ button:active, .btn:active { transform: translateY(0); }
 .row-title { display: block; font-size: 1.08rem; font-weight: 700; color: var(--rose); line-height: 1.5; }
 .row-meta { display: block; font-size: .84rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 
+/* ——— ফিড-সারি: বাক্স নয়, শুধু হালকা রেখায় আলাদা ——— */
+.feed-row { display: block; padding: 18px 2px; border-bottom: 1px solid var(--line); color: inherit; }
+.feed-row:last-child { border-bottom: none; }
+.feed-row:hover .row-title { text-decoration: underline; }
+.feed-row .row-title { font-size: 1.18rem; }
+.feed-row .row-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .94rem; color: var(--muted); line-height: 1.75; margin-top: 5px; }
+.feed-row .row-counts { display: block; font-size: .84rem; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.row-actions { display: flex; gap: 18px; margin-top: 8px; }
+.row-actions form { display: inline; }
+.mini-btn { background: none; border: none; box-shadow: none; padding: 0; margin: 0; min-height: 0; font-size: .86rem; font-weight: 600; color: var(--muted); cursor: pointer; font-family: 'Noto Serif Bengali', serif; text-decoration: none; }
+.mini-btn:hover { color: var(--rose); transform: none; box-shadow: none; }
+.mini-btn.danger:hover { color: #a33; }
+.mini-btn.on { color: var(--rose); }
+
+/* ——— কমেন্ট: বুদবুদ + ছোট অ্যাকশন ——— */
+.comment .cbubble { background: var(--blush-2); border-radius: 4px 16px 16px 16px; padding: 9px 13px; }
+.comment .cbubble p { margin: 3px 0 0; font-size: .96rem; }
+.comment .cbubble b { color: var(--rose); }
+.c-actions { display: flex; gap: 18px; margin: 6px 0 0 2px; align-items: center; }
+.c-actions form { display: inline; }
+
 /* ——— লেখার স্টুডিও (ডিসট্রাকশন-ফ্রি) ——— */
 .card.studio { background: transparent; border: none; box-shadow: none; padding: 4px 2px; }
 .card.studio input[name=title] {
   border: none; border-bottom: 1.5px solid #e6c3cb; border-radius: 0;
   background: transparent; padding: 8px 2px;
-  font-size: 1.3rem; font-weight: 700; color: var(--rose);
+  font-size: 1.55rem; font-weight: 700; color: var(--rose);
 }
 .card.studio input[name=title]:focus { box-shadow: none; border-bottom-color: var(--rose); }
 .card.studio textarea {
   border: none; background: transparent; padding: 8px 2px;
-  font-size: 1.08rem; line-height: 2; min-height: 340px;
+  font-size: 1.08rem; line-height: 2; min-height: 420px;
 }
 .card.studio textarea:focus { box-shadow: none; }
+
+.studio-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.card.studio button[type=submit] { width: 100%; margin-top: 22px; }
+@media (max-width: 520px) { .studio-meta { grid-template-columns: 1fr; } }
+
+.card.studio { max-width: 640px; margin: 0 auto; }
+.mini-label { font-size: .85rem; font-weight: 700; color: var(--muted); letter-spacing: .4px; margin: 2px 0 0; }
+.empty-hero { text-align: center; padding: 48px 12px 12px; }
+.empty-hero .eh-ic { width: 72px; height: 72px; border-radius: 50%; background: var(--blush-2); display: inline-flex; align-items: center; justify-content: center; color: var(--rose); margin-bottom: 16px; }
+.empty-hero .eh-ic svg { width: 30px; height: 30px; }
+.empty-hero p { color: var(--muted); margin: 0 0 20px; font-size: 1rem; }
+.wc-row { display: flex; justify-content: flex-end; font-size: .82rem; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+/* ——— কমেন্ট বক্স: ফেসবুক-স্টাইল — অবতার + বুদবুদ, লেবেল নয় ——— */
+.cbox { display: flex; gap: 10px; margin-top: 16px; align-items: flex-start; }
+.cbox-body { flex: 1; min-width: 0; background: var(--blush-2); border-radius: 16px; padding: 10px 12px 8px; }
+.cbox-body input[type=text] { border: none; background: transparent; padding: 4px 2px; font-weight: 700; color: var(--rose); font-size: .95rem; box-shadow: none; }
+.cbox-body textarea { border: none; background: transparent; padding: 4px 2px; min-height: 64px; font-size: .98rem; line-height: 1.8; box-shadow: none; resize: vertical; }
+.cbox-body input[type=text]:focus, .cbox-body textarea:focus { border: none; outline: none; box-shadow: none; }
+.cbox-foot { display: flex; justify-content: flex-end; }
+.cbox-foot button { margin-top: 6px; min-height: 38px; padding: 7px 20px; font-size: .92rem; }
 
 /* ——— টুলবার (খোঁজা + প্রাইমারি অ্যাকশন) ——— */
 .toolbar { display: flex; gap: 10px; align-items: center; margin: 16px 0 4px; }
@@ -365,13 +417,13 @@ button:active, .btn:active { transform: translateY(0); }
   nav a .lbl-long { display: none; }
   nav a .lbl-short { display: inline; }
   nav a { padding: 7px 11px; font-size: .86rem; gap: 4px; }
-  header h1 { font-size: 1.75rem; }
+  header h1 { font-size: 1.4rem; }
   main { padding: 26px 14px 32px; }
   .stat .num { font-size: 1.5rem; }
 }
 @media (max-width: 640px) {
   .stats { grid-template-columns: 1fr 1fr; }
-  .stat:nth-child(3) { border-left: none; }
+  .stat:nth-child(3) { border-left: none; padding-left: 0; }
   .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
 @media (max-width: 520px) {
@@ -440,7 +492,7 @@ def page(title, active, body):
 </head>
 <body>
 {toast_html}
-<header><h1>শব্দের শহর</h1></header>
+<header><h1><a href="/">শব্দের শহর</a></h1></header>
 <main>{body}</main>
 <nav>{nav}</nav>
 </body>
@@ -465,7 +517,7 @@ function storySearchInit() {
   if (!input) return;
   input.addEventListener('input', function() {
     var q = input.value.trim().toLowerCase();
-    var cards = document.querySelectorAll('.card.link');
+    var cards = document.querySelectorAll('.feed-row');
     var any = false;
     cards.forEach(function(c) {
       var show = !q || c.textContent.toLowerCase().indexOf(q) !== -1;
@@ -477,6 +529,35 @@ function storySearchInit() {
   });
 }
 document.addEventListener('DOMContentLoaded', storySearchInit);
+"""
+
+# কমেন্টে উত্তর — নামটা লেখার ঘরে বসিয়ে ফোকাস করে।
+COMMENT_JS = """
+function replyTo(name) {
+  var box = document.getElementById('commentText');
+  if (!box) return;
+  box.value = '@' + name + ' ';
+  box.scrollIntoView({behavior: 'smooth', block: 'center'});
+  box.focus();
+}
+"""
+
+# লেখার স্টুডিও — লেখা বাড়লে ঘর নিজে বড় হয়, নিচে শব্দ-সংখ্যা (Ghost/Substack ধাঁচ)।
+WRITE_JS = r"""
+function studioInit() {
+  var ta = document.querySelector('.card.studio textarea');
+  var wc = document.getElementById('wordCount');
+  if (!ta) return;
+  function grow() { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+  function count() {
+    if (!wc) return;
+    var w = ta.value.trim().split(/\s+/).filter(Boolean).length;
+    wc.textContent = String(w).replace(/\d/g, function(d) { return '০১২৩৪৫৬৭৮৯'[+d]; }) + ' শব্দ';
+  }
+  ta.addEventListener('input', function() { grow(); count(); });
+  grow(); count();
+}
+document.addEventListener('DOMContentLoaded', studioInit);
 """
 
 # বিজ্ঞাপন কম্পোজারের লাইভ প্রিভিউ — গেটওয়ের ব্যানারের হুবহু ছবি।
@@ -638,18 +719,19 @@ def home():
     chapters = sum(len(s.get("chapters", [])) for s in stories)
     likes = sum(s.get("likes", 0) for s in stories)
     comments = sum(len(s.get("comments", [])) for s in stories)
-    recent = sorted(stories, key=lambda s: s.get("created", ""), reverse=True)[:3]
+    recent = [s for _, s in sorted(enumerate(stories), key=lambda t: (t[1].get("created", ""), t[0]), reverse=True)][:3]
     cards = ""
     for s in recent:
+        ex = excerpt_of(s)
+        ex_html = f'<span class="row-excerpt">{escape(ex)}</span>' if ex else ""
         cards += (
-            f'<div class="card link"><a class="row" href="/story/{s["id"]}">'
-            f'<span class="row-cover">{escape((s.get("genre", "") or "গ")[:1])}</span>'
-            f'<span class="row-body">'
+            f'<a class="feed-row" href="/story/{s["id"]}">'
             f'<span class="row-title">{escape(s["title"])}</span>'
             f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))}</span>'
-            f'<span class="row-meta">{len(s.get("chapters", []))} পর্ব • ♥ {s.get("likes", 0)} লাইক • '
+            f'{ex_html}'
+            f'<span class="row-counts">{len(s.get("chapters", []))} পর্ব • ♥ {s.get("likes", 0)} • '
             f'{len(s.get("comments", []))} কমেন্ট</span>'
-            f'</span></a></div>'
+            f'</a>'
         )
     if not cards:
         cards = '<p class="empty">এখনো কোনো গল্প নেই।</p>'
@@ -660,7 +742,7 @@ def home():
   <div class="stat"><div class="num">{likes}</div><div class="lbl">লাইক</div></div>
   <div class="stat"><div class="num">{comments}</div><div class="lbl">কমেন্ট</div></div>
 </div>
-<div class="sec"><span>সাম্প্রতিক গল্প</span></div>
+<p class="mini-label">সাম্প্রতিক</p>
 {cards}
 <p><a class="btn" href="/write">{ICON_PEN} নতুন গল্প লিখুন</a></p>
 """
@@ -670,25 +752,32 @@ def home():
 @app.route("/stories")
 def story_list():
     data = load_data()
-    stories = sorted(data["stories"], key=lambda s: s.get("created", ""), reverse=True)
+    stories = [s for _, s in sorted(enumerate(data["stories"]), key=lambda t: (t[1].get("created", ""), t[0]), reverse=True)]
     if not stories:
         body = ('<h2>গল্পের তালিকা</h2>'
-                '<div class="toolbar"><input type="search" id="storySearch" placeholder="গল্প খুঁজুন…" aria-label="গল্প খুঁজুন">'
-                '<a class="btn" href="/write">＋ নতুন গল্প</a></div>'
-                '<p class="empty">এখনো কোনো গল্প নেই।</p>')
+                '<div class="empty-hero">'
+                f'<span class="eh-ic">{ICON_BOOK}</span>'
+                '<p>এখনো কোনো গল্প নেই।</p>'
+                f'<a class="btn" href="/write">{ICON_PEN} প্রথম গল্প লিখুন</a></div>')
     else:
         items = ""
         for s in stories:
+            ex = excerpt_of(s)
+            ex_html = f'<span class="row-excerpt">{escape(ex)}</span>' if ex else ""
             items += (
-                f'<div class="card link"><a class="row" href="/story/{s["id"]}">'
-                f'<span class="row-cover">{escape((s.get("genre", "") or "গ")[:1])}</span>'
-                f'<span class="row-body">'
-                f'<span class="row-title">{escape(s["title"])}</span>'
+                f'<div class="feed-row">'
+                f'<a class="row-title" href="/story/{s["id"]}">{escape(s["title"])}</a>'
                 f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))} • '
                 f'{escape(s.get("created", ""))}</span>'
-                f'<span class="row-meta">{len(s.get("chapters", []))} পর্ব • ♥ {s.get("likes", 0)} লাইক • '
+                f'{ex_html}'
+                f'<span class="row-counts">{len(s.get("chapters", []))} পর্ব • ♥ {s.get("likes", 0)} • '
                 f'{len(s.get("comments", []))} কমেন্ট</span>'
-                f'</span></a></div>'
+                f'<span class="row-actions">'
+                f'<a class="mini-btn" href="/story/{s["id"]}/edit">সম্পাদনা</a>'
+                f'<form method="post" action="/story/{s["id"]}/delete" '
+                f'onSubmit="return confirm(\'এই গল্পটি মুছে ফেলবেন?\')">'
+                f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
+                f'</span></div>'
             )
         body = (f"<h2>গল্পের তালিকা</h2>"
                 f'<div class="toolbar"><input type="search" id="storySearch" placeholder="গল্প খুঁজুন…" aria-label="গল্প খুঁজুন">'
@@ -715,17 +804,31 @@ def story_detail(story_id):
     if not chapters_html:
         chapters_html = '<p class="empty">এখনো কোনো পর্ব নেই।</p>'
     comments_html = ""
-    for c in s.get("comments", []):
+    cmts = s.get("comments", [])
+    for idx in sorted(range(len(cmts)), key=lambda i: (cmts[i].get("created", ""), i), reverse=True):
+        c = cmts[idx]
+        clikes = c.get("likes", 0)
         comments_html += (
             f'<div class="cmt"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
-            f'<div class="cbody"><b>{escape(c.get("name", "পাঠক"))}</b> '
+            f'<div class="cbody"><div class="cbubble">'
+            f'<b>{escape(c.get("name", "পাঠক"))}</b> '
             f'<span class="meta">{escape(c.get("created", ""))}</span>'
-            f'<p>{escape(c["text"])}</p></div></div></div>'
+            f'<p>{escape(c["text"])}</p></div>'
+            f'<div class="c-actions">'
+            f'<form method="post" action="/story/{s["id"]}/comment/{idx}/like">'
+            f'<button type="submit" class="mini-btn{" on" if clikes else ""}">♥ লাইক ({clikes})</button></form>'
+            f'<button type="button" class="mini-btn" onclick="replyTo({json.dumps(c.get("name", "পাঠক"), ensure_ascii=False)})">উত্তর</button>'
+            f'<form method="post" action="/story/{s["id"]}/comment/{idx}/delete" '
+            f'onSubmit="return confirm(\'এই কমেন্টটি মুছে ফেলবেন?\')">'
+            f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
+            f'</div></div></div></div>'
         )
     if not comments_html:
         comments_html = '<p class="empty">এখনো কোনো কমেন্ট নেই।</p>'
     else:
         comments_html = '<div class="card list">' + comments_html + '</div>'
+    reply_to = (request.args.get("reply_to") or "").strip()
+    prefill = f"@{escape(reply_to)} " if reply_to else ""
     body = f"""
 <h2>{escape(s["title"])}</h2>
 <p><span class="badge">{escape(s.get("genre", ""))}</span>
@@ -740,16 +843,15 @@ def story_detail(story_id):
 {chapters_html}
 <div class="sec"><span>কমেন্ট</span></div>
 {comments_html}
-<div class="card">
-  <h3>কমেন্ট লিখুন</h3>
-  <form method="post" action="/story/{s["id"]}/comment">
-    <label>নাম</label>
-    <input type="text" name="name" placeholder="আপনার নাম" required>
-    <label>কমেন্ট</label>
-    <textarea name="text" rows="3" style="min-height:90px" placeholder="লিখুন…" required></textarea>
-    <button type="submit">কমেন্ট পাঠান</button>
+<div class="cbox" id="comment-form">
+  {avatar("শব্দের শহর")}
+  <form method="post" action="/story/{s["id"]}/comment" class="cbox-body">
+    <input type="text" name="name" placeholder="আপনার নাম" aria-label="নাম" required>
+    <textarea id="commentText" name="text" rows="2" placeholder="মন্তব্য লিখুন…" aria-label="মন্তব্য" required>{prefill}</textarea>
+    <div class="cbox-foot"><button type="submit">পাঠান</button></div>
   </form>
 </div>
+<script>{COMMENT_JS}</script>
 """
     return page(s["title"], "/stories", body)
 
@@ -780,6 +882,75 @@ def add_comment(story_id):
     return redirect(url_for("story_detail", story_id=story_id))
 
 
+@app.route("/story/<int:story_id>/edit", methods=["GET", "POST"])
+def edit_story(story_id):
+    data = load_data()
+    s = get_story(data, story_id)
+    if not s:
+        return page("গল্প পাওয়া যায়নি", "/stories",
+                    '<p class="empty">গল্পটি পাওয়া যায়নি।</p>'), 404
+    if request.method == "POST":
+        title = (request.form.get("title") or "").strip()
+        if title:
+            s["title"] = title
+            s["author"] = (request.form.get("author") or "").strip()
+            s["genre"] = (request.form.get("genre") or "").strip()
+            save_data(data)
+            flash("গল্প আপডেট হয়েছে")
+            return redirect(url_for("story_detail", story_id=story_id))
+    body = f"""
+<h2>গল্প সম্পাদনা</h2>
+<div class="card studio">
+  <form method="post">
+    <input type="text" name="title" value="{escape(s["title"])}" required aria-label="গল্পের নাম">
+    <div class="studio-meta">
+      <div><label>লেখক</label>
+      <input type="text" name="author" value="{escape(s.get("author", ""))}"></div>
+      <div><label>ধরন</label>
+      <select name="genre">
+        {''.join(f'<option{" selected" if g == s.get("genre") else ""}>{g}</option>' for g in ["রোমান্টিক", "রোমাঞ্চ", "থ্রিলার", "সামাজিক", "হাস্যরস", "অন্যান্য"])}
+      </select></div>
+    </div>
+    <button type="submit">সংরক্ষণ করুন</button>
+  </form>
+</div>
+"""
+    return page("গল্প সম্পাদনা", "/stories", body)
+
+
+@app.route("/story/<int:story_id>/delete", methods=["POST"])
+def delete_story(story_id):
+    data = load_data()
+    data["stories"] = [s for s in data["stories"] if s["id"] != story_id]
+    save_data(data)
+    flash("গল্প মোছা হয়েছে")
+    return redirect(url_for("story_list"))
+
+
+@app.route("/story/<int:story_id>/comment/<int:idx>/like", methods=["POST"])
+def like_comment(story_id, idx):
+    data = load_data()
+    s = get_story(data, story_id)
+    if s and 0 <= idx < len(s.get("comments", [])):
+        c = s["comments"][idx]
+        c["likes"] = c.get("likes", 0) + 1
+        save_data(data)
+    nxt = request.args.get("next")
+    return redirect(nxt if nxt == "/comments" else url_for("story_detail", story_id=story_id))
+
+
+@app.route("/story/<int:story_id>/comment/<int:idx>/delete", methods=["POST"])
+def delete_comment(story_id, idx):
+    data = load_data()
+    s = get_story(data, story_id)
+    if s and 0 <= idx < len(s.get("comments", [])):
+        del s["comments"][idx]
+        save_data(data)
+        flash("কমেন্ট মোছা হয়েছে")
+    nxt = request.args.get("next")
+    return redirect(nxt if nxt == "/comments" else url_for("story_detail", story_id=story_id))
+
+
 @app.route("/write", methods=["GET", "POST"])
 def write():
     if request.method == "POST":
@@ -788,6 +959,15 @@ def write():
         author = (request.form.get("author") or "").strip()
         genre = (request.form.get("genre") or "").strip()
         if title:
+            chapters = []
+            ch_text = (request.form.get("chapter_text") or "").strip()
+            if ch_text:
+                chapters.append({
+                    "id": 1,
+                    "title": (request.form.get("chapter_title") or "").strip() or "পর্ব ১",
+                    "text": ch_text,
+                    "created": now_str(),
+                })
             story = {
                 "id": data["next_id"],
                 "title": title,
@@ -795,7 +975,7 @@ def write():
                 "genre": genre,
                 "created": now_str(),
                 "likes": 0,
-                "chapters": [],
+                "chapters": chapters,
                 "comments": [],
             }
             data["stories"].append(story)
@@ -807,22 +987,29 @@ def write():
 <h2>লেখার স্টুডিও</h2>
 <div class="card studio">
   <form method="post">
-    <label>গল্পের নাম</label>
-    <input type="text" name="title" placeholder="গল্পের নাম লিখুন…" required>
-    <label>লেখক</label>
-    <input type="text" name="author" placeholder="লেখকের নাম">
-    <label>ধরন</label>
-    <select name="genre">
-      <option>রোমান্টিক</option>
-      <option>রোমাঞ্চ</option>
-      <option>থ্রিলার</option>
-      <option>সামাজিক</option>
-      <option>হাস্যরস</option>
-      <option>অন্যান্য</option>
-    </select>
-    <button type="submit">গল্প তৈরি করুন</button>
+    <input type="text" name="title" placeholder="গল্পের নাম…" required aria-label="গল্পের নাম">
+    <div class="studio-meta">
+      <div><label>লেখক</label>
+      <input type="text" name="author" placeholder="লেখকের নাম"></div>
+      <div><label>ধরন</label>
+      <select name="genre">
+        <option>রোমান্টিক</option>
+        <option>রোমাঞ্চ</option>
+        <option>থ্রিলার</option>
+        <option>সামাজিক</option>
+        <option>হাস্যরস</option>
+        <option>অন্যান্য</option>
+      </select></div>
+    </div>
+    <label>প্রথম পর্বের নাম</label>
+    <input type="text" name="chapter_title" placeholder="পর্ব ১">
+    <label>প্রথম পর্বের লেখা</label>
+    <textarea name="chapter_text" placeholder="এখানে লিখুন…"></textarea>
+    <div class="wc-row"><span id="wordCount">০ শব্দ</span></div>
+    <button type="submit">গল্প প্রকাশ করুন</button>
   </form>
 </div>
+<script>{WRITE_JS}</script>
 """
     return page("লেখার স্টুডিও", "/write", body)
 
@@ -855,9 +1042,11 @@ def add_chapter(story_id):
     <input type="text" name="title" placeholder="পর্বের নাম লিখুন…" required>
     <label>পর্বের লেখা</label>
     <textarea name="text" placeholder="লিখুন…" required></textarea>
+    <div class="wc-row"><span id="wordCount">০ শব্দ</span></div>
     <button type="submit">পর্ব যোগ করুন</button>
   </form>
 </div>
+<script>{WRITE_JS}</script>
 <p><a href="/story/{s["id"]}">← গল্প</a></p>
 """
     return page("নতুন পর্ব", "/stories", body)
@@ -870,20 +1059,33 @@ def all_comments():
     for s in data["stories"]:
         for c in s.get("comments", []):
             items.append((s, c))
-    items.sort(key=lambda sc: sc[1].get("created", ""), reverse=True)
+    indexed = list(enumerate(items))
+    indexed.sort(key=lambda t: (t[1][1].get("created", ""), t[0]), reverse=True)
+    items = [it for _, it in indexed]
     if not items:
         body = '<h2>কমেন্ট</h2><p class="empty">এখনো কোনো কমেন্ট নেই।</p>'
     else:
         rows = ""
         for s, c in items:
+            idx = s["comments"].index(c)
+            clikes = c.get("likes", 0)
             rows += (
                 f'<div class="cmt"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
-                f'<div class="cbody"><b>{escape(c.get("name", "পাঠক"))}</b> '
+                f'<div class="cbody"><div class="cbubble">'
+                f'<b>{escape(c.get("name", "পাঠক"))}</b> '
                 f'→ <a href="/story/{s["id"]}">{escape(s["title"])}</a> '
                 f'<span class="meta">{escape(c.get("created", ""))}</span>'
-                f'<p>{escape(c["text"])}</p></div></div></div>'
+                f'<p>{escape(c["text"])}</p></div>'
+                f'<div class="c-actions">'
+                f'<form method="post" action="/story/{s["id"]}/comment/{idx}/like?next=/comments">'
+                f'<button type="submit" class="mini-btn{" on" if clikes else ""}">♥ লাইক ({clikes})</button></form>'
+                f'<a class="mini-btn" href="/story/{s["id"]}?reply_to={quote(c.get("name", "পাঠক"))}#comment-form">উত্তর</a>'
+                f'<form method="post" action="/story/{s["id"]}/comment/{idx}/delete?next=/comments" '
+                f'onSubmit="return confirm(\'এই কমেন্টটি মুছে ফেলবেন?\')">'
+                f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
+                f'</div></div></div></div>'
             )
-        body = f"<h2>কমেন্ট</h2><div class=\"card list\">{rows}</div>"
+        body = f"<h2>কমেন্ট</h2><div class=\"list\">{rows}</div>"
     return page("কমেন্ট", "/comments", body)
 
 
