@@ -133,18 +133,18 @@ header h1 a { color: inherit; text-decoration: none; }
 nav {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 30;
   display: flex; gap: 2px; width: max-content; max-width: calc(100vw - 24px);
-  padding: 5px; background: rgba(255, 253, 252, .96);
+  padding: 6px; background: rgba(255, 253, 252, .96);
   backdrop-filter: blur(10px);
   border: 1px solid var(--line); border-radius: 999px;
-  box-shadow: 0 8px 24px rgba(142, 42, 70, .16);
+  box-shadow: 0 10px 30px rgba(142, 42, 70, .15);
   overflow: hidden;
 }
 nav a {
-  display: inline-flex; align-items: center; gap: 6px;
-  border-radius: 999px; padding: 7px 13px; min-height: 40px; font-size: .9rem; color: var(--rose);
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border-radius: 999px; padding: 8px 14px; min-height: 44px; font-size: .9rem; line-height: 1; color: var(--rose);
   white-space: nowrap; transition: background .18s ease, color .18s ease;
 }
-nav a svg { flex: none; }
+nav a svg { flex: none; display: block; }
 nav a.active {
   background: linear-gradient(135deg, var(--rose-soft), var(--rose));
   color: #fff;
@@ -416,7 +416,7 @@ button:active, .btn:active { transform: translateY(0); }
 @media (max-width: 680px) {
   nav a .lbl-long { display: none; }
   nav a .lbl-short { display: inline; }
-  nav a { padding: 7px 11px; font-size: .86rem; gap: 4px; }
+  nav a { padding: 8px 12px; font-size: .86rem; gap: 6px; }
   header h1 { font-size: 1.4rem; }
   main { padding: 26px 14px 32px; }
   .stat .num { font-size: 1.5rem; }
@@ -427,7 +427,7 @@ button:active, .btn:active { transform: translateY(0); }
   .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
 @media (max-width: 520px) {
-  nav { gap: 2px; padding: 4px; bottom: 10px; }
+  nav { gap: 2px; padding: 5px; bottom: 10px; }
   form button[type=submit] { width: 100%; }
   .btn-row .btn, .btn-row button { flex: 1 1 auto; }
 }
@@ -437,6 +437,21 @@ def _icon(paths, size=15):
     return ('<svg viewBox="0 0 24 24" width="%d" height="%d" fill="none" stroke="currentColor" '
             'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>'
             % (size, size, paths))
+
+
+# নেভিগেশনের আইকন — শুধু নিচের পিলের জন্য। ভরা (filled) আইকন, Material-ধাঁচের
+# পেশাদার পথ: সমান ওজন, মসৃণ বক্ররেখা, পেন্সিলে আঁকা ভাব নেই। পুরোনো _icon()
+# (পাতলা স্ট্রোক) অন্য জায়গায় — খালি অবস্থার বোতাম/হিরোতে — যেমন ছিল তেমনই থাকে।
+def _nav_icon(paths, size=20):
+    return ('<svg viewBox="0 0 24 24" width="%d" height="%d" fill="currentColor" '
+            'aria-hidden="true"><path d="%s"/></svg>' % (size, size, paths))
+
+
+NAV_HOME = _nav_icon('M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z')
+NAV_BOOK = _nav_icon('M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z')
+NAV_PEN = _nav_icon('M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z')
+NAV_CHAT = _nav_icon('M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z')
+NAV_TAG = _nav_icon('M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z')
 
 
 ICON_HOME = _icon('<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>')
@@ -452,11 +467,11 @@ MEGAPHONE = ('<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1
              '<path d="M14 9a4 4 0 0 1 0 6"/><path d="M17 6.5a8 8 0 0 1 0 11"/></svg>')
 
 NAV = [
-    ("/", "হোম", "হোম", ICON_HOME),
-    ("/stories", "গল্পের তালিকা", "গল্প", ICON_BOOK),
-    ("/write", "লেখার স্টুডিও", "লেখা", ICON_PEN),
-    ("/comments", "কমেন্ট", "কমেন্ট", ICON_CHAT),
-    ("/ads", "বিজ্ঞাপন", "বিজ্ঞাপন", ICON_TAG),
+    ("/", "হোম", "হোম", NAV_HOME),
+    ("/stories", "গল্পের তালিকা", "গল্প", NAV_BOOK),
+    ("/write", "লেখার স্টুডিও", "লেখা", NAV_PEN),
+    ("/comments", "কমেন্ট", "কমেন্ট", NAV_CHAT),
+    ("/ads", "বিজ্ঞাপন", "বিজ্ঞাপন", NAV_TAG),
 ]
 
 
