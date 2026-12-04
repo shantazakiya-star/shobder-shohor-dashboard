@@ -953,7 +953,7 @@ html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-togg
   display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
   padding: 8px 13px; height: 44px; flex: none; border-radius: 999px; box-sizing: border-box;
   white-space: nowrap; font-size: .92rem; line-height: 1; transition: background .18s ease, color .18s ease;
-  transform: translateY(-7px); }
+  transform: translateY(-5px); }
 .nav-profile-btn:hover, .nav-profile-btn:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; }
 /* প্রোফাইল কার্ড সব স্ক্রিনে মাঝখানে — কম্পিউটারে ও মোবাইলে, দুটোতেই
    স্ক্রিনের ঠিক মাঝে, পুরোটা ভেতরে, ওপর-নিচ কিছু কাটা পড়বে না।
@@ -1340,9 +1340,9 @@ button:active, .btn:active { transform: translateY(0); }
 .wc-edit svg { width: 17px; height: 17px; display: block; }
 .wc-edit:hover, .wc-edit:active { color: var(--purple); }
 .wc-email { font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; padding-left: 10px; }
-.wc-stats { display: flex; gap: 24px; margin-top: 16px; color: var(--muted); font-size: .95rem; padding-left: 10px; }
+.wc-stats { display: flex; gap: 24px; margin-top: 16px; color: var(--muted); font-size: .85rem; padding-left: 10px; }
 .wc-stat { display: inline-flex; align-items: center; gap: 7px; }
-.wc-stat svg { width: 19px; height: 19px; display: block; }
+.wc-stat svg { width: 17px; height: 17px; display: block; }
 .wc-stat b { font-weight: 400; color: var(--ink); }
 .wc-admin { display: flex; gap: 14px; margin-top: 8px; }
 .wc-admin-btn { background: none; border: none; padding: 0; font: inherit; font-size: .82rem; color: var(--muted); cursor: pointer; }
@@ -5469,7 +5469,9 @@ def api_stories():
                      key=lambda x: (x.get("created", ""), x.get("id", 0)), reverse=True):
         out.append({
             "id": st["id"], "title": st.get("title", ""),
-            "author": st.get("author", ""), "genre": st.get("genre", ""),
+            "author": st.get("author", ""),
+            "author_photo": st.get("author_photo", ""),
+            "genre": st.get("genre", ""),
             "cover": st.get("cover", ""), "created": st.get("created", ""),
             "pinned": bool(st.get("pinned")),
             "views": int(st.get("views", 0) or 0),
