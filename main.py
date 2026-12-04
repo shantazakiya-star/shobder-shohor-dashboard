@@ -37,6 +37,9 @@ VIDEO_EXT = {"mp4", "webm", "mov"}
 
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # সর্বোচ্চ ১৬ MB
 
+# বিজ্ঞাপন বুকিং ফর্মের ঠিকানা — হাউস স্লট আর /api/ads এখানেই দেখায়।
+ADVERTISE_URL = "https://shobder-shohor-dashboard.onrender.com/advertise"
+
 
 def save_media(file_storage, ad_id):
     """বিজ্ঞাপনের ছবি/ভিডিও ফাইল সার্ভারে রাখে। (image_url, video_url) ফেরত দেয়।"""
@@ -83,6 +86,75 @@ def resolve_cover_url(url):
 
 
 # ---------------------------------------------------------------------------
+# বিজ্ঞাপনের বোতাম — লিংক অনুযায়ী ধরন: WhatsApp / Facebook / ওয়েবসাইট / কল।
+# আইকন আসল লোগোর আকৃতি, কিন্তু রং সবসময় আমাদের গোলাপি (#8e2a46) —
+# ব্র্যান্ডের নিজের রং (WhatsApp সবুজ, Facebook নীল) কখনো নয়। আইকনগুলো
+# fill="currentColor" দিয়ে আঁকা, তাই যেখানে বসে সেখানকার গোলাপি রং নেয়।
+# ---------------------------------------------------------------------------
+ICON_WHATSAPP = ('<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>')
+ICON_FACEBOOK = ('<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>')
+ICON_CALL = ('<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>')
+ICON_WEB = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+            'stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/>'
+            '<path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg>')
+BUTTON_ICONS = {"whatsapp": ICON_WHATSAPP, "facebook": ICON_FACEBOOK,
+                "call": ICON_CALL, "website": ICON_WEB}
+BUTTON_LABELS = {"whatsapp": "WhatsApp", "facebook": "Facebook",
+                 "call": "Call Now", "website": "Visit Website"}
+BUTTON_LINK_HINTS = {"whatsapp": "01XXXXXXXXX বা wa.me/…",
+                     "facebook": "https://facebook.com/…",
+                     "call": "01XXXXXXXXX", "website": "https://…"}
+
+
+def ad_button_type(link):
+    """লিংক দেখে বোতামের ধরন: WhatsApp / Facebook / কল / ওয়েবসাইট।"""
+    l = (link or "").strip().lower()
+    if "wa.me" in l or "api.whatsapp.com" in l:
+        return "whatsapp"
+    if l.startswith("tel:"):
+        return "call"
+    if "facebook.com" in l or "fb.com" in l or "fb.watch" in l:
+        return "facebook"
+    return "website"
+
+
+def ad_button_label(link):
+    return BUTTON_LABELS[ad_button_type(link)]
+
+
+def ad_button_icon(link):
+    return BUTTON_ICONS[ad_button_type(link)]
+
+
+def _digits_only(s):
+    d = (s or "").replace("+", "").replace(" ", "").replace("-", "")
+    d = d.replace("(", "").replace(")", "")
+    return d if d.isdigit() and len(d) >= 7 else ""
+
+
+def normalize_ad_link(link, btype):
+    """বোতামের ধরন অনুযায়ী লিংক সাজানো: নম্বর দিলে wa.me / tel: হয়।"""
+    link = (link or "").strip()
+    if not link:
+        return ""
+    if btype == "whatsapp":
+        d = _digits_only(link)
+        if d:
+            return "https://wa.me/" + d
+        if "://" not in link:
+            return "https://" + link
+        return link
+    if btype == "call":
+        d = _digits_only(link)
+        if d:
+            return "tel:+" + d if link.startswith("+") else "tel:" + d
+        return link
+    if "://" not in link and not link.startswith("/"):
+        return "https://" + link
+    return link
+
+
+# ---------------------------------------------------------------------------
 # ডেটা স্টোর — Turso (libSQL) অথবা JSON ফাইল
 # ---------------------------------------------------------------------------
 # Render ফ্রি প্ল্যানে রিডিপ্লয়ে stories.json মুছে যায়, তাই লেখা/তথ্য
@@ -100,7 +172,8 @@ class TursoError(Exception):
 
 
 def _empty_data():
-    return {"stories": [], "next_id": 1, "ads": [], "next_ad_id": 1}
+    return {"stories": [], "next_id": 1, "ads": [], "next_ad_id": 1,
+            "ad_bookings": [], "next_booking_id": 1}
 
 
 # --- JSON ফাইল (আগের আচরণ, অপরিবর্তিত) --------------------------------------
@@ -114,6 +187,8 @@ def _load_json():
         data.setdefault("next_id", 1)
         data.setdefault("ads", [])
         data.setdefault("next_ad_id", 1)
+        data.setdefault("ad_bookings", [])
+        data.setdefault("next_booking_id", 1)
         return data
     except (json.JSONDecodeError, OSError):
         return _empty_data()
@@ -137,6 +212,7 @@ _TURSO_SCHEMA = [
     "CREATE TABLE IF NOT EXISTS comments (story_id INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (story_id, pos))",
     "CREATE TABLE IF NOT EXISTS comment_replies (story_id INTEGER NOT NULL, comment_pos INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (story_id, comment_pos, pos))",
     "CREATE TABLE IF NOT EXISTS ads (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '')",
+    "CREATE TABLE IF NOT EXISTS ad_bookings (id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created TEXT NOT NULL DEFAULT '')",
 ]
 _TURSO_READY = False
 
@@ -255,6 +331,7 @@ def _turso_load():
         {"type": "execute", "stmt": {"sql": "SELECT story_id, pos, name, text, created, likes FROM comments ORDER BY story_id, pos"}},
         {"type": "execute", "stmt": {"sql": "SELECT story_id, comment_pos, pos, name, text, created, likes FROM comment_replies ORDER BY story_id, comment_pos, pos"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, title, text, image_url, video_url, link, active, created FROM ads ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT id, name, mobile, title, text, image_url, video_url, link, status, created FROM ad_bookings ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT key, value FROM meta"}},
     ])
     data = _empty_data()
@@ -293,6 +370,14 @@ def _turso_load():
             "created": row[7] or "",
         })
     for row in results[5]["rows"]:
+        data["ad_bookings"].append({
+            "id": row[0], "name": row[1] or "", "mobile": row[2] or "",
+            "title": row[3] or "", "text": row[4] or "",
+            "image_url": row[5] or "", "video_url": row[6] or "",
+            "link": row[7] or "", "status": row[8] or "pending",
+            "created": row[9] or "",
+        })
+    for row in results[6]["rows"]:
         if row[0] == "next_id":
             try:
                 data["next_id"] = int(row[1])
@@ -301,6 +386,11 @@ def _turso_load():
         elif row[0] == "next_ad_id":
             try:
                 data["next_ad_id"] = int(row[1])
+            except (TypeError, ValueError):
+                pass
+        elif row[0] == "next_booking_id":
+            try:
+                data["next_booking_id"] = int(row[1])
             except (TypeError, ValueError):
                 pass
     return data
@@ -316,7 +406,7 @@ def _turso_save(data):
 
     reqs = [ex("BEGIN")]
     for sql in ("DELETE FROM comment_replies", "DELETE FROM comments", "DELETE FROM chapters",
-                "DELETE FROM stories", "DELETE FROM ads"):
+                "DELETE FROM stories", "DELETE FROM ads", "DELETE FROM ad_bookings"):
         reqs.append(ex(sql))
     for s in data.get("stories", []):
         reqs.append(ex(
@@ -350,10 +440,19 @@ def _turso_save(data):
             (a["id"], a.get("title", ""), a.get("text", ""), a.get("image_url", ""),
              a.get("video_url", ""), a.get("link", ""), 1 if a.get("active") else 0,
              a.get("created", ""))))
+    for b in data.get("ad_bookings", []):
+        reqs.append(ex(
+            "INSERT INTO ad_bookings (id, name, mobile, title, text, image_url, video_url, link, status, created)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (b["id"], b.get("name", ""), b.get("mobile", ""), b.get("title", ""),
+             b.get("text", ""), b.get("image_url", ""), b.get("video_url", ""),
+             b.get("link", ""), b.get("status", "pending"), b.get("created", ""))))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_id', ?)",
                    (str(data.get("next_id", 1)),)))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_ad_id', ?)",
                    (str(data.get("next_ad_id", 1)),)))
+    reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_booking_id', ?)",
+                   (str(data.get("next_booking_id", 1)),)))
     reqs.append(ex("COMMIT"))
     try:
         _turso_pipeline(reqs)
@@ -410,6 +509,9 @@ CSS = """* { box-sizing: border-box; }
   --rose: #8e2a46;
   --rose-soft: #a8435f;
   --rose-deep: #6e1e35;
+  --purple: #7b5ea7;
+  --purple-soft: #9a7fc0;
+  --purple-deep: #654a8f;
   --gold: #c49a3c;
   --gold-soft: #e6cf9a;
   --ink: #4a2c35;
@@ -453,6 +555,7 @@ nav a.active {
   color: #fff;
   box-shadow: 0 3px 10px rgba(142, 42, 70, .28);
 }
+nav a:hover, nav a:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; }
 nav a .lbl-short { display: none; }
 
 main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
@@ -546,16 +649,19 @@ button, .btn {
   font-family: 'Noto Serif Bengali', serif; font-size: 1rem; font-weight: 600;
   cursor: pointer; margin-top: 14px; min-height: 48px;
   box-shadow: 0 4px 12px rgba(142, 42, 70, .22);
-  transition: transform .15s ease, box-shadow .15s ease;
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease, color .15s ease, border-color .15s ease;
   text-decoration: none;
 }
-button:hover, .btn:hover { transform: translateY(-1px); box-shadow: 0 7px 16px rgba(142, 42, 70, .28); }
+/* হোভার নিয়ম — যেকোনো বোতামে মাউস গেলেই বেগুনি হয়; স্বাভাবিক রং গোলাপিই থাকে।
+   মোবাইলে মাউস নেই, তাই ট্যাপেও (:active) একই বেগুনি হয়। */
+button:hover, .btn:hover, button:active, .btn:active { transform: translateY(-1px); background: linear-gradient(135deg, var(--purple-soft), var(--purple)); box-shadow: 0 7px 16px rgba(123, 94, 167, .28); }
 button:active, .btn:active { transform: translateY(0); }
 .btn.gold { background: linear-gradient(135deg, #d9b45b, var(--gold)); color: #4a3410; }
+.btn.gold:hover, .btn.gold:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; }
 .btn.light { background: #fff; color: var(--rose); border: 1.5px solid #e0b8c2; box-shadow: none; }
-.btn.light:hover { border-color: var(--rose); }
+.btn.light:hover, .btn.light:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; border-color: var(--purple); }
 .btn.danger { background: #fff; color: #a33; border: 1.5px solid #e5b8b8; box-shadow: none; }
-.btn.danger:hover { border-color: #a33; }
+.btn.danger:hover, .btn.danger:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); color: #fff; border-color: var(--purple); }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
 .btn-row form { display: flex; }
 .btn-row .btn, .btn-row button { margin-top: 0; }
@@ -588,8 +694,8 @@ button:active, .btn:active { transform: translateY(0); }
 .row-actions { display: flex; gap: 18px; margin-top: 8px; }
 .row-actions form { display: inline; }
 .mini-btn { background: none; border: none; box-shadow: none; padding: 0; margin: 0; min-height: 0; font-size: .86rem; font-weight: 600; color: var(--muted); cursor: pointer; font-family: 'Noto Serif Bengali', serif; text-decoration: none; }
-.mini-btn:hover { color: var(--rose); transform: none; box-shadow: none; }
-.mini-btn.danger:hover { color: #a33; }
+.mini-btn:hover, .mini-btn:active { color: var(--purple); transform: none; box-shadow: none; }
+.mini-btn.danger:hover, .mini-btn.danger:active { color: var(--purple); }
 .mini-btn.on { color: var(--rose); }
 
 /* ——— কমেন্ট: বুদবুদ + ছোট অ্যাকশন ——— */
@@ -677,7 +783,11 @@ button:active, .btn:active { transform: translateY(0); }
 .pv-title { font-size: 1.05rem; font-weight: 700; color: var(--rose-deep); margin: 2px 0; line-height: 1.5; }
 .pv-text { font-size: .92rem; color: var(--ink); margin: 0 0 10px; }
 .pv-text.ph, .pv-title.ph { color: var(--muted); font-style: italic; font-weight: 400; }
-.pv-cta { display: inline-block; background: linear-gradient(135deg, var(--rose-soft), var(--rose)); color: #fff; border-radius: 999px; padding: 8px 20px; font-size: .92rem; font-weight: 700; }
+.pv-cta { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--rose); color: var(--rose); border-radius: 999px; padding: 7px 16px; font-size: .88rem; font-weight: 600; }
+.pv-cta:hover, .pv-cta:active { background: linear-gradient(135deg, var(--purple-soft), var(--purple)); border-color: var(--purple); color: #fff; }
+.pv-cta svg { width: 16px; height: 16px; flex: none; }
+.bk-ic { color: var(--rose); display: inline-flex; vertical-align: -3px; }
+.bk-ic svg { width: 15px; height: 15px; }
 
 /* ——— বিজ্ঞাপন ফর্ম: প্রশস্ত ফাঁকা জায়গা, একটাই স্পষ্ট ক্রম ——— */
 .composer .card { padding: 26px 22px 28px; margin-top: 26px; }
@@ -702,7 +812,7 @@ button:active, .btn:active { transform: translateY(0); }
 .file-picked .file-kind { width: 56px; height: 42px; border-radius: 8px; background: linear-gradient(135deg, var(--rose-soft), var(--rose)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; flex: none; }
 #mediaName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; color: var(--rose); }
 #mediaRemove { background: transparent; color: var(--rose); box-shadow: none; padding: 4px 8px; min-height: 0; margin-top: 0; font-size: .88rem; }
-#mediaRemove:hover { transform: none; box-shadow: none; }
+#mediaRemove:hover, #mediaRemove:active { background: transparent; color: var(--purple); transform: none; box-shadow: none; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 4px; }
 .switch-row .sw-text b { display: block; color: var(--rose); font-weight: 600; font-size: .95rem; }
 .switch { position: relative; width: 52px; height: 30px; flex: none; margin: 0; }
@@ -713,8 +823,17 @@ button:active, .btn:active { transform: translateY(0); }
 .switch input[type=checkbox]:checked + .knob::after { transform: translateX(22px); }
 .switch input[type=checkbox]:focus-visible + .knob { box-shadow: 0 0 0 3px rgba(142, 42, 70, .25); }
 .composer form > button[type=submit] { width: 100%; margin-top: 24px; }
+/* মোবাইল-ফার্স্ট — ফোনে (≤520px) বিজ্ঞাপনের প্রিভিউ আর ফর্ম হালকা, ছিমছাম:
+   কম প্যাডিং, ছোট লেখা, বাড়তি কিছু নয় — কম্পিউটারের সাজ ছোট করা নয়। */
 @media (max-width: 520px) {
+  .composer { margin-top: 12px; }
   .composer .card { padding: 22px 16px 24px; }
+  .pv-feedhead { padding: 0 2px 8px; }
+  .pv-body { padding: 10px 12px 12px; }
+  .pv-title { font-size: .98rem; }
+  .pv-text { font-size: .88rem; margin-bottom: 8px; }
+  .pv-cta { padding: 7px 14px; font-size: .86rem; }
+  .pv-tag { font-size: .68rem; }
 }
 
 @media (max-width: 680px) {
@@ -744,14 +863,14 @@ button:active, .btn:active { transform: translateY(0); }
   font-size: 1rem; font-weight: 600; cursor: pointer; min-height: 46px;
   text-decoration: none; transition: background .15s ease;
 }
-.btn-solid:hover { background: var(--rose-deep); }
+.btn-solid:hover, .btn-solid:active { background: var(--purple); }
 .btn-quiet {
   display: inline-flex; align-items: center; gap: 6px;
   background: none; border: none; box-shadow: none; padding: 8px 2px; margin: 0;
   min-height: 0; font-family: 'Noto Serif Bengali', serif; font-size: .95rem;
   font-weight: 600; color: var(--rose); cursor: pointer; text-decoration: none;
 }
-.btn-quiet:hover { color: var(--rose-deep); transform: none; box-shadow: none; }
+.btn-quiet:hover, .btn-quiet:active { color: var(--purple); transform: none; box-shadow: none; }
 
 /* ——— হোমের ফিচার গল্প: পাতার একটাই বড় উচ্চারণ ——— */
 .feature { display: block; padding: 8px 2px 24px; border-bottom: 1px solid var(--line); margin-bottom: 4px; color: inherit; }
@@ -819,6 +938,7 @@ button:active, .btn:active { transform: translateY(0); }
 .cv-preview .cv-text { font-size: .95rem; color: var(--ink); line-height: 1.8; margin-top: 8px; white-space: pre-wrap; }
 .cv-preview .cv-empty { color: var(--muted); font-size: .9rem; margin-top: 8px; }
 .cv-preview .cv-more { background: none; border: none; padding: 0; color: var(--rose); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; margin-top: 6px; }
+.cv-preview .cv-more:hover, .cv-preview .cv-more:active { background: none; color: var(--purple); transform: none; box-shadow: none; }
 .hero {
   position: relative; overflow: hidden; display: block; color: #fff;
   border-radius: 24px; padding: 28px 22px 22px; margin: 6px 0 18px;
@@ -1332,7 +1452,6 @@ document.addEventListener('DOMContentLoaded', coverPreviewInit);
 # শিরোনাম/লেখা/ছবি কিছু না দিলে হাউস স্লট ("মাত্র দশ টাকায় বিজ্ঞাপন দিন")
 # দেখায়; কিছু লিখলেই সেটা পেইড বিজ্ঞাপনের প্রিভিউ হয়ে যায়।
 ADS_PREVIEW_JS = """
-var FB_PAGE_URL = 'https://www.facebook.com/61570767668269';
 function bn(n) { return String(n).replace(/\\d/g, function(d) { return '০১২৩৪৫৬৭৮৯'[+d]; }); }
 function pvSetCount(id, len, max) {
   var el = document.getElementById(id);
@@ -1378,16 +1497,18 @@ function pvUpdate() {
   var house = !title && !window._pvFileSrc && !url;
   if (house) {
     pvSetText('pvTitle', 'মাত্র দশ টাকায় বিজ্ঞাপন দিন', '', false);
-    pvSetText('pvText', 'ফেসবুক পেজে মেসেজ করে বিজ্ঞাপন বুক করুন', '', false);
-    if (cta) cta.textContent = 'যোগাযোগ করুন';
-    if (card) card.href = FB_PAGE_URL;
+    pvSetText('pvText', 'এখান থেকে বুক করুন', '', false);
+    if (cta) cta.textContent = 'বুক করুন';
+    if (card) card.href = 'https://shobder-shohor-dashboard.onrender.com/advertise';
     if (state) state.textContent = 'হাউস বিজ্ঞাপন';
     pvShowMedia('', false);
   } else {
     pvSetText('pvTitle', title, 'শিরোনাম লিখুন', !title);
     pvSetText('pvText', text, 'এক লাইনে বিজ্ঞাপনের কথা লিখুন', !text);
-    if (cta) cta.textContent = 'বিস্তারিত দেখুন';
-    if (card) card.href = link || '#';
+    var bt = document.getElementById('adBtnType');
+    var chosen = bt ? bt.value : 'website';
+    if (cta) cta.innerHTML = adCtaHtml(link, chosen);
+    if (card) card.href = adNormLink(link, chosen) || '#';
     if (state) state.textContent = 'পেইড বিজ্ঞাপন';
     if (!window._pvFileSrc) pvShowMedia(url, false);
   }
@@ -1423,6 +1544,12 @@ function pvInit() {
     var el = document.getElementById(id);
     if (el) el.addEventListener('input', pvUpdate);
   });
+  var bt = document.getElementById('adBtnType');
+  var lk = document.getElementById('adLink');
+  if (bt) bt.addEventListener('change', function() {
+    if (lk) lk.placeholder = AD_LINK_HINTS[bt.value] || 'https://…';
+    pvUpdate();
+  });
   var media = document.getElementById('adMedia');
   if (media) media.addEventListener('change', function(e) {
     pvPickFile(e.target.files[0]);
@@ -1448,6 +1575,156 @@ function pvInit() {
   pvUpdate();
 }
 document.addEventListener('DOMContentLoaded', pvInit);
+"""
+
+
+# বুকিং ফর্মের লাইভ প্রিভিউ — ফিডে বিজ্ঞাপন যেমন দেখাবে, ঠিক তেমন:
+# উপরে ছবি, এক লাইনে লেখা, পরিষ্কার বোতাম। ADS_PREVIEW_JS-এর একই
+# ধাঁচ, শুধু বুকিং ফর্মের ঘরগুলোর সঙ্গে বাঁধা।
+BOOK_PREVIEW_JS = """
+function bkSetText(id, val, fallback) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = val || fallback;
+  el.classList.toggle('ph', !val);
+}
+function bkShowMedia(src, isVideo) {
+  var img = document.getElementById('bkPvImg');
+  var vid = document.getElementById('bkPvVid');
+  var ph = document.getElementById('bkPvPh');
+  if (!img || !vid || !ph) return;
+  if (src && isVideo) {
+    vid.src = src; vid.style.display = 'block';
+    img.style.display = 'none'; ph.style.display = 'none';
+  } else if (src) {
+    img.src = src; img.style.display = 'block';
+    vid.style.display = 'none'; ph.style.display = 'none';
+  } else {
+    img.style.display = 'none'; vid.style.display = 'none'; ph.style.display = 'flex';
+  }
+}
+function bkUpdate() {
+  var t = document.getElementById('bkTitle');
+  var x = document.getElementById('bkText');
+  var u = document.getElementById('bkImgUrl');
+  var l = document.getElementById('bkLink');
+  var title = t ? t.value.trim() : '';
+  var text = x ? x.value.trim() : '';
+  var url = u ? u.value.trim() : '';
+  var link = l ? l.value.trim() : '';
+  bkSetText('bkPvTitle', title, 'শিরোনাম লিখুন');
+  bkSetText('bkPvText', text, 'এক লাইনে বিজ্ঞাপনের কথা লিখুন');
+  var bt = document.getElementById('bkType');
+  var chosen = bt ? bt.value : 'website';
+  var card = document.getElementById('bkPvCard');
+  if (card) card.href = adNormLink(link, chosen) || '#';
+  var cta = document.getElementById('bkPvCta');
+  if (cta) cta.innerHTML = adCtaHtml(link, chosen);
+  if (!window._bkFileSrc) bkShowMedia(url, false);
+}
+function bkPickFile(f) {
+  var picked = document.getElementById('bkPicked');
+  var thumb = document.getElementById('bkThumb');
+  var kind = document.getElementById('bkKind');
+  var nameEl = document.getElementById('bkFileName');
+  if (!f) {
+    window._bkFileSrc = '';
+    if (picked) picked.style.display = 'none';
+    bkUpdate();
+    return;
+  }
+  if (nameEl) nameEl.textContent = f.name;
+  if (picked) picked.style.display = 'flex';
+  var isVideo = f.type.indexOf('video') === 0;
+  if (thumb) thumb.style.display = isVideo ? 'none' : 'block';
+  if (kind) kind.style.display = isVideo ? 'flex' : 'none';
+  var r = new FileReader();
+  r.onload = function(ev) {
+    window._bkFileSrc = ev.target.result;
+    if (!isVideo && thumb) thumb.src = ev.target.result;
+    bkShowMedia(ev.target.result, isVideo);
+    bkUpdate();
+  };
+  r.readAsDataURL(f);
+}
+function bkInit() {
+  ['bkTitle', 'bkText', 'bkImgUrl', 'bkLink'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', bkUpdate);
+  });
+  var bt = document.getElementById('bkType');
+  var lk = document.getElementById('bkLink');
+  if (bt) bt.addEventListener('change', function() {
+    if (lk) lk.placeholder = AD_LINK_HINTS[bt.value] || 'https://…';
+    bkUpdate();
+  });
+  var media = document.getElementById('bkMedia');
+  if (media) media.addEventListener('change', function(e) {
+    bkPickFile(e.target.files[0]);
+  });
+  var drop = document.getElementById('bkFileDrop');
+  if (drop && media) {
+    ['dragenter', 'dragover'].forEach(function(ev) {
+      drop.addEventListener(ev, function(e) { e.preventDefault(); drop.classList.add('drag'); });
+    });
+    ['dragleave', 'drop'].forEach(function(ev) {
+      drop.addEventListener(ev, function(e) { e.preventDefault(); drop.classList.remove('drag'); });
+    });
+    drop.addEventListener('drop', function(e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) { media.files = e.dataTransfer.files; bkPickFile(f); }
+    });
+  }
+  var rm = document.getElementById('bkRemove');
+  if (rm) rm.addEventListener('click', function() {
+    if (media) media.value = '';
+    bkPickFile(null);
+  });
+  bkUpdate();
+}
+document.addEventListener('DOMContentLoaded', bkInit);
+"""
+
+
+# প্রিভিউয়ের বোতাম-আইকন (JS-এর জন্য) — একই আসল লোগোর আকৃতি, currentColor
+# দিয়ে আঁকা, তাই বোতামের গোলাপি রং নেয়; ব্র্যান্ডের নিজের রং কখনো নয়।
+AD_ICONS_JS = """
+var AD_ICONS = {
+  whatsapp: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>',
+  facebook: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>',
+  call: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>',
+  website: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg>'
+};
+var AD_LABELS = {whatsapp: 'WhatsApp', facebook: 'Facebook', call: 'Call Now', website: 'Visit Website'};
+var AD_LINK_HINTS = {whatsapp: '01XXXXXXXXX \\u09ac\\u09be wa.me/\\u2026', facebook: 'https://facebook.com/\\u2026', call: '01XXXXXXXXX', website: 'https://\\u2026'};
+function adButtonType(link) {
+  var l = (link || '').toLowerCase();
+  if (l.indexOf('wa.me') !== -1 || l.indexOf('api.whatsapp.com') !== -1) return 'whatsapp';
+  if (l.indexOf('tel:') === 0) return 'call';
+  if (l.indexOf('facebook.com') !== -1 || l.indexOf('fb.com') !== -1 || l.indexOf('fb.watch') !== -1) return 'facebook';
+  return 'website';
+}
+function adIsDigits(s) {
+  var d = (s || '').replace(/[+\\s\\-()]/g, '');
+  return /^\\d{7,}$/.test(d) ? d : '';
+}
+function adNormLink(link, type) {
+  link = (link || '').trim();
+  if (!link) return '';
+  var d = adIsDigits(link);
+  if (type === 'whatsapp' && d) return 'https://wa.me/' + d;
+  if (type === 'call' && d) return 'tel:+' + d;
+  if (link.indexOf('://') === -1 && link.charAt(0) !== '/') return 'https://' + link;
+  return link;
+}
+function adEffType(link, chosen) {
+  if (!link || adIsDigits(link)) return chosen || 'website';
+  return adButtonType(link);
+}
+function adCtaHtml(link, chosen) {
+  var t = adEffType(link, chosen);
+  return (AD_ICONS[t] || '') + '<span>' + AD_LABELS[t] + '</span>';
+}
 """
 
 
@@ -2100,6 +2377,7 @@ def ads_page():
         text = (request.form.get("text") or "").strip()
         image_url = (request.form.get("image_url") or "").strip()
         link = (request.form.get("link") or "").strip()
+        link = normalize_ad_link(link, (request.form.get("button_type") or "website").strip())
         active = request.form.get("active") == "on"
         if title:
             ad_id = data.get("next_ad_id", 1)
@@ -2139,7 +2417,7 @@ def ads_page():
                          if a.get("link") else "")
             rows += f"""<div class="card">
 <h3 class="story-title">{escape(a["title"])}</h3>
-<p>{status} <span class="meta">• {escape(a.get("created", ""))}</span></p>
+<p>{status} <span class="meta">• {escape(a.get("created", ""))}</span> <span class="bk-ic">{ad_button_icon(a.get("link", ""))}</span> {escape(ad_button_label(a.get("link", "")))}</p>
 {media}
 <p>{escape(a.get("text", ""))}</p>
 {link_html}
@@ -2153,6 +2431,39 @@ def ads_page():
 </form>
 </div>
 </div>"""
+    pending = [b for b in data.get("ad_bookings", []) if b.get("status", "pending") == "pending"]
+    pending = sorted(pending, key=lambda b: b.get("created", ""), reverse=True)
+    if not pending:
+        booking_rows = ('<div class="sec"><span>বুকিং অনুরোধ</span></div>'
+                        '<p class="empty">কোনো অনুরোধ নেই।</p>')
+    else:
+        booking_rows = f'<div class="sec"><span>বুকিং অনুরোধ ({bn_num(len(pending))})</span></div>'
+        for b in pending:
+            media = ""
+            if b.get("video_url"):
+                media = (f'<video src="{escape(b["video_url"])}" controls preload="metadata" '
+                         f'class="ad-img"></video>')
+            elif b.get("image_url"):
+                media = f'<img src="{escape(b["image_url"])}" alt="" class="ad-img">'
+            link_html = (f'<p><a href="{escape(b.get("link", ""))}" target="_blank" '
+                         f'rel="noopener">{escape(b.get("link", ""))}</a></p>'
+                         if b.get("link") else "")
+            booking_rows += f"""<div class="card">
+<h3 class="story-title">{escape(b["title"])}</h3>
+<p><span class="meta">{escape(b.get("name", ""))} • {escape(b.get("mobile", ""))} • {escape(b.get("created", ""))}</span> <span class="bk-ic">{ad_button_icon(b.get("link", ""))}</span> {escape(ad_button_label(b.get("link", "")))}</p>
+{media}
+<p>{escape(b.get("text", ""))}</p>
+{link_html}
+<div class="btn-row">
+<form method="post" action="/ads/bookings/{b["id"]}/approve" style="display:inline">
+  <button type="submit">অনুমোদন করুন</button>
+</form>
+<form method="post" action="/ads/bookings/{b["id"]}/delete" style="display:inline"
+      onsubmit="return confirm('এই অনুরোধটি মুছে ফেলবেন?')">
+  <button type="submit" class="btn danger">মুছুন</button>
+</form>
+</div>
+</div>"""
     body = f"""
 <div class="composer">
   <p class="pv-label"><span class="pv-state" id="pvState">হাউস বিজ্ঞাপন</span></p>
@@ -2160,7 +2471,7 @@ def ads_page():
     <div class="pv-avatar">শ</div>
     <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
   </div>
-  <a class="pv-banner" id="pvCard" href="https://www.facebook.com/61570767668269" target="_blank" rel="noopener">
+  <a class="pv-banner" id="pvCard" href="{ADVERTISE_URL}" target="_blank" rel="noopener">
     <div class="pv-media">
       <img id="pvImg" alt="" style="display:none">
       <video id="pvVid" muted loop playsinline style="display:none"></video>
@@ -2169,8 +2480,8 @@ def ads_page():
     <div class="pv-body">
       <span class="pv-tag">বিজ্ঞাপন</span>
       <div class="pv-title" id="pvTitle">মাত্র দশ টাকায় বিজ্ঞাপন দিন</div>
-      <div class="pv-text" id="pvText">ফেসবুক পেজে মেসেজ করে বিজ্ঞাপন বুক করুন</div>
-      <span class="pv-cta" id="pvCta">যোগাযোগ করুন</span>
+      <div class="pv-text" id="pvText">এখান থেকে বুক করুন</div>
+      <span class="pv-cta" id="pvCta">বুক করুন</span>
     </div>
   </a>
 <div class="card">
@@ -2205,6 +2516,15 @@ def ads_page():
       <label for="adLink">লিংক</label>
       <input type="text" id="adLink" name="link" placeholder="https://…">
     </div>
+    <div class="field">
+      <label for="adBtnType">বোতাম</label>
+      <select id="adBtnType" name="button_type">
+        <option value="website">ওয়েবসাইট</option>
+        <option value="whatsapp">WhatsApp</option>
+        <option value="facebook">Facebook</option>
+        <option value="call">কল করুন</option>
+      </select>
+    </div>
     <div class="switch-row">
       <div class="sw-text"><b>চালু</b></div>
       <label class="switch" for="adActive"><input type="checkbox" id="adActive" name="active" checked><span class="knob"></span></label>
@@ -2213,7 +2533,9 @@ def ads_page():
   </form>
 </div>
 </div>
+<script>{AD_ICONS_JS}</script>
 <script>{ADS_PREVIEW_JS}</script>
+{booking_rows}
 {rows}
 """
     return page("বিজ্ঞাপন", "/ads", body)
@@ -2240,6 +2562,155 @@ def delete_ad(ad_id):
     return redirect(url_for("ads_page"))
 
 
+@app.route("/advertise", methods=["GET", "POST"])
+def advertise():
+    """বিজ্ঞাপন বুকিং ফর্ম — সবার জন্য খোলা, লগইন লাগে না।"""
+    if request.method == "POST":
+        data = load_data()
+        name = (request.form.get("name") or "").strip()
+        mobile = (request.form.get("mobile") or "").strip()
+        title = (request.form.get("title") or "").strip()
+        text = (request.form.get("text") or "").strip()
+        image_url = (request.form.get("image_url") or "").strip()
+        link = normalize_ad_link((request.form.get("link") or "").strip(),
+                                 (request.form.get("button_type") or "website").strip())
+        if not (name and mobile and title):
+            flash("নাম, মোবাইল আর শিরোনাম দিন")
+            return redirect(url_for("advertise"))
+        bid = data.get("next_booking_id", 1)
+        up_img, up_vid = save_media(request.files.get("media"), bid)
+        if up_img:
+            image_url = up_img
+        elif image_url:
+            image_url = resolve_cover_url(image_url)
+        data.setdefault("ad_bookings", []).append({
+            "id": bid, "name": name, "mobile": mobile, "title": title,
+            "text": text, "image_url": image_url, "video_url": up_vid or "",
+            "link": link, "status": "pending", "created": now_str(),
+        })
+        data["next_booking_id"] = bid + 1
+        save_data(data)
+        body = """
+<div class="empty-hero">
+  <div class="eh-ic">✓</div>
+  <h2>অনুরোধ পাঠানো হয়েছে</h2>
+  <p>শীঘ্রই যোগাযোগ করব।</p>
+</div>
+"""
+        return page("বিজ্ঞাপন বুক করুন", "", body)
+    body = f"""
+<div class="composer">
+  <div class="pv-feedhead">
+    <div class="pv-avatar">শ</div>
+    <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
+  </div>
+  <a class="pv-banner" id="bkPvCard" href="#" target="_blank" rel="noopener">
+    <div class="pv-media">
+      <img id="bkPvImg" alt="" style="display:none">
+      <video id="bkPvVid" muted loop playsinline style="display:none"></video>
+      <div class="pv-ph" id="bkPvPh">{MEGAPHONE}</div>
+    </div>
+    <div class="pv-body">
+      <span class="pv-tag">বিজ্ঞাপন</span>
+      <div class="pv-title" id="bkPvTitle">শিরোনাম লিখুন</div>
+      <div class="pv-text" id="bkPvText">এক লাইনে বিজ্ঞাপনের কথা লিখুন</div>
+      <span class="pv-cta" id="bkPvCta">{ICON_WEB}<span>Visit Website</span></span>
+    </div>
+  </a>
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    <div class="field">
+      <label for="bkName">নাম</label>
+      <input type="text" id="bkName" name="name" placeholder="আপনার নাম" required>
+    </div>
+    <div class="field">
+      <label for="bkMobile">মোবাইল</label>
+      <input type="tel" id="bkMobile" name="mobile" placeholder="01XXXXXXXXX" required>
+    </div>
+    <div class="field">
+      <label class="file-drop" for="bkMedia" id="bkFileDrop">
+        <div class="fd-ic">{ICON_IMG}</div>
+        <div class="fd-t">ছবি বা ভিডিও যোগ করুন</div>
+        <div class="fd-s">সর্বোচ্চ ১৬ MB</div>
+        <input type="file" id="bkMedia" name="media" accept="image/*,video/*">
+      </label>
+      <div class="file-picked" id="bkPicked" style="display:none">
+        <img id="bkThumb" alt="" style="display:none">
+        <span class="file-kind" id="bkKind" style="display:none">ভিডিও</span>
+        <span id="bkFileName"></span>
+        <button type="button" id="bkRemove">সরান</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="bkImgUrl">ছবির লিংক</label>
+      <input type="text" id="bkImgUrl" name="image_url" placeholder="https://res.cloudinary.com/…">
+    </div>
+    <div class="field">
+      <label for="bkTitle">শিরোনাম</label>
+      <input type="text" id="bkTitle" name="title" placeholder="যেমন: মাত্র দশ টাকায় বিজ্ঞাপন দিন" required>
+    </div>
+    <div class="field">
+      <label for="bkText">ছোট লেখা</label>
+      <input type="text" id="bkText" name="text">
+    </div>
+    <div class="field">
+      <label for="bkType">বোতাম</label>
+      <select id="bkType" name="button_type">
+        <option value="website">ওয়েবসাইট</option>
+        <option value="whatsapp">WhatsApp</option>
+        <option value="facebook">Facebook</option>
+        <option value="call">কল করুন</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="bkLink">লিংক</label>
+      <input type="text" id="bkLink" name="link" placeholder="https://…">
+    </div>
+    <button type="submit">বুক করুন</button>
+  </form>
+</div>
+</div>
+<script>{AD_ICONS_JS}</script>
+<script>{BOOK_PREVIEW_JS}</script>
+"""
+    return page("বিজ্ঞাপন বুক করুন", "", body)
+
+
+@app.route("/ads/bookings/<int:bid>/approve", methods=["POST"])
+def approve_booking(bid):
+    """বুকিং অনুরোধ অনুমোদন — চালু বিজ্ঞাপন হয়, অনুরোধ সরে যায়।"""
+    data = load_data()
+    bookings = data.get("ad_bookings", [])
+    for b in bookings:
+        if b["id"] == bid and b.get("status", "pending") == "pending":
+            ad_id = data.get("next_ad_id", 1)
+            data.setdefault("ads", []).append({
+                "id": ad_id,
+                "title": b.get("title", ""),
+                "text": b.get("text", ""),
+                "image_url": b.get("image_url", ""),
+                "video_url": b.get("video_url", ""),
+                "link": b.get("link", ""),
+                "active": True,
+                "created": now_str(),
+            })
+            data["next_ad_id"] = ad_id + 1
+            data["ad_bookings"] = [x for x in bookings if x["id"] != bid]
+            save_data(data)
+            flash("বিজ্ঞাপন চালু হয়েছে")
+            break
+    return redirect(url_for("ads_page"))
+
+
+@app.route("/ads/bookings/<int:bid>/delete", methods=["POST"])
+def delete_booking(bid):
+    data = load_data()
+    data["ad_bookings"] = [b for b in data.get("ad_bookings", []) if b["id"] != bid]
+    save_data(data)
+    flash("অনুরোধ মোছা হয়েছে")
+    return redirect(url_for("ads_page"))
+
+
 @app.route("/api/ads")
 def api_ads():
     """সক্রিয় বিজ্ঞাপনগুলো — গল্পের সাইট (গেটওয়ে) এখান থেকে নিয়ে ফিডে দেখায়।"""
@@ -2251,11 +2722,13 @@ def api_ads():
             "image_url": a.get("image_url", ""),
             "video_url": a.get("video_url", ""),
             "link": a.get("link", ""),
+            "button_type": ad_button_type(a.get("link", "")),
+            "button_label": ad_button_label(a.get("link", "")),
         }
         for a in data.get("ads", [])
         if a.get("active")
     ]
-    return jsonify({"ads": active})
+    return jsonify({"ads": active, "book_url": ADVERTISE_URL})
 
 
 # ---------------------------------------------------------------------------
