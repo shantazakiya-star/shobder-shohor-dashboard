@@ -1084,9 +1084,12 @@ button:active, .btn:active { transform: translateY(0); }
 .card.studio { max-width: 640px; margin: 0 auto; }
 .mini-label { font-size: .85rem; font-weight: 700; color: var(--muted); letter-spacing: .4px; margin: 2px 0 0; }
 .empty-hero { text-align: center; padding: 48px 12px 12px; }
-.empty-hero .eh-ic { width: 72px; height: 72px; border-radius: 50%; background: var(--blush-2); display: inline-flex; align-items: center; justify-content: center; color: var(--rose); margin-bottom: 16px; }
+.empty-hero h2 { text-align: center; font-size: 1.5rem; margin: 0 0 8px; }
+.empty-hero .eh-ic { width: 72px; height: 72px; border-radius: 50%; background: var(--blush-2); display: inline-flex; align-items: center; justify-content: center; color: var(--rose); margin-bottom: 16px; box-shadow: 0 0 0 1.5px rgba(142, 42, 70, .16); }
 .empty-hero .eh-ic svg { width: 30px; height: 30px; }
 .empty-hero p { color: var(--muted); margin: 0 0 20px; font-size: 1rem; }
+/* সফলতার পাতা (আবেদন) — উপরে-নিচে অনেকটা ফাঁকা জায়গা, সবকিছু ঠিক মাঝখানে। */
+.empty-hero.confirm { padding: 72px 16px 48px; }
 .wc-row { display: flex; justify-content: flex-end; font-size: .82rem; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
 
 /* ——— কমেন্ট বক্স: ফেসবুক-স্টাইল — অবতার + বুদবুদ, লেবেল নয় ——— */
@@ -1512,6 +1515,8 @@ button:active, .btn:active { transform: translateY(0); }
 .earn-row .er-name { display: block; font-weight: 700; color: var(--ink); }
 .earn-row .er-meta { display: block; font-size: .85rem; color: var(--muted); }
 .earn-row .er-amt { font-weight: 700; color: var(--rose); font-size: 1.05rem; white-space: nowrap; }
+.earn-row a.er-body { color: inherit; text-decoration: none; }
+.earn-row a.er-body:hover .er-name { color: var(--rose); }
 @media (max-width: 520px) {
   .home-hero { padding: 28px 18px 22px; border-radius: 22px; }
   .home-hero .hero-title { font-size: 1.7rem; }
@@ -2695,6 +2700,11 @@ def login():
             session["user_id"] = "admin"
             session["role"] = "admin"
             session["writer_name"] = "অ্যাডমিন"
+            try:
+                _d = load_data()
+                session["writer_photo"] = (_d.get("settings", {}).get("admin_photo") or "")
+            except Exception:
+                session["writer_photo"] = ""
             return redirect(request.args.get("next") or url_for("home"))
         try:
             data = load_data()
@@ -2876,10 +2886,11 @@ def join():
         data["next_application_id"] = aid + 1
         save_data(data)
         body = """
-<div class="empty-hero">
-  <div class="eh-ic">✓</div>
+<div class="empty-hero confirm">
+  <div class="eh-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
   <h2>আবেদন পাঠানো হয়েছে</h2>
   <p>অ্যাডমিন অনুমোদন দিলে লগইন করতে পারবেন।</p>
+  <a class="btn-solid" href="/login">লগইনে যান</a>
 </div>
 """
         return page("লেখক হওয়ার আবেদন", "", body)
@@ -2950,6 +2961,26 @@ def _rename_author(data, old_name, new_name):
     for s in data.get("stories", []):
         if (s.get("author") or "").strip() == old_name:
             s["author"] = new_name
+
+
+# লেখক-তালিকার খোঁজা — নাম লিখলেই সারি ছেঁকে যায় (গেটওয়ের মতো)।
+WRITERS_SEARCH_JS = """
+(function () {
+  var box = document.getElementById('writersSearch');
+  if (!box) return;
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    var found = false;
+    document.querySelectorAll('#writersList .earn-row').forEach(function (row) {
+      var hit = !q || (row.getAttribute('data-writer-name') || '').toLowerCase().indexOf(q) !== -1;
+      row.style.display = hit ? '' : 'none';
+      if (hit) found = true;
+    });
+    var none = document.getElementById('writersEmpty');
+    if (none) none.style.display = found ? 'none' : '';
+  });
+})();
+"""
 
 
 @app.route("/writers", methods=["GET", "POST"])
@@ -3026,21 +3057,26 @@ def writers_page():
             save_data(data)
             flash("আবেদন বাতিল হয়েছে")
             return redirect(url_for("writers_page"))
-    users = sorted(data.get("users", []), key=lambda u: (u.get("name") or "").lower())
+    # গেটওয়ের লেখক-তালিকার মতো — সবচেয়ে বেশি গল্পের লেখক আগে, সারিতে
+    # ছবি + নাম + "X গল্প · Y পর্ব · Z ভিউ"। সারিতে চাপ দিলে সম্পাদনা খোলে।
+    def _wkey(u):
+        st = _writer_stats(data, u.get("name", ""))
+        return (-st["stories"], (u.get("name") or "").lower())
+    users = sorted(data.get("users", []), key=_wkey)
     rows = ""
     for u in users:
         st = _writer_stats(data, u.get("name", ""))
         status = "চালু" if u.get("active", True) else "বন্ধ"
         role = _writer_role(u.get("gender", ""))
         rows += (
-            f'<div class="earn-row">{_writer_photo_html(u)}'
-            '<span class="er-body">'
+            f'<div class="earn-row" data-writer-name="{escape(u.get("name", ""))}">{_writer_photo_html(u)}'
+            f'<a class="er-body" href="/writers/{u["id"]}/edit">'
             f'<span class="er-name">{escape(u.get("name", ""))}</span>'
-            f'<span class="er-meta">{(escape(role) + " • ") if role else ""}{escape(u.get("username", ""))} • {status} • '
-            f'{bn_num(st["stories"])} গল্প • {bn_num(st["chapters"])} পর্ব • '
-            f'{bn_num(st["views"])} ভিউ</span></span>'
+            f'<span class="er-meta">{bn_num(st["stories"])} গল্প · {bn_num(st["chapters"])} পর্ব · '
+            f'{bn_num(st["views"])} ভিউ</span>'
+            f'<span class="er-meta">{(escape(role) + " • ") if role else ""}{escape(u.get("username", ""))} • {status}</span></a>'
             f'<span class="row-actions">'
-            f'<a class="mini-btn" href="/writers/{u["id"]}/edit">প্রোফাইল</a>'
+            f'<a class="mini-btn" href="/writers/{u["id"]}/edit">সম্পাদনা</a>'
             f'<form method="post" action="/writers/{u["id"]}/toggle">'
             f'<button type="submit" class="mini-btn">{"বন্ধ করুন" if u.get("active", True) else "চালু করুন"}</button></form>'
             f'<form method="post" action="/writers/{u["id"]}/delete" '
@@ -3086,7 +3122,12 @@ def writers_page():
     body = f"""
 <h2>লেখক লেখিকা <span class="h2-count">{bn_num(len(users))}</span></h2>
 <div class="sl-rule"></div>
+<div class="toolbar"><input type="search" id="writersSearch" placeholder="লেখকের নাম খুঁজুন…" aria-label="লেখক খুঁজুন"></div>
+<div id="writersList">
 {rows}
+<p class="empty" id="writersEmpty" style="display:none">এই খোঁজে কোনো লেখক মেলেনি</p>
+</div>
+<script>{WRITERS_SEARCH_JS}</script>
 {apps_html}
 <div class="sec"><span>নতুন লেখক</span></div>
 <div class="card" style="padding:8px 20px 24px">
@@ -3120,7 +3161,8 @@ def writers_page():
 @app.route("/writers/<int:user_id>/edit", methods=["GET", "POST"])
 @admin_required
 def edit_writer(user_id):
-    """অ্যাডমিন লেখকের প্রোফাইল বদলান — নাম, ছবি, মোবাইল, NID।"""
+    """অ্যাডমিন লেখকের প্রোফাইল বদলান — নাম, ছবি, ঠিকানা, মোবাইল, NID,
+    নমুনা, লগইন ইমেইল, পাসওয়ার্ড — সবকিছু।"""
     data = load_data()
     u = next((x for x in data.get("users", []) if x.get("id") == user_id), None)
     if not u:
@@ -3128,6 +3170,14 @@ def edit_writer(user_id):
                     '<p class="empty">লেখক পাওয়া যায়নি।</p>'), 404
     if request.method == "POST":
         old_name = u.get("name", "")
+        new_email = (request.form.get("username") or "").strip().lower()
+        if new_email and new_email != (u.get("username") or "").lower():
+            clash = find_user(data, new_email)
+            if ("@" not in new_email or new_email == admin_email().lower()
+                    or (clash and clash.get("id") != u.get("id"))):
+                flash("ইমেইলটি বদলানো যায়নি — সেটি সঠিক নয় বা আগে থেকে আছে")
+                return redirect(url_for("edit_writer", user_id=user_id))
+            u["username"] = new_email
         u["name"] = (request.form.get("name") or "").strip() or u.get("name", "")
         photo = (request.form.get("photo") or "").strip()
         # ছবি Cloudinary-তে যায় — ডেটাবেজে শুধু URL থাকে। ছবি না দিলে
@@ -3159,8 +3209,8 @@ def edit_writer(user_id):
   <form method="post" enctype="multipart/form-data">
     <label>নাম</label>
     <input type="text" name="name" value="{escape(u.get("name", ""))}" required>
-    <label>ইমেইল (লগইন — বদলানো যায় না)</label>
-    <input type="email" value="{escape(u.get("username", ""))}" disabled>
+    <label>ইমেইল (লগইন)</label>
+    <input type="email" name="username" value="{escape(u.get("username", ""))}" required>
     {_photo_field_html(u.get("photo", ""), u.get("name", ""))}
     <label>ঠিকানা (শুধু অ্যাডমিন দেখেন)</label>
     <input type="text" name="address" value="{escape(u.get("address", ""))}">
@@ -3213,21 +3263,40 @@ def delete_writer(user_id):
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
 def my_profile():
-    """লেখকের নিজের প্রোফাইল — লেখক নিজে শুধু নিজের ছবিটাই বদলাতে পারে,
-    আর কিছু না। নাম, ঠিকানা, NID, মোবাইল, নমুনা, পাসওয়ার্ড — সব শুধু
-    অ্যাডমিন বদলায়। অ্যাডমিনের প্রোফাইল এখানেই — এই পাতার অধীনে
-    অ্যাডমিন আর লেখক লেখিকা: অ্যাডমিন → /admin/settings, লেখক লেখিকা → /writers।"""
+    """নিজের প্রোফাইল — শুধু নিজের ছবিটাই বদলানো যায়, আর কিছু না।
+    লেখক: নাম, ঠিকানা, NID, মোবাইল, নমুনা, পাসওয়ার্ড — সব শুধু অ্যাডমিন
+    বদলায়। অ্যাডমিন: ছবিটাই বদলায় এখানে; ইমেইল/পাসওয়ার্ড বদলানো
+    /admin/settings-এ, ড্যাশবোর্ড হোমে।"""
     if is_admin():
+        # অ্যাডমিনের প্রোফাইল — শুধু নিজের ছবি বদলানো যায়, আর কিছু না।
         data = load_data()
-        n_writers = len(data.get("users", []))
-        n_stories = len(data.get("stories", []))
+        settings = data.setdefault("settings", {})
+        photo = (settings.get("admin_photo") or "").strip()
+        if request.method == "POST":
+            up = upload_to_cloudinary(request.files.get("photo_file"))
+            new_photo = (request.form.get("photo") or "").strip()
+            if up:
+                photo = up
+            elif new_photo:
+                photo = new_photo
+            elif (request.form.get("remove_photo") or "") == "1":
+                photo = ""
+            settings["admin_photo"] = photo
+            save_data(data)
+            session["writer_photo"] = photo
+            flash("ছবি বদলানো হয়েছে")
+            return redirect(url_for("home"))
         body = f"""
 <h2>প্রোফাইল</h2>
 <div class="sl-rule"></div>
+<div class="earn-row">{_writer_photo_html({"photo": photo, "name": "অ্যাডমিন"})}
+<span class="er-body"><span class="er-name">অ্যাডমিন</span>
+<span class="er-meta">{escape(admin_email())}</span></span></div>
 <div class="card" style="padding:8px 20px 24px">
-  <p><a href="/" style="font-weight:700">অ্যাডমিনের ড্যাশবোর্ড</a></p>
-  <p class="empty" style="margin-top:0">{bn_num(n_stories)} গল্প • {bn_num(n_writers)} জন লেখক • সব লেখক, আয়, বিজ্ঞাপন — সবকিছু এখানে</p>
-  <p class="empty" style="margin-top:0"><a href="/admin/settings">অ্যাডমিনের ইমেইল ও পাসওয়ার্ড বদলান →</a></p>
+  <form method="post" enctype="multipart/form-data">
+    {_photo_field_html(photo, "অ্যাডমিন")}
+    <button type="submit" class="btn-solid">ছবি বদলান</button>
+  </form>
 </div>
 """
         return page("প্রোফাইল", "/profile", body)
@@ -4245,7 +4314,7 @@ def advertise():
         save_data(data)
         body = """
 <div class="empty-hero">
-  <div class="eh-ic">✓</div>
+  <div class="eh-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
   <h2>অনুরোধ পাঠানো হয়েছে</h2>
   <p>শীঘ্রই যোগাযোগ করব।</p>
 </div>
