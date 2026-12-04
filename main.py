@@ -1044,14 +1044,10 @@ button:active, .btn:active { transform: translateY(0); }
 .c-actions form { display: inline; }
 
 /* ——— লেখার স্টুডিও (ডিসট্রাকশন-ফ্রি, সম্পাদকীয়) ———
-   সংবাদপত্র/ম্যাগাজিনের লেখার ঘর ধাঁচে: শিরোনামের ওপরে একটাই ছোট
-   গোলাপি দাগ, তারপর শুধু লেখা — বাড়তি কিছু নেই। প্রিভিউটাই পাতার
-   একটাই উজ্জ্বল জিনিস; লেখার জায়গাটা ইচ্ছে করেই শান্ত। */
+   সংবাদপত্র/ম্যাগাজিনের লেখার ঘর ধাঁচে: শুধু লেখা — বাড়তি কিছু নেই।
+   গল্পের নামের ওপরে কোনো দাগ নেই। প্রিভিউটাই পাতার একটাই উজ্জ্বল
+   জিনিস; লেখার জায়গাটা ইচ্ছে করেই শান্ত। */
 .card.studio { background: transparent; border: none; box-shadow: none; padding: 4px 2px; position: relative; }
-.card.studio::before {
-  content: ""; position: absolute; top: -4px; left: 2px; width: 56px; height: 3px;
-  border-radius: 99px; background: linear-gradient(90deg, var(--rose), var(--rose-soft));
-}
 .card.studio input[name=title] {
   border: none; border-bottom: 1px solid var(--line); border-radius: 0;
   background: transparent; padding: 10px 2px;
@@ -1517,6 +1513,37 @@ button:active, .btn:active { transform: translateY(0); }
 .earn-row .er-amt { font-weight: 700; color: var(--rose); font-size: 1.05rem; white-space: nowrap; }
 .earn-row a.er-body { color: inherit; text-decoration: none; }
 .earn-row a.er-body:hover .er-name { color: var(--rose); }
+
+/* ——— অ্যাডমিন হোম: জ্যামিতিক গ্রিড ———
+   একটাই জ্যামিতি সর্বত্র: ১৮px গোল কোণ, ১px লাইন বর্ডার, কার্ড-সাদা
+   পটভূমি, গোলাপি সংখ্যা। মোবাইলে এক কলাম, ডেস্কটপে দুই কলাম। */
+.adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0 0 14px; }
+.adm-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px 12px; }
+.adm-card h3 { margin: 0; font-size: 1.02rem; color: var(--ink); }
+.adm-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 8px; }
+.adm-count { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 14px 10px 12px; text-align: center; }
+a.adm-count { color: inherit; text-decoration: none; }
+.adm-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 12px; flex: none; }
+.adm-count .num { font-size: 1.9rem; font-weight: 700; color: var(--rose); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.adm-count .lbl { font-size: .82rem; color: var(--muted); margin-top: 3px; }
+.adm-row { display: flex; gap: 12px; align-items: center; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.adm-row:last-child { border-bottom: none; }
+.adm-row .er-body { flex: 1; min-width: 0; }
+.adm-row a.er-body { color: inherit; text-decoration: none; }
+.adm-row a.er-body:hover .er-name { color: var(--rose); }
+.adm-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .95rem; }
+.adm-split:last-child { border-bottom: none; }
+.adm-split b { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.adm-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+.adm-btn { display: block; text-align: center; padding: 14px 10px; border-radius: 14px; background: var(--rose); color: #fff; font-weight: 700; }
+.adm-btn:hover { background: var(--purple); color: #fff; }
+.adm-btn-ghost { display: block; text-align: center; padding: 14px 10px; border-radius: 14px; border: 1px solid var(--line); color: var(--rose); font-weight: 700; background: var(--card); }
+.adm-btn-ghost:hover { border-color: var(--rose); }
+.adm-today { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 15px 20px; color: var(--muted); font-size: .95rem; text-align: center; }
+.adm-today b { color: var(--rose); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .adm-grid { grid-template-columns: 1fr; }
+}
 @media (max-width: 520px) {
   .home-hero { padding: 28px 18px 22px; border-radius: 22px; }
   .home-hero .hero-title { font-size: 1.7rem; }
@@ -1531,11 +1558,11 @@ button:active, .btn:active { transform: translateY(0); }
 .crop-avatar-initial { width: 96px; height: 96px; border-radius: 50%; background: var(--rose); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; border: 2px solid var(--line); }
 .crop-badge { position: absolute; right: 0; bottom: 2px; width: 30px; height: 30px; border-radius: 50%; background: var(--rose); color: #fff; border: 2px solid var(--card); display: inline-flex; align-items: center; justify-content: center; }
 .crop-avatar:hover .crop-badge, .crop-avatar:active .crop-badge { background: var(--purple); }
-.crop-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(74,44,53,.45); display: flex; align-items: flex-end; justify-content: center; }
-.crop-sheet { width: 100%; max-width: 480px; background: var(--card); border-radius: 24px 24px 0 0; padding: 12px 20px 24px; }
-.crop-grabber { width: 36px; height: 4px; border-radius: 3px; background: var(--line); margin: 0 auto 16px; }
-.crop-sheet-title { font-size: 1.15rem; font-weight: 700; color: var(--ink); margin: 0 0 10px; }
-.crop-act { display: flex; width: 100%; align-items: center; min-height: 52px; padding: 8px 2px; background: none; border: none; border-bottom: 1px solid var(--line); font: inherit; font-size: .95rem; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
+.crop-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(74,44,53,.28); }
+.crop-sheet { position: fixed; width: min(280px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; background: var(--card); border-radius: 16px; padding: 8px 12px 10px; box-shadow: 0 12px 32px rgba(74,44,53,.30); }
+.crop-grabber { display: none; }
+.crop-sheet-title { font-size: 1rem; font-weight: 700; color: var(--ink); margin: 2px 0 4px; }
+.crop-act { display: flex; width: 100%; align-items: center; min-height: 46px; padding: 6px 2px; background: none; border: none; border-bottom: 1px solid var(--line); font: inherit; font-size: .95rem; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
 .crop-act:hover, .crop-act:active { color: var(--purple); }
 .crop-act.danger { color: var(--rose); }
 .crop-cancel { display: block; width: 100%; height: 48px; margin-top: 10px; background: none; border: none; font: inherit; color: var(--muted); cursor: pointer; }
@@ -1952,9 +1979,30 @@ CROP_JS = """
     var has = hasPhoto();
     menu.querySelector('[data-act="view"]').style.display = has ? '' : 'none';
     menu.querySelector('[data-act="remove"]').style.display = has ? '' : 'none';
+    // ছোট পপওভার — চাপ দেওয়া অ্যাভাটারের পাশেই বসে, জায়গাতেই থাকে।
+    // আগে বটম-শিট ছিল বলে স্ক্রিনের একদম নিচে খুলত, তাই "অনেক নিচে
+    // নিয়ে যায়" মনে হতো; এখন অ্যাভাটারের rect থেকে বসানো হয়,
+    // খোলা বা বন্ধের সময় পেজ একদম স্ক্রল হয় না।
+    var btn = cropper.querySelector('.crop-avatar');
+    var r = btn ? btn.getBoundingClientRect() : null;
+    var sheet = menu.querySelector('.crop-sheet');
     show(menu);
+    var w = sheet.offsetWidth, h = sheet.offsetHeight;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var left = r ? r.left : 8;
+    var top = r ? r.bottom + 8 : 8;
+    if (left + w > vw - 8) left = vw - w - 8;
+    if (left < 8) left = 8;
+    if (top + h > vh - 8) top = Math.max(8, (r ? r.top - h - 8 : 8));
+    if (top < 8) top = 8;
+    sheet.style.left = left + 'px';
+    sheet.style.top = top + 'px';
   }
   function closeMenu() { hide(menu); }
+  // পপওভার অ্যাভাটারের পাশে বাঁধা — পেজ স্ক্রল/রিসাইজ হলে বন্ধ হয়ে
+  // যায়, যাতে ভুল জায়গায় ভেসে না থাকে।
+  window.addEventListener('scroll', function () { if (menu.style.display !== 'none') closeMenu(); }, true);
+  window.addEventListener('resize', function () { closeMenu(); });
   menu.addEventListener('click', function (e) {
     if (e.target === menu) { closeMenu(); return; }
     var b = e.target.closest('[data-act], .crop-cancel');
@@ -1980,9 +2028,6 @@ CROP_JS = """
     if (!active) return;
     var fi = active.querySelector('.crop-file');
     if (fi) fi.value = '';
-    var form = active.closest('form');
-    var link = form ? form.querySelector('input[name="photo"]') : null;
-    if (link) link.value = '';
     var rem = active.querySelector('input[name="remove_photo"]');
     if (rem) rem.value = '1';
     active.setAttribute('data-photo', '');
@@ -2151,9 +2196,6 @@ CROP_JS = """
       var dt = new DataTransfer(); dt.items.add(f);
       var fi = active.querySelector('.crop-file');
       fi.files = dt.files;
-      var form = active.closest('form');
-      var link = form ? form.querySelector('input[name="photo"]') : null;
-      if (link) link.value = '';
       var rem = active.querySelector('input[name="remove_photo"]');
       if (rem) rem.value = '';
       var url = URL.createObjectURL(blob);
@@ -2807,7 +2849,7 @@ def _join_form_html(values=None, errors=None):
       <option value="অন্যান্য"{sel("অন্যান্য")}>অন্যান্য</option>
     </select>
     <label>ছবি</label>
-    {_photo_field_html("", "", show_link=False)}
+    {_photo_field_html("", "")}
     <label>ঠিকানা</label>
     <input type="text" name="address" placeholder="ঠিকানা" value="{v("address")}" required>
     <label>মোবাইল</label>
@@ -2910,20 +2952,14 @@ def _writer_photo_html(u):
     return avatar_cm(name)
 
 
-def _photo_field_html(photo_url, name, show_link=True):
-    """প্রোফাইল ছবির ক্ষেত্র — অ্যাভাটারে চাপ দিলে বটম-শিট মেনু,
-    সেখান থেকে গ্যালারি/ক্যামেরা → ক্রপ → Cloudinary। লিংক-ফিল্ড
-    শুধু show_link=True হলে থাকে (/join-এ থাকে না — সেখানে শুধু
-    আপলোড); ক্রপ করা ছবি photo_file-এ জমা হয়।"""
+def _photo_field_html(photo_url, name):
+    """প্রোফাইল ছবির ক্ষেত্র — অ্যাভাটারে চাপ দিলে মেনু, সেখান থেকে
+    গ্যালারি/ক্যামেরা → ক্রপ → Cloudinary। ছবির লিংক ঘর নেই কোথাও —
+    শুধু আপলোড (লাইব্রেরি); ক্রপ করা ছবি photo_file-এ জমা হয়।"""
     photo = (photo_url or "").strip()
     initial = (name or "লেখক").strip()[:1] or "লেখক"
     img_style = "" if photo else ' style="display:none"'
     init_style = ' style="display:none"' if photo else ""
-    link_html = ""
-    if show_link:
-        link_html = f"""
-  <label>ছবির লিংক (Cloudinary)</label>
-  <input type="text" name="photo" value="{escape(photo)}" placeholder="https://res.cloudinary.com/…">"""
     return f"""
 <div class="cropper" data-cropper data-photo="{escape(photo)}" data-initial="{escape(initial)}">
   <button type="button" class="crop-avatar" aria-label="প্রোফাইল ছবি বদলান">
@@ -2933,7 +2969,7 @@ def _photo_field_html(photo_url, name, show_link=True):
   </button>
   <input type="hidden" name="remove_photo" value="">
   <input type="file" class="crop-file" name="photo_file" accept="image/*,.heic,.heif" hidden>
-  <input type="file" class="crop-cam" accept="image/*,.heic,.heif" capture="environment" hidden>{link_html}
+  <input type="file" class="crop-cam" accept="image/*,.heic,.heif" capture="environment" hidden>
 </div>
 """
 
@@ -2983,10 +3019,28 @@ WRITERS_SEARCH_JS = """
 """
 
 
+# নতুন লেখক যোগের ফর্ম — "+ নতুন লেখক" বোতামে চাপ দিলেই খোলে,
+# নইলে পাতায় শুধু প্রোফাইলের তালিকা দেখায়।
+ADD_WRITER_TOGGLE_JS = """
+(function () {
+  var b = document.getElementById('addWriterBtn');
+  var w = document.getElementById('addWriterWrap');
+  if (!b || !w) return;
+  b.addEventListener('click', function () {
+    var open = w.style.display === 'none';
+    w.style.display = open ? '' : 'none';
+    b.textContent = open ? '✕ বন্ধ করুন' : '+ নতুন লেখক';
+  });
+})();
+"""
+
+
 @app.route("/writers", methods=["GET", "POST"])
 @admin_required
 def writers_page():
-    """অ্যাডমিন প্যানেল — লেখক লেখিকা: তালিকা, নতুন লেখক যোগ, আবেদন অনুমোদন।"""
+    """অ্যাডমিন প্যানেল — লেখক লেখিকা: শুধু লেখক লেখিকাদের প্রোফাইল
+    দেখায়; সারিতে চাপ দিলে বা সম্পাদনা বোতামে পুরো প্রোফাইল বদলানো
+    যায়। আবেদন অনুমোদন অ্যাডমিন হোমে থাকে, এখানে নয়।"""
     data = load_data()
     if request.method == "POST":
         form = request.form.get("form") or ""
@@ -3002,7 +3056,7 @@ def writers_page():
                     (request.form.get("sample1") or ""),
                     (request.form.get("sample2") or "")) if s.strip()]
                 up = upload_to_cloudinary(request.files.get("photo_file"))
-                photo = up or (request.form.get("photo") or "").strip()
+                photo = up or ""
                 data.setdefault("users", []).append({
                     "id": uid, "username": username, "name": name,
                     "photo": photo,
@@ -3086,39 +3140,8 @@ def writers_page():
         )
     if not rows:
         rows = '<p class="empty">এখনো কোনো লেখক নেই।</p>'
-    # অনুমোদনের অপেক্ষায় থাকা আবেদন — শুধু অ্যাডমিন দেখেন। NID আর
-    # ঠিকানা তালিকায় নয়, ভেতরের বিস্তারিত অংশে থাকে।
-    apps = sorted(data.get("writer_applications", []),
-                  key=lambda a: (a.get("created", ""), a.get("id", 0)))
-    apps_html = ""
-    for a in apps:
-        role = _writer_role(a.get("gender", ""))
-        samples_html = "".join(
-            f'<div class="chapter">{escape(s)}</div>'
-            for s in (a.get("samples") or []) if str(s).strip())
-        apps_html += (
-            f'<details class="card" style="padding:12px 20px;margin-bottom:10px">'
-            f'<summary><b>{escape(a.get("name", ""))}</b>'
-            f'{" · " + escape(role) if role else ""}'
-            f' · {escape(a.get("username", ""))}'
-            f' · {escape(a.get("mobile", ""))}'
-            f' · {escape(a.get("created", ""))}</summary>'
-            f'<p class="meta">NID: {escape(a.get("nid", ""))}</p>'
-            f'<p class="meta">ঠিকানা: {escape(a.get("address", ""))}</p>'
-            f'{samples_html}'
-            f'<span class="row-actions">'
-            f'<form method="post"><input type="hidden" name="form" value="approve_app">'
-            f'<input type="hidden" name="app_id" value="{a.get("id", 0)}">'
-            f'<button type="submit" class="mini-btn">অনুমোদন</button></form>'
-            f'<form method="post" onSubmit="return confirm(\'এই আবেদন বাতিল করবেন?\')">'
-            f'<input type="hidden" name="form" value="reject_app">'
-            f'<input type="hidden" name="app_id" value="{a.get("id", 0)}">'
-            f'<button type="submit" class="mini-btn danger">বাতিল</button></form>'
-            f'</span></details>'
-        )
-    if apps_html:
-        apps_html = (f'<div class="sec"><span>আবেদন — অনুমোদনের অপেক্ষায় '
-                     f'({bn_num(len(apps))})</span></div>' + apps_html)
+    # এখানে শুধু লেখক লেখিকাদের প্রোফাইল — আবেদন অনুমোদন অ্যাডমিন
+    # হোমের "অনুমোদনের অপেক্ষায়" অংশে থাকে, এখানে নয়।
     body = f"""
 <h2>লেখক লেখিকা <span class="h2-count">{bn_num(len(users))}</span></h2>
 <div class="sl-rule"></div>
@@ -3128,7 +3151,8 @@ def writers_page():
 <p class="empty" id="writersEmpty" style="display:none">এই খোঁজে কোনো লেখক মেলেনি</p>
 </div>
 <script>{WRITERS_SEARCH_JS}</script>
-{apps_html}
+<button type="button" class="btn-solid" id="addWriterBtn" style="margin-top:14px">+ নতুন লেখক</button>
+<div id="addWriterWrap" style="display:none">
 <div class="sec"><span>নতুন লেখক</span></div>
 <div class="card" style="padding:8px 20px 24px">
   <form method="post" enctype="multipart/form-data">
@@ -3153,6 +3177,8 @@ def writers_page():
     <button type="submit" class="btn-solid">লেখক যোগ করুন</button>
   </form>
 </div>
+</div>
+<script>{ADD_WRITER_TOGGLE_JS}</script>
 <p class="empty" style="margin-top:18px"><a href="/admin/settings">অ্যাডমিনের ইমেইল ও পাসওয়ার্ড বদলান →</a></p>
 """
     return page("লেখক লেখিকা", "/writers", body)
@@ -3179,14 +3205,12 @@ def edit_writer(user_id):
                 return redirect(url_for("edit_writer", user_id=user_id))
             u["username"] = new_email
         u["name"] = (request.form.get("name") or "").strip() or u.get("name", "")
-        photo = (request.form.get("photo") or "").strip()
-        # ছবি Cloudinary-তে যায় — ডেটাবেজে শুধু URL থাকে। ছবি না দিলে
+        # ছবি শুধু আপলোড থেকে আসে (Cloudinary) — লিংক ঘর নেই আর,
+        # তাই পাঠানো কোনো লিংক মান নেওয়া হয় না। ছবি না দিলে
         # আগের ছবিটাই থাকে, মুছে যায় না।
         up = upload_to_cloudinary(request.files.get("photo_file"))
         if up:
             u["photo"] = up
-        elif photo:
-            u["photo"] = photo
         elif (request.form.get("remove_photo") or "") == "1":
             u["photo"] = ""
         u["mobile"] = (request.form.get("mobile") or "").strip()
@@ -3274,11 +3298,8 @@ def my_profile():
         photo = (settings.get("admin_photo") or "").strip()
         if request.method == "POST":
             up = upload_to_cloudinary(request.files.get("photo_file"))
-            new_photo = (request.form.get("photo") or "").strip()
             if up:
                 photo = up
-            elif new_photo:
-                photo = new_photo
             elif (request.form.get("remove_photo") or "") == "1":
                 photo = ""
             settings["admin_photo"] = photo
@@ -3308,12 +3329,10 @@ def my_profile():
         return redirect(url_for("login"))
     if request.method == "POST":
         # শুধু ছবি — নাম বা অন্য কিছু এখান থেকে বদলানো যায় না।
-        photo = (request.form.get("photo") or "").strip()
+        # ছবি শুধু আপলোড থেকে আসে; পাঠানো কোনো লিংক মান নেওয়া হয় না।
         up = upload_to_cloudinary(request.files.get("photo_file"))
         if up:
             u["photo"] = up
-        elif photo:
-            u["photo"] = photo
         elif (request.form.get("remove_photo") or "") == "1":
             u["photo"] = ""
         save_data(data)
@@ -3393,6 +3412,214 @@ def uploaded_file(filename):
     return send_from_directory(UPLOAD_DIR, filename)
 
 
+def admin_home(data):
+    """অ্যাডমিনের হোম — শুধু অ্যাডমিনের দরকারি জিনিস, জ্যামিতিক গ্রিডে।
+    লেখকের হিরো/ভিউ-পরিসংখ্যান/আয় এখানে নেই — সেগুলো লেখকের হোমে।
+    কোনো সংখ্যা বানানো হয় না: ০ হলে ০-ই দেখায়।"""
+    today = datetime.now().strftime("%Y-%m-%d")
+    stories = data.get("stories", [])
+    apps = sorted(data.get("writer_applications", []),
+                  key=lambda a: (a.get("created", ""), a.get("id", 0)), reverse=True)
+    bookings = sorted(
+        [b for b in data.get("ad_bookings", [])
+         if (b.get("status") or "pending") == "pending"],
+        key=lambda b: (b.get("created", ""), b.get("id", 0)), reverse=True)
+    users = sorted(data.get("users", []),
+                   key=lambda u: (-_writer_stats(data, u.get("name", ""))["stories"],
+                                  (u.get("name") or "").lower()))
+    ads = sorted([a for a in data.get("ads", []) if a.get("active")],
+                 key=lambda a: (a.get("created", ""), a.get("id", 0)), reverse=True)
+    try:
+        rate_set = float(data.get("settings", {}).get("ad_rate") or 0) > 0
+    except (TypeError, ValueError):
+        rate_set = False
+    rate_tag = "" if rate_set else '<span class="earn-rate-tag">হার ঠিক হয়নি</span>'
+
+    # ১. অনুমোদনের অপেক্ষায় — আবেদনের সারিতে সরাসরি অনুমোদন/বাতিল
+    # বোতাম; /writers-এ এখন শুধু প্রোফাইল, আবেদন এখানেই হয়।
+    app_rows = ""
+    for a in apps[:3]:
+        role = _writer_role(a.get("gender", ""))
+        app_rows += (
+            f'<div class="adm-row">{avatar_cm(a.get("name", ""))}'
+            f'<span class="er-body">'
+            f'<span class="er-name">{escape(a.get("name", ""))}</span>'
+            f'<span class="er-meta">{escape((role + " · ") if role else "")}'
+            f'{escape(a.get("username", ""))} · {escape(a.get("created", ""))}</span>'
+            '</span>'
+            f'<span class="row-actions">'
+            f'<form method="post" action="/writers">'
+            f'<input type="hidden" name="form" value="approve_app">'
+            f'<input type="hidden" name="app_id" value="{a.get("id", 0)}">'
+            f'<button type="submit" class="mini-btn">অনুমোদন</button></form>'
+            f'<form method="post" action="/writers" '
+            f'onSubmit="return confirm(\'এই আবেদন বাতিল করবেন?\')">'
+            f'<input type="hidden" name="form" value="reject_app">'
+            f'<input type="hidden" name="app_id" value="{a.get("id", 0)}">'
+            f'<button type="submit" class="mini-btn danger">বাতিল</button></form>'
+            f'</span></div>'
+        )
+    bk_rows = ""
+    for b in bookings[:3]:
+        bk_rows += (
+            f'<div class="adm-row">{avatar_cm(b.get("name", ""))}'
+            f'<a class="er-body" href="/ads">'
+            f'<span class="er-name">{escape(b.get("title", "") or b.get("name", ""))}</span>'
+            f'<span class="er-meta">{escape(b.get("name", ""))} · {escape(b.get("created", ""))}</span>'
+            '</a></div>'
+        )
+    pend_rows = app_rows + bk_rows
+    if not pend_rows:
+        pend_rows = '<p class="empty">অনুমোদনের অপেক্ষায় কিছু নেই।</p>'
+    approval = (
+        '<div class="adm-card"><h3>অনুমোদনের অপেক্ষায়</h3>'
+        '<div class="adm-counts">'
+        f'<div class="adm-count"><div class="num">{bn_num(len(apps))}</div>'
+        '<div class="lbl">লেখক আবেদন</div></div>'
+        f'<a class="adm-count" href="/ads"><div class="num">{bn_num(len(bookings))}</div>'
+        '<div class="lbl">বিজ্ঞাপন বুকিং</div></a>'
+        '</div>' + pend_rows + '</div>'
+    )
+
+    # ২. সব লেখক — এক নজরে
+    w_rows = ""
+    for u in users[:5]:
+        st = _writer_stats(data, u.get("name", ""))
+        status = "চালু" if u.get("active", True) else "বন্ধ"
+        w_rows += (
+            f'<div class="adm-row">{_writer_photo_html(u)}'
+            f'<a class="er-body" href="/writers/{u["id"]}/edit">'
+            f'<span class="er-name">{escape(u.get("name", ""))}</span>'
+            f'<span class="er-meta">{bn_num(st["stories"])} গল্প · {bn_num(st["chapters"])} পর্ব · '
+            f'{bn_num(st["views"])} ভিউ · {status}</span>'
+            '</a></div>'
+        )
+    if not w_rows:
+        w_rows = '<p class="empty">এখনো কোনো লেখক নেই।</p>'
+    writers_card = (
+        '<div class="adm-card"><h3>সব লেখক</h3>' + w_rows +
+        ('<a class="home-more" href="/writers">সব লেখক দেখুন →</a>' if users else '') +
+        '</div>'
+    )
+
+    # ৩. আয়ের হিসাব — মোট আয় থেকে ভাগ। হার ঠিক না হলে ভাগের অঙ্ক বানানো
+    # হয় না; মোট ৳০-র ভাগও ৳০-ই।
+    earn_card = (
+        '<div class="adm-card"><h3>আয়ের হিসাব</h3>'
+        '<div class="earn-total"><span>মোট বিজ্ঞাপন আয়' + rate_tag + '</span>'
+        '<span class="et-amt">৳০</span></div>'
+        '<div class="adm-split"><span>ওয়েবসাইটের ভাগ</span><b>৳০</b></div>'
+        '<div class="adm-split"><span>ভ্যাট</span><b>৳০</b></div>'
+        '<div class="adm-split"><span>লেখকদের ভাগ</span><b>৳০</b></div>'
+        '</div>'
+    )
+
+    # ৪. সাম্প্রতিক গল্প
+    newest = sorted(stories, key=lambda s: (s.get("created", ""), s.get("id", 0)),
+                    reverse=True)[:3]
+    s_rows = ""
+    for s in newest:
+        s_rows += (
+            f'<a class="story-row" href="/story/{s["id"]}">'
+            f'{cover_thumb(s)}'
+            '<span class="row-body">'
+            f'<span class="row-title">{escape(s["title"])}</span>'
+            f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))}</span>'
+            f'<span class="row-counts">{bn_num(len(s.get("chapters", [])))} পর্ব • '
+            f'{bn_num(s.get("views", 0))} ভিউ • ♥ {bn_num(s.get("likes", 0))} • '
+            f'{bn_num(len(s.get("comments", [])))} কমেন্ট</span>'
+            '</span></a>'
+        )
+    recent = ('<div class="sec"><span>সাম্প্রতিক গল্প</span></div>' + s_rows) if s_rows \
+        else '<div class="sec"><span>সাম্প্রতিক গল্প</span></div><p class="empty">এখনো কোনো গল্প নেই।</p>'
+
+    # ৫. দ্রুত কাজ
+    quick = (
+        '<div class="sec"><span>দ্রুত কাজ</span></div>'
+        '<div class="adm-quick">'
+        '<a class="adm-btn" href="/write">নতুন গল্প লিখুন</a>'
+        '<a class="adm-btn-ghost" href="/ads">বিজ্ঞাপন দেখুন</a>'
+        '</div>'
+    )
+
+    # ৬. নতুন মন্তব্য
+    all_cm = []
+    for s in stories:
+        for c in s.get("comments", []):
+            all_cm.append((c.get("created", ""), s, c))
+    all_cm.sort(key=lambda t: t[0], reverse=True)
+    cm_rows = ""
+    for _, s, c in all_cm[:4]:
+        text = (c.get("text", "") or "").strip()
+        if len(text) > 120:
+            text = text[:120] + "…"
+        cm_rows += (
+            f'<div class="adm-row">{avatar_cm(c.get("name", ""))}'
+            f'<a class="er-body" href="/story/{s["id"]}">'
+            f'<span class="er-name">{escape(c.get("name", ""))}</span>'
+            f'<span class="er-meta">{escape(text)}</span>'
+            f'<span class="er-meta">{escape(s.get("title", ""))} · {escape(c.get("created", ""))}</span>'
+            '</a></div>'
+        )
+    comments_card = ('<div class="adm-card"><h3>নতুন মন্তব্য</h3>' +
+                     (cm_rows or '<p class="empty">এখনো কোনো মন্তব্য নেই।</p>') + '</div>')
+
+    # ৭. চলমান বিজ্ঞাপন — শুধু চালুগুলো। বিজ্ঞাপনে মেয়াদোত্তীর্ণের
+    # তারিখের ঘর নেই, তাই "শীঘ্রই শেষ হবে" জাতীয় কিছু দেখানো হয় না।
+    ad_rows = ""
+    for a in ads:
+        media = (f'<img class="adm-thumb" src="{escape(a.get("image_url", ""))}" alt="">'
+                 if a.get("image_url") else avatar_cm(a.get("title", "")))
+        ad_rows += (
+            f'<div class="adm-row">{media}'
+            f'<a class="er-body" href="/ads">'
+            f'<span class="er-name">{escape(a.get("title", ""))}</span>'
+            f'<span class="er-meta">{escape(a.get("created", ""))}</span>'
+            '</a></div>'
+        )
+    ads_card = ('<div class="adm-card"><h3>চলমান বিজ্ঞাপন</h3>' +
+                (ad_rows or '<p class="empty">এখনো কোনো চালু বিজ্ঞাপন নেই।</p>') + '</div>')
+
+    # ৮. সেরা গল্প — ভিউয়ে সেরা ৩টি
+    top = sorted(stories,
+                 key=lambda s: (s.get("views", 0), s.get("created", ""), s.get("id", 0)),
+                 reverse=True)[:3]
+    t_rows = ""
+    for i, s in enumerate(top):
+        t_rows += (
+            f'<a class="story-row" href="/story/{s["id"]}">'
+            f'{cover_thumb(s)}'
+            '<span class="row-body">'
+            f'<span class="row-title"><span class="home-no">{bn_num(i + 1)}</span>'
+            f'{escape(s["title"])}</span>'
+            f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))}</span>'
+            f'<span class="row-counts">{bn_num(s.get("views", 0))} ভিউ • '
+            f'♥ {bn_num(s.get("likes", 0))} • {bn_num(len(s.get("comments", [])))} কমেন্ট</span>'
+            '</span></a>'
+        )
+    top_html = ('<div class="sec"><span>সেরা গল্প</span></div>' + t_rows) if t_rows \
+        else '<div class="sec"><span>সেরা গল্প</span></div><p class="empty">এখনো কোনো গল্প নেই।</p>'
+
+    # ৯. আজকের সারাংশ — এক লাইনে
+    n_app = sum(1 for a in apps if (a.get("created", "") or "").startswith(today))
+    n_bk = sum(1 for b in data.get("ad_bookings", [])
+               if (b.get("created", "") or "").startswith(today))
+    n_st = sum(1 for s in stories if (s.get("created", "") or "").startswith(today))
+    today_line = (
+        '<div class="adm-today">আজ — নতুন আবেদন <b>' + bn_num(n_app) + '</b>টি · '
+        'নতুন বুকিং <b>' + bn_num(n_bk) + '</b>টি · '
+        'নতুন গল্প <b>' + bn_num(n_st) + '</b>টি</div>'
+    )
+
+    return (
+        approval +
+        '<div class="adm-grid">' + writers_card + earn_card + '</div>' +
+        recent + quick +
+        '<div class="adm-grid">' + comments_card + ads_card + '</div>' +
+        top_html + today_line
+    )
+
+
 @app.route("/")
 def home():
     # হোম — ম্যাগাজিন হোম: একটাই বড় ফিচার হিরো, তার নিচে শান্ত পিল-পরিসংখ্যান,
@@ -3400,6 +3627,9 @@ def home():
     # ফিচার = পিন করা গল্প থাকলে সেটা, না থাকলে সবচেয়ে নতুন গল্প (Substack-এর
     # Feature মোডের মতো)। নমুনা গল্প যোগ করা হয় না — খালি থাকলে খালি হিরোই দেখায়।
     data = load_data()
+    # অ্যাডমিনের হোম আলাদা — লেখকের হিরো/পরিসংখ্যান/আয় এখানে নেই।
+    if is_admin():
+        return page("হোম", "/", admin_home(data))
     stories = data["stories"]
     # লেখক হোমে শুধু নিজের গল্প, নিজের পরিসংখ্যান, নিজের আয় দেখে।
     if session_user() and not is_admin():
@@ -3808,7 +4038,9 @@ def edit_story(story_id):
         if title:
             s["title"] = title
             # লেখক গল্প অন্য কারো নামে নিতে পারে না — লেখক নিজের নামেই থাকে।
-            s["author"] = writer_name() if (session_user() and not is_admin()) else (request.form.get("author") or "").strip()
+            # অ্যাডমিন সম্পাদনা করলে গল্পের আগের লেখকের নামই থাকে।
+            if session_user() and not is_admin():
+                s["author"] = writer_name()
             s["genre"] = (request.form.get("genre") or "").strip()
             if (request.form.get("cover_remove") or "") == "1":
                 s["cover"] = ""
@@ -3828,7 +4060,7 @@ def edit_story(story_id):
     <input type="text" id="storyTitle" name="title" value="{escape(s["title"])}" required aria-label="গল্পের নাম">
     <div class="studio-meta">
       <div><label>লেখক</label>
-      <input type="text" id="storyAuthor" name="author" value="{escape(s.get("author", ""))}"></div>
+      <input type="text" id="storyAuthor" name="author" value="{escape(s.get("author", ""))}"{' readonly' if is_admin() else ''}></div>
       <div><label>ধরন</label>
       <select id="storyGenre" name="genre">
         {''.join(f'<option{" selected" if g == s.get("genre") else ""}>{g}</option>' for g in ["রোমান্টিক", "রোমাঞ্চ", "থ্রিলার", "সামাজিক", "হাস্যরস", "অন্যান্য"])}
@@ -3908,8 +4140,14 @@ def write():
     if request.method == "POST":
         data = load_data()
         title = (request.form.get("title") or "").strip()
-        # লেখকের গল্প সবসময় নিজের নামেই যায় — ফর্মে অন্য নাম দিলেও নয়।
-        author = writer_name() if (session_user() and not is_admin()) else (request.form.get("author") or "").strip()
+        # লেখকের গল্প সবসময় নিজের নামেই যায়; অ্যাডমিনের গল্প সবসময়
+        # "অ্যাডমিন" নামেই যায় — ফর্মে অন্য নাম দিলেও নয়।
+        if is_admin():
+            author = "অ্যাডমিন"
+        elif session_user():
+            author = writer_name()
+        else:
+            author = (request.form.get("author") or "").strip()
         genre = (request.form.get("genre") or "").strip()
         if title:
             chapters = []
@@ -3939,13 +4177,15 @@ def write():
             save_data(data)
             flash("গল্প তৈরি হয়েছে")
             return redirect(url_for("story_detail", story_id=story["id"]))
+    author_val = "অ্যাডমিন" if is_admin() else writer_name()
+    author_ro = " readonly" if is_admin() else ""
     body = f"""
 <div class="card studio">
   <form method="post" enctype="multipart/form-data">
     <input type="text" id="storyTitle" name="title" placeholder="গল্পের নাম…" required aria-label="গল্পের নাম">
     <div class="studio-meta">
       <div><label>লেখক</label>
-      <input type="text" id="storyAuthor" name="author" value="{escape(writer_name())}" placeholder="লেখকের নাম"></div>
+      <input type="text" id="storyAuthor" name="author" value="{escape(author_val)}" placeholder="লেখকের নাম"{author_ro}></div>
       <div><label>ধরন</label>
       <select id="storyGenre" name="genre">
         <option>রোমান্টিক</option>
