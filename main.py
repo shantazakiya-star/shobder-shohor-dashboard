@@ -226,7 +226,9 @@ class TursoError(Exception):
 def _empty_data():
     return {"stories": [], "next_id": 1, "ads": [], "next_ad_id": 1,
             "ad_bookings": [], "next_booking_id": 1,
-            "users": [], "next_user_id": 1, "settings": {}}
+            "users": [], "next_user_id": 1,
+            "writer_applications": [], "next_application_id": 1,
+            "settings": {}}
 
 
 # --- JSON ফাইল (আগের আচরণ, অপরিবর্তিত) --------------------------------------
@@ -244,9 +246,12 @@ def _load_json():
         data.setdefault("next_booking_id", 1)
         data.setdefault("users", [])
         data.setdefault("next_user_id", 1)
+        data.setdefault("writer_applications", [])
+        data.setdefault("next_application_id", 1)
         data.setdefault("settings", {})
         for u in data["users"]:
             u.setdefault("address", "")
+            u.setdefault("gender", "")
             if not isinstance(u.get("samples"), list):
                 try:
                     u["samples"] = json.loads(u.get("samples") or "[]")
@@ -281,9 +286,11 @@ _TURSO_SCHEMA = [
     "CREATE TABLE IF NOT EXISTS comment_replies (story_id INTEGER NOT NULL, comment_pos INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (story_id, comment_pos, pos))",
     "CREATE TABLE IF NOT EXISTS ads (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '')",
     "CREATE TABLE IF NOT EXISTS ad_bookings (id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created TEXT NOT NULL DEFAULT '')",
-    "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', photo TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', nid TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', samples TEXT NOT NULL DEFAULT '[]', active INTEGER NOT NULL DEFAULT 1)",
+    "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', photo TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', nid TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', samples TEXT NOT NULL DEFAULT '[]', active INTEGER NOT NULL DEFAULT 1, gender TEXT NOT NULL DEFAULT '')",
+    "CREATE TABLE IF NOT EXISTS writer_applications (id INTEGER PRIMARY KEY, username TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', gender TEXT NOT NULL DEFAULT '', photo TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', nid TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', samples TEXT NOT NULL DEFAULT '[]', created TEXT NOT NULL DEFAULT '')",
 ]
 _TURSO_READY = False
+_TURSO_USER_GENDER = False  # users-এ gender কলাম আছে কি না (পুরনো টেবিলে ALTER-এ যোগ হয়)
 
 
 def _turso_endpoint():
@@ -372,11 +379,23 @@ def _turso_query(sql, args=()):
 
 def _turso_ensure_ready():
     """টেবিল বানানো + প্রথমবার stories.json থেকে মাইগ্রেশন — প্রসেসে একবার।"""
-    global _TURSO_READY
+    global _TURSO_READY, _TURSO_USER_GENDER
     if _TURSO_READY:
         return
     reqs = [{"type": "execute", "stmt": {"sql": sql}} for sql in _TURSO_SCHEMA]
     _turso_pipeline(reqs)
+    # gender কলাম: নতুন টেবিলে স্কিমাতেই আছে; পুরনো টেবিলে ALTER করে যোগ করি।
+    # কলাম আগেই থাকলে ALTER ভুল দেবে — সেটা ধরা হয়, তারপর PRAGMA দিয়ে
+    # আসল অবস্থা দেখে নেওয়া হয়।
+    try:
+        _turso_exec("ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT ''")
+    except TursoError:
+        pass
+    try:
+        cols = _turso_query("PRAGMA table_info(users)")
+        _TURSO_USER_GENDER = any(c.get("name") == "gender" for c in cols)
+    except TursoError:
+        _TURSO_USER_GENDER = False
     _TURSO_READY = True
     _turso_maybe_migrate()
 
@@ -401,7 +420,8 @@ def _turso_load():
         {"type": "execute", "stmt": {"sql": "SELECT story_id, comment_pos, pos, name, text, created, likes FROM comment_replies ORDER BY story_id, comment_pos, pos"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, title, text, image_url, video_url, link, active, created FROM ads ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, name, mobile, title, text, image_url, video_url, link, status, created FROM ad_bookings ORDER BY id"}},
-        {"type": "execute", "stmt": {"sql": "SELECT id, username, name, photo, password_hash, mobile, nid, address, samples, active FROM users ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT id, username, name, photo, password_hash, mobile, nid, address, samples, active" + (", gender" if _TURSO_USER_GENDER else "") + " FROM users ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT id, username, name, gender, photo, password_hash, mobile, nid, address, samples, created FROM writer_applications ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT key, value FROM meta"}},
     ])
     data = _empty_data()
@@ -460,10 +480,27 @@ def _turso_load():
             "mobile": row[5] or "", "nid": row[6] or "",
             "address": row[7] or "", "samples": samples,
             "active": bool(row[9]),
+            "gender": (row[10] or "") if len(row) > 10 else "",
         })
         if data["users"][-1]["id"] >= data["next_user_id"]:
             data["next_user_id"] = data["users"][-1]["id"] + 1
     for row in results[7]["rows"]:
+        try:
+            samples = json.loads(row[9] or "[]")
+            if not isinstance(samples, list):
+                samples = []
+        except (TypeError, ValueError):
+            samples = []
+        data["writer_applications"].append({
+            "id": row[0], "username": row[1] or "", "name": row[2] or "",
+            "gender": row[3] or "", "photo": row[4] or "",
+            "password_hash": row[5] or "", "mobile": row[6] or "",
+            "nid": row[7] or "", "address": row[8] or "",
+            "samples": samples, "created": row[10] or "",
+        })
+        if data["writer_applications"][-1]["id"] >= data["next_application_id"]:
+            data["next_application_id"] = data["writer_applications"][-1]["id"] + 1
+    for row in results[8]["rows"]:
         if row[0] == "next_id":
             try:
                 data["next_id"] = int(row[1])
@@ -482,6 +519,11 @@ def _turso_load():
         elif row[0] == "next_user_id":
             try:
                 data["next_user_id"] = int(row[1])
+            except (TypeError, ValueError):
+                pass
+        elif row[0] == "next_application_id":
+            try:
+                data["next_application_id"] = int(row[1])
             except (TypeError, ValueError):
                 pass
         elif row[0] == "settings":
@@ -503,7 +545,7 @@ def _turso_save(data):
     reqs = [ex("BEGIN")]
     for sql in ("DELETE FROM comment_replies", "DELETE FROM comments", "DELETE FROM chapters",
                 "DELETE FROM stories", "DELETE FROM ads", "DELETE FROM ad_bookings",
-                "DELETE FROM users"):
+                "DELETE FROM users", "DELETE FROM writer_applications"):
         reqs.append(ex(sql))
     for s in data.get("stories", []):
         reqs.append(ex(
@@ -545,14 +587,29 @@ def _turso_save(data):
              b.get("text", ""), b.get("image_url", ""), b.get("video_url", ""),
              b.get("link", ""), b.get("status", "pending"), b.get("created", ""))))
     for u in data.get("users", []):
+        cols = ["id", "username", "name", "photo", "password_hash",
+                "mobile", "nid", "address", "samples", "active"]
+        vals = [u["id"], u.get("username", ""), u.get("name", ""), u.get("photo", ""),
+                u.get("password_hash", ""), u.get("mobile", ""), u.get("nid", ""),
+                u.get("address", ""),
+                json.dumps([s for s in (u.get("samples") or []) if str(s).strip()], ensure_ascii=False),
+                1 if u.get("active", True) else 0]
+        if _TURSO_USER_GENDER:
+            cols.append("gender")
+            vals.append(u.get("gender", ""))
         reqs.append(ex(
-            "INSERT INTO users (id, username, name, photo, password_hash, mobile, nid, address, samples, active)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (u["id"], u.get("username", ""), u.get("name", ""), u.get("photo", ""),
-             u.get("password_hash", ""), u.get("mobile", ""), u.get("nid", ""),
-             u.get("address", ""),
-             json.dumps([s for s in (u.get("samples") or []) if str(s).strip()], ensure_ascii=False),
-             1 if u.get("active", True) else 0)))
+            "INSERT INTO users (%s) VALUES (%s)"
+            % (", ".join(cols), ", ".join("?" * len(cols))),
+            tuple(vals)))
+    for a in data.get("writer_applications", []):
+        reqs.append(ex(
+            "INSERT INTO writer_applications (id, username, name, gender, photo, password_hash, mobile, nid, address, samples, created)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (a["id"], a.get("username", ""), a.get("name", ""), a.get("gender", ""),
+             a.get("photo", ""), a.get("password_hash", ""), a.get("mobile", ""),
+             a.get("nid", ""), a.get("address", ""),
+             json.dumps([s for s in (a.get("samples") or []) if str(s).strip()], ensure_ascii=False),
+             a.get("created", ""))))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_id', ?)",
                    (str(data.get("next_id", 1)),)))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_ad_id', ?)",
@@ -561,6 +618,8 @@ def _turso_save(data):
                    (str(data.get("next_booking_id", 1)),)))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_user_id', ?)",
                    (str(data.get("next_user_id", 1)),)))
+    reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_application_id', ?)",
+                   (str(data.get("next_application_id", 1)),)))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('settings', ?)",
                    (json.dumps(data.get("settings", {}), ensure_ascii=False),)))
     reqs.append(ex("COMMIT"))
@@ -617,7 +676,9 @@ def now_str():
 # --- লগইন ও রোল: অ্যাডমিন বনাম লেখক ----------------------------------------
 # একটাই লগইন পাতা (/login) — অ্যাডমিনও লেখকও একই ফ্রেমে নিজের ইমেইল +
 # পাসওয়ার্ড দিয়ে ঢোকে; লেখক ঢুকলে শুধু নিজের সীমিত জায়গাতেই যায়।
-# লেখকের অ্যাকাউন্ট শুধু অ্যাডমিন বানিয়ে দেন — নিজে রেজিস্টার করা যায় না।
+# লেখকের অ্যাকাউন্ট: লেখক নিজে /join-এ আবেদন করেন (নিজের পাসওয়ার্ড
+# নিজেই দেন); অ্যাডমিন অনুমোদন দিলে অ্যাকাউন্ট হয়। সরাসরি রেজিস্টার
+# করা যায় না — অনুমোদন ছাড়া লগইন হয় না।
 # অ্যাডমিন: একজনই (মালিক)। ইমেইল ডিফল্ট admin@gmail.com, পাসওয়ার্ডের
 # ডিফল্ট মালিকের দেওয়া; দুটোই /admin/settings থেকে বদলানো যায়
 # (পাসওয়ার্ড বদলাতে বর্তমান পাসওয়ার্ড লাগে)।
@@ -2337,7 +2398,6 @@ function pvUpdate() {
   var link = l ? l.value.trim() : '';
   pvSetCount('titleCount', t ? t.value.length : 0, 60);
   pvSetCount('textCount', x ? x.value.length : 0, 90);
-  var card = document.getElementById('pvCard');
   var cta = document.getElementById('pvCta');
   var state = document.getElementById('pvState');
   var house = !title && !window._pvFileSrc && !url;
@@ -2345,7 +2405,6 @@ function pvUpdate() {
     pvSetText('pvTitle', 'মাত্র দশ টাকায় বিজ্ঞাপন দিন', '', false);
     pvSetText('pvText', 'এখান থেকে বুক করুন', '', false);
     if (cta) cta.textContent = 'বুক করুন';
-    if (card) card.href = 'https://shobder-shohor-dashboard.onrender.com/advertise';
     if (state) state.textContent = 'বিজ্ঞাপন হাউস';
     pvShowMedia('', false);
   } else {
@@ -2354,7 +2413,6 @@ function pvUpdate() {
     var bt = document.getElementById('adBtnType');
     var chosen = bt ? bt.value : 'website';
     if (cta) cta.innerHTML = adCtaHtml(link, chosen);
-    if (card) card.href = adNormLink(link, chosen) || '#';
     if (state) state.textContent = 'পেইড বিজ্ঞাপন';
     if (!window._pvFileSrc) pvShowMedia(url, false);
   }
@@ -2434,44 +2492,34 @@ function bkSetText(id, val, fallback) {
   el.textContent = val || fallback;
   el.classList.toggle('ph', !val);
 }
-function bkShowMedia(src, isVideo) {
+function bkShowMedia(src) {
   var img = document.getElementById('bkPvImg');
-  var vid = document.getElementById('bkPvVid');
   var ph = document.getElementById('bkPvPh');
-  if (!img || !vid || !ph) return;
-  if (src && isVideo) {
-    vid.src = src; vid.style.display = 'block';
-    img.style.display = 'none'; ph.style.display = 'none';
-  } else if (src) {
-    img.src = src; img.style.display = 'block';
-    vid.style.display = 'none'; ph.style.display = 'none';
+  if (!img || !ph) return;
+  if (src) {
+    img.src = src; img.style.display = 'block'; ph.style.display = 'none';
   } else {
-    img.style.display = 'none'; vid.style.display = 'none'; ph.style.display = 'flex';
+    img.style.display = 'none'; ph.style.display = 'flex';
   }
 }
 function bkUpdate() {
   var t = document.getElementById('bkTitle');
   var x = document.getElementById('bkText');
-  var u = document.getElementById('bkImgUrl');
   var l = document.getElementById('bkLink');
   var title = t ? t.value.trim() : '';
   var text = x ? x.value.trim() : '';
-  var url = u ? u.value.trim() : '';
   var link = l ? l.value.trim() : '';
   bkSetText('bkPvTitle', title, 'শিরোনাম লিখুন');
   bkSetText('bkPvText', text, 'এক লাইনে বিজ্ঞাপনের কথা লিখুন');
   var bt = document.getElementById('bkType');
   var chosen = bt ? bt.value : 'website';
-  var card = document.getElementById('bkPvCard');
-  if (card) card.href = adNormLink(link, chosen) || '#';
   var cta = document.getElementById('bkPvCta');
   if (cta) cta.innerHTML = adCtaHtml(link, chosen);
-  if (!window._bkFileSrc) bkShowMedia(url, false);
+  if (!window._bkFileSrc) bkShowMedia('');
 }
 function bkPickFile(f) {
   var picked = document.getElementById('bkPicked');
   var thumb = document.getElementById('bkThumb');
-  var kind = document.getElementById('bkKind');
   var nameEl = document.getElementById('bkFileName');
   if (!f) {
     window._bkFileSrc = '';
@@ -2481,20 +2529,17 @@ function bkPickFile(f) {
   }
   if (nameEl) nameEl.textContent = f.name;
   if (picked) picked.style.display = 'flex';
-  var isVideo = f.type.indexOf('video') === 0;
-  if (thumb) thumb.style.display = isVideo ? 'none' : 'block';
-  if (kind) kind.style.display = isVideo ? 'flex' : 'none';
   var r = new FileReader();
   r.onload = function(ev) {
     window._bkFileSrc = ev.target.result;
-    if (!isVideo && thumb) thumb.src = ev.target.result;
-    bkShowMedia(ev.target.result, isVideo);
+    if (thumb) { thumb.src = ev.target.result; thumb.style.display = 'block'; }
+    bkShowMedia(ev.target.result);
     bkUpdate();
   };
   r.readAsDataURL(f);
 }
 function bkInit() {
-  ['bkTitle', 'bkText', 'bkImgUrl', 'bkLink'].forEach(function(id) {
+  ['bkTitle', 'bkText', 'bkLink'].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('input', bkUpdate);
   });
@@ -2591,10 +2636,11 @@ def handle_preflight():
 
 # লগইন ছাড়া ড্যাশবোর্ডের কোনো পাতা খোলে না। খোলা থাকে শুধু: লগইন,
 # লগআউট, স্বাস্থ্য-পরীক্ষা, বিজ্ঞাপনের API (গেটওয়ে পড়ে), আপলোড করা
-# ছবি, আর বিজ্ঞাপন বুক করার ফর্ম (/advertise — বিজ্ঞাপনদাতারা লগইন
-# ছাড়াই বুক করেন)।
+# ছবি, বিজ্ঞাপন বুক করার ফর্ম (/advertise — বিজ্ঞাপনদাতারা লগইন
+# ছাড়াই বুক করেন), আর লেখক হওয়ার আবেদন (/join — লেখক নিজে ফর্ম
+# পূরণ করেন, অ্যাডমিন অনুমোদন দিলে অ্যাকাউন্ট হয়)।
 _PUBLIC_ENDPOINTS = {"health", "api_ads", "uploaded_file", "advertise",
-                    "login", "logout", "static"}
+                    "join", "login", "logout", "static"}
 
 
 @app.before_request
@@ -2656,7 +2702,7 @@ def login():
     <input type="password" name="password" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
     <button type="submit" class="btn-solid" style="width:100%">ঢুকুন</button>
   </form>
-  <p class="empty" style="margin-top:18px">লেখকের অ্যাকাউন্ট অ্যাডমিন বানিয়ে দেন।</p>
+  <p class="empty" style="margin-top:18px">লেখক হতে চান? <a href="/join">আবেদন করুন</a></p>
 </div>
 """
     return page("লগইন", "/login", body)
@@ -2667,6 +2713,99 @@ def logout():
     session.clear()
     flash("লগআউট হয়েছে")
     return redirect(url_for("login"))
+
+
+def _writer_role(gender):
+    """লিঙ্গ অনুযায়ী লেখক/লেখিকা — না দিলে খালি।"""
+    g = (gender or "").strip()
+    if g == "মহিলা":
+        return "লেখিকা"
+    if g == "পুরুষ":
+        return "লেখক"
+    return ""
+
+
+@app.route("/join", methods=["GET", "POST"])
+def join():
+    """লেখক হওয়ার আবেদন — লগইন ছাড়াই খোলা। লেখক নিজে ফর্ম পূরণ করেন:
+    নাম, লিঙ্গ, ঠিকানা, NID, মোবাইল, নমুনা লেখা, ছবি, লগইন ইমেইল আর
+    নিজের পাসওয়ার্ড। জমা হলে শুধু আবেদন হয় — অ্যাডমিন অনুমোদন দিলে
+    তবেই অ্যাকাউন্ট হয়, তার আগে লগইন হয় না। পাসওয়ার্ডের হ্যাশটাই
+    শুধু জমা থাকে, আসল পাসওয়ার্ড কোথাও লেখা হয় না।"""
+    if request.method == "POST":
+        data = load_data()
+        name = (request.form.get("name") or "").strip()
+        gender = (request.form.get("gender") or "").strip()
+        username = (request.form.get("username") or "").strip().lower()
+        password = request.form.get("password") or ""
+        mobile = (request.form.get("mobile") or "").strip()
+        nid = (request.form.get("nid") or "").strip()
+        address = (request.form.get("address") or "").strip()
+        sample1 = (request.form.get("sample1") or "").strip()
+        sample2 = (request.form.get("sample2") or "").strip()
+        ok = bool(name and mobile and nid and address and sample1
+                  and "@" in username and password)
+        if ok and (find_user(data, username)
+                   or username == admin_email().lower()
+                   or any((a.get("username") or "").lower() == username
+                          for a in data.get("writer_applications", []))):
+            ok = False
+        if not ok:
+            flash("সব ঘর পূরণ করুন — ইমেইলটি আগে থেকে থাকলে চলবে না")
+            return redirect(url_for("join"))
+        up = upload_to_cloudinary(request.files.get("photo_file"))
+        photo = up or (request.form.get("photo") or "").strip()
+        aid = data.get("next_application_id", 1)
+        data.setdefault("writer_applications", []).append({
+            "id": aid, "username": username, "name": name, "gender": gender,
+            "photo": photo, "password_hash": generate_password_hash(password),
+            "mobile": mobile, "nid": nid, "address": address,
+            "samples": [s for s in (sample1, sample2) if s],
+            "created": now_str(),
+        })
+        data["next_application_id"] = aid + 1
+        save_data(data)
+        body = """
+<div class="empty-hero">
+  <div class="eh-ic">✓</div>
+  <h2>আবেদন পাঠানো হয়েছে</h2>
+  <p>অ্যাডমিন অনুমোদন দিলে লগইন করতে পারবেন।</p>
+</div>
+"""
+        return page("লেখক হওয়ার আবেদন", "", body)
+    body = f"""
+<div class="card" style="max-width:480px;margin:24px auto;padding:8px 20px 24px">
+  <h2>লেখক হোন</h2>
+  <form method="post" enctype="multipart/form-data">
+    <label>নাম</label>
+    <input type="text" name="name" placeholder="আপনার নাম" required>
+    <label>লিঙ্গ</label>
+    <select name="gender">
+      <option value="">লিঙ্গ</option>
+      <option value="মহিলা">মহিলা</option>
+      <option value="পুরুষ">পুরুষ</option>
+      <option value="অন্যান্য">অন্যান্য</option>
+    </select>
+    {_photo_field_html("", "")}
+    <label>ঠিকানা</label>
+    <input type="text" name="address" placeholder="ঠিকানা" required>
+    <label>মোবাইল</label>
+    <input type="text" name="mobile" placeholder="মোবাইল নম্বর" required>
+    <label>NID</label>
+    <input type="text" name="nid" placeholder="NID নম্বর" required>
+    <label>নমুনা লেখা ১</label>
+    <textarea name="sample1" placeholder="লেখার নমুনা…" required></textarea>
+    <label>নমুনা লেখা ২</label>
+    <textarea name="sample2" placeholder="লেখার নমুনা…"></textarea>
+    <label>ইমেইল (লগইন)</label>
+    <input type="email" name="username" placeholder="ইমেইল" required>
+    <label>পাসওয়ার্ড</label>
+    <input type="password" name="password" placeholder="নিজের পাসওয়ার্ড দিন" required autocomplete="new-password">
+    <button type="submit" class="btn-solid" style="width:100%">আবেদন পাঠান</button>
+  </form>
+</div>
+"""
+    return page("লেখক হোন", "", body)
 
 
 def _writer_photo_html(u):
@@ -2776,16 +2915,55 @@ def writers_page():
             save_data(data)
             flash("হাউস ব্যানার বদলানো হয়েছে")
             return redirect(url_for("writers_page"))
+        if form == "approve_app":
+            # আবেদন অনুমোদন — আবেদনকারীর নিজের দেওয়া ইমেইল/পাসওয়ার্ডেই
+            # অ্যাকাউন্ট হয় (হ্যাশটাই নেওয়া হয়, আসল পাসওয়ার্ড নয়)।
+            try:
+                aid = int(request.form.get("app_id") or 0)
+            except (TypeError, ValueError):
+                aid = 0
+            app = next((a for a in data.get("writer_applications", [])
+                        if a.get("id") == aid), None)
+            if app and not find_user(data, app.get("username", "")):
+                uid = data.get("next_user_id", 1)
+                data.setdefault("users", []).append({
+                    "id": uid, "username": (app.get("username") or "").lower(),
+                    "name": app.get("name", ""), "photo": app.get("photo", ""),
+                    "password_hash": app.get("password_hash", ""),
+                    "mobile": app.get("mobile", ""), "nid": app.get("nid", ""),
+                    "address": app.get("address", ""),
+                    "samples": [s for s in (app.get("samples") or []) if str(s).strip()],
+                    "active": True, "gender": app.get("gender", ""),
+                })
+                data["next_user_id"] = uid + 1
+                data["writer_applications"] = [
+                    a for a in data.get("writer_applications", []) if a.get("id") != aid]
+                save_data(data)
+                flash("লেখক অনুমোদন হয়েছে")
+            else:
+                flash("আবেদনটি পাওয়া যায়নি বা ইমেইলটি আগে থেকে আছে")
+            return redirect(url_for("writers_page"))
+        if form == "reject_app":
+            try:
+                aid = int(request.form.get("app_id") or 0)
+            except (TypeError, ValueError):
+                aid = 0
+            data["writer_applications"] = [
+                a for a in data.get("writer_applications", []) if a.get("id") != aid]
+            save_data(data)
+            flash("আবেদন বাতিল হয়েছে")
+            return redirect(url_for("writers_page"))
     users = sorted(data.get("users", []), key=lambda u: (u.get("name") or "").lower())
     rows = ""
     for u in users:
         st = _writer_stats(data, u.get("name", ""))
         status = "চালু" if u.get("active", True) else "বন্ধ"
+        role = _writer_role(u.get("gender", ""))
         rows += (
             f'<div class="earn-row">{_writer_photo_html(u)}'
             '<span class="er-body">'
             f'<span class="er-name">{escape(u.get("name", ""))}</span>'
-            f'<span class="er-meta">{escape(u.get("username", ""))} • {status} • '
+            f'<span class="er-meta">{(escape(role) + " • ") if role else ""}{escape(u.get("username", ""))} • {status} • '
             f'{bn_num(st["stories"])} গল্প • {bn_num(st["chapters"])} পর্ব • '
             f'{bn_num(st["views"])} ভিউ</span></span>'
             f'<span class="row-actions">'
@@ -2799,11 +2977,45 @@ def writers_page():
         )
     if not rows:
         rows = '<p class="empty">এখনো কোনো লেখক নেই।</p>'
+    # অনুমোদনের অপেক্ষায় থাকা আবেদন — শুধু অ্যাডমিন দেখেন। NID আর
+    # ঠিকানা তালিকায় নয়, ভেতরের বিস্তারিত অংশে থাকে।
+    apps = sorted(data.get("writer_applications", []),
+                  key=lambda a: (a.get("created", ""), a.get("id", 0)))
+    apps_html = ""
+    for a in apps:
+        role = _writer_role(a.get("gender", ""))
+        samples_html = "".join(
+            f'<div class="chapter">{escape(s)}</div>'
+            for s in (a.get("samples") or []) if str(s).strip())
+        apps_html += (
+            f'<details class="card" style="padding:12px 20px;margin-bottom:10px">'
+            f'<summary><b>{escape(a.get("name", ""))}</b>'
+            f'{" · " + escape(role) if role else ""}'
+            f' · {escape(a.get("username", ""))}'
+            f' · {escape(a.get("mobile", ""))}'
+            f' · {escape(a.get("created", ""))}</summary>'
+            f'<p class="meta">NID: {escape(a.get("nid", ""))}</p>'
+            f'<p class="meta">ঠিকানা: {escape(a.get("address", ""))}</p>'
+            f'{samples_html}'
+            f'<span class="row-actions">'
+            f'<form method="post"><input type="hidden" name="form" value="approve_app">'
+            f'<input type="hidden" name="app_id" value="{a.get("id", 0)}">'
+            f'<button type="submit" class="mini-btn">অনুমোদন</button></form>'
+            f'<form method="post" onSubmit="return confirm(\'এই আবেদন বাতিল করবেন?\')">'
+            f'<input type="hidden" name="form" value="reject_app">'
+            f'<input type="hidden" name="app_id" value="{a.get("id", 0)}">'
+            f'<button type="submit" class="mini-btn danger">বাতিল</button></form>'
+            f'</span></details>'
+        )
+    if apps_html:
+        apps_html = (f'<div class="sec"><span>আবেদন — অনুমোদনের অপেক্ষায় '
+                     f'({bn_num(len(apps))})</span></div>' + apps_html)
     banner = (data.get("settings", {}).get("house_banner") or {})
     body = f"""
 <h2>লেখক লেখিকা <span class="h2-count">{bn_num(len(users))}</span></h2>
 <div class="sl-rule"></div>
 {rows}
+{apps_html}
 <div class="sec"><span>নতুন লেখক</span></div>
 <div class="card" style="padding:8px 20px 24px">
   <form method="post" enctype="multipart/form-data">
@@ -3267,11 +3479,12 @@ def manage_stories():
     return page("গল্প পরিচালনা", "/manage/stories", body)
 
 
-def author_badge(name, author):
+def author_badge(name, author, gender=""):
     """গল্পের লেখক/লেখিকা কমেন্ট বা রিপ্লাই দিলে নামের পাশে ছোট ব্যাজ।
-    লেখকের লিঙ্গ কোথাও সংরক্ষিত থাকে না, তাই ব্যাজের লেখা একটাই — "লেখক"।"""
+    লিঙ্গ জানা থাকলে ব্যাজ সেই অনুযায়ী — লেখিকা/লেখক; না জানা থাকলে
+    আগের মতোই "লেখক"।"""
     if (author or "").strip() and (name or "").strip().lower() == author.strip().lower():
-        return '<span class="author-badge">লেখক</span>'
+        return '<span class="author-badge">' + ("লেখিকা" if (gender or "").strip() == "মহিলা" else "লেখক") + '</span>'
     return ""
 
 
@@ -3295,6 +3508,10 @@ def story_detail(story_id):
     if not chapters_html:
         chapters_html = '<p class="empty">এখনো কোনো পর্ব নেই।</p>'
     author = (s.get("author", "") or "").strip()
+    author_gender = next(
+        (u.get("gender", "") for u in data.get("users", [])
+         if (u.get("name", "") or "").strip().lower() == author.lower()),
+        "")
     comments_html = ""
     cmts = s.get("comments", [])
     for idx in sorted(range(len(cmts)), key=lambda i: (cmts[i].get("created", ""), i), reverse=True):
@@ -3306,7 +3523,7 @@ def story_detail(story_id):
             replies_html += (
                 f'<div class="reply">{avatar(r.get("name", "পাঠক"))}'
                 f'<div class="cbody"><div class="cbubble">'
-                f'<b>{escape(r.get("name", "পাঠক"))}</b>{author_badge(r.get("name", "পাঠক"), author)} '
+                f'<b>{escape(r.get("name", "পাঠক"))}</b>{author_badge(r.get("name", "পাঠক"), author, author_gender)} '
                 f'<span class="meta">{escape(r.get("created", ""))}</span>'
                 f'<p>{escape(r["text"])}</p></div>'
                 f'<div class="c-actions">'
@@ -3322,7 +3539,7 @@ def story_detail(story_id):
         comments_html += (
             f'<div class="cmt" id="comment-{idx}"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
             f'<div class="cbody"><div class="cbubble">'
-            f'<b>{escape(c.get("name", "পাঠক"))}</b>{author_badge(c.get("name", "পাঠক"), author)} '
+            f'<b>{escape(c.get("name", "পাঠক"))}</b>{author_badge(c.get("name", "পাঠক"), author, author_gender)} '
             f'<span class="meta">{escape(c.get("created", ""))}</span>'
             f'<p>{escape(c["text"])}</p></div>'
             f'<div class="c-actions">'
@@ -3813,7 +4030,7 @@ def ads_page():
     <div class="pv-avatar">শ</div>
     <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
   </div>
-  <a class="pv-banner" id="pvCard" href="{ADVERTISE_URL}" target="_blank" rel="noopener">
+  <div class="pv-banner" id="pvCard">
     <div class="pv-media">
       <img id="pvImg" alt="" style="display:none">
       <video id="pvVid" muted loop playsinline style="display:none"></video>
@@ -3825,7 +4042,7 @@ def ads_page():
       <div class="pv-text" id="pvText">এখান থেকে বুক করুন</div>
       <span class="pv-cta" id="pvCta">বুক করুন</span>
     </div>
-  </a>
+  </div>
 <div class="card">
   <form method="post" enctype="multipart/form-data">
     <div class="field">
@@ -3915,21 +4132,24 @@ def advertise():
         mobile = (request.form.get("mobile") or "").strip()
         title = (request.form.get("title") or "").strip()
         text = (request.form.get("text") or "").strip()
-        image_url = (request.form.get("image_url") or "").strip()
         link = normalize_ad_link((request.form.get("link") or "").strip(),
                                  (request.form.get("button_type") or "website").strip())
         if not (name and mobile and title):
             flash("নাম, মোবাইল আর শিরোনাম দিন")
             return redirect(url_for("advertise"))
         bid = data.get("next_booking_id", 1)
-        up_img, up_vid = save_media(request.files.get("media"), bid)
-        if up_img:
-            image_url = up_img
-        elif image_url:
-            image_url = resolve_cover_url(image_url)
+        # ছবিই শুধু — ভিডিও ফাইল এলেও জমা হয় না, লিংক থেকে ছবিও নয়।
+        media_file = request.files.get("media")
+        up_img = None
+        if media_file and getattr(media_file, "filename", ""):
+            _mn = secure_filename(media_file.filename)
+            _ext = _mn.rsplit(".", 1)[-1].lower() if "." in _mn else ""
+            if _ext in COVER_IMG_EXT:
+                up_img, _up_vid = save_media(media_file, bid)
+        image_url = up_img or ""
         data.setdefault("ad_bookings", []).append({
             "id": bid, "name": name, "mobile": mobile, "title": title,
-            "text": text, "image_url": image_url, "video_url": up_vid or "",
+            "text": text, "image_url": image_url, "video_url": "",
             "link": link, "status": "pending", "created": now_str(),
         })
         data["next_booking_id"] = bid + 1
@@ -3948,10 +4168,9 @@ def advertise():
     <div class="pv-avatar">শ</div>
     <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
   </div>
-  <a class="pv-banner" id="bkPvCard" href="#" target="_blank" rel="noopener">
+  <div class="pv-banner" id="bkPvCard">
     <div class="pv-media">
       <img id="bkPvImg" alt="" style="display:none">
-      <video id="bkPvVid" muted loop playsinline style="display:none"></video>
       <div class="pv-ph" id="bkPvPh">{MEGAPHONE}</div>
     </div>
     <div class="pv-body">
@@ -3960,7 +4179,7 @@ def advertise():
       <div class="pv-text" id="bkPvText">এক লাইনে বিজ্ঞাপনের কথা লিখুন</div>
       <span class="pv-cta" id="bkPvCta">{ICON_WEB}<span>Visit Website</span></span>
     </div>
-  </a>
+  </div>
 <div class="card">
   <form method="post" enctype="multipart/form-data">
     <div class="field">
@@ -3974,24 +4193,19 @@ def advertise():
     <div class="field">
       <label class="file-drop" for="bkMedia" id="bkFileDrop">
         <div class="fd-ic">{ICON_IMG}</div>
-        <div class="fd-t">ছবি বা ভিডিও যোগ করুন</div>
-        <div class="fd-s">সর্বোচ্চ ১৬ MB</div>
-        <input type="file" id="bkMedia" name="media" accept="image/*,video/*">
+        <div class="fd-t">ছবি যোগ করুন</div>
+        <div class="fd-s">১২০০ × ৬২৮ • সর্বোচ্চ ১৬ MB</div>
+        <input type="file" id="bkMedia" name="media" accept="image/*">
       </label>
       <div class="file-picked" id="bkPicked" style="display:none">
         <img id="bkThumb" alt="" style="display:none">
-        <span class="file-kind" id="bkKind" style="display:none">ভিডিও</span>
         <span id="bkFileName"></span>
         <button type="button" id="bkRemove">সরান</button>
       </div>
     </div>
     <div class="field">
-      <label for="bkImgUrl">ছবির লিংক</label>
-      <input type="text" id="bkImgUrl" name="image_url" placeholder="https://res.cloudinary.com/…">
-    </div>
-    <div class="field">
       <label for="bkTitle">শিরোনাম</label>
-      <input type="text" id="bkTitle" name="title" placeholder="যেমন: মাত্র দশ টাকায় বিজ্ঞাপন দিন" required>
+      <input type="text" id="bkTitle" name="title" required>
     </div>
     <div class="field">
       <label for="bkText">ছোট লেখা</label>
