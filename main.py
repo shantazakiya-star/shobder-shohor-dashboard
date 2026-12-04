@@ -904,6 +904,46 @@ button:active, .btn:active { transform: translateY(0); }
   .cover-thumb { width: 56px; height: 74px; }
   .write-paper { padding: 20px 16px 18px; border-radius: 20px; }
 }
+/* ——— হোম (শরীফ) — গবেষণা থেকে নেওয়া: Substack-এর Feature হিরো,
+   Ghost ম্যাগাজিনের লিড + নম্বর-দেওয়া ছোট সারি, Medium-এর বড় সেরিফ
+   শিরোনাম + পিল বোতাম, NYT-এর চিকন রেখা + ছোট বাইলাইন, Wattpad-এর
+   ছোট করে পড়ার মতো মেটা, Tabler/shadcn-এর শান্ত পিল-পরিসংখ্যান।
+   শুধু হোম পেজেই ব্যবহৃত হয়; বিজ্ঞাপনের পেজ ছোঁয়া হয়নি। ——— */
+.home-hero { padding: 36px 24px 26px; border-radius: 26px; }
+.home-hero .hero-title { display: block; font-size: 2.05rem; line-height: 1.45; }
+.home-hero .hero-kicker { letter-spacing: 2px; }
+.hero-mark {
+  position: absolute; right: 10px; top: -24px; z-index: 0;
+  font-size: 9rem; line-height: 1; font-weight: 700; color: rgba(255,255,255,.14);
+  pointer-events: none;
+}
+.hero-excerpt {
+  position: relative; z-index: 1; color: rgba(255,255,255,.88);
+  font-size: 1rem; line-height: 1.8; margin: 10px 0 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.home-stats { margin: 2px 0 4px; }
+.home-no { color: var(--rose); margin-right: 8px; font-size: .95rem; }
+.home-more { display: block; text-align: right; margin-top: 14px; font-weight: 600; color: var(--rose); font-size: .95rem; }
+.home-more:hover { color: var(--rose-deep); }
+/* ——— আয় (হোম): লেখিকা অনুযায়ী হিসাব — মোট আয় + প্রতি লেখিকার সারি।
+   একটাই উজ্জ্বল সংখ্যা (গোলাপি মোট আয়); বাকি সব শান্ত। ——— */
+.earn-total { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 2px 12px; border-bottom: 1px solid var(--line); }
+.earn-total > span:first-child { font-weight: 700; color: var(--ink); }
+.earn-total .et-amt { font-size: 1.6rem; font-weight: 700; color: var(--rose); }
+.earn-note { font-size: .88rem; color: var(--muted); margin: 10px 0 2px; }
+.earn-row { display: flex; gap: 12px; align-items: center; padding: 14px 2px; border-bottom: 1px solid var(--line); }
+.earn-row:last-child { border-bottom: none; }
+.earn-row .avatar { flex: none; }
+.earn-row .er-body { flex: 1; min-width: 0; }
+.earn-row .er-name { display: block; font-weight: 700; color: var(--ink); }
+.earn-row .er-meta { display: block; font-size: .85rem; color: var(--muted); }
+.earn-row .er-amt { font-weight: 700; color: var(--rose); font-size: 1.05rem; white-space: nowrap; }
+@media (max-width: 520px) {
+  .home-hero { padding: 28px 18px 22px; border-radius: 22px; }
+  .home-hero .hero-title { font-size: 1.7rem; }
+  .hero-mark { font-size: 6.5rem; top: -14px; }
+}
 """
 
 def _icon(paths, size=15):
@@ -920,7 +960,14 @@ def _nav_icon(paths, size=20):
             'aria-hidden="true"><path d="%s"/></svg>' % (size, size, paths))
 
 
-NAV_HOME = _nav_icon('M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z')
+# Home আইকন (অডিটর/তানভীর) — ইউজারের নতুন নীল ভরা বাড়ি (নমুনা) স্মার্ট করা:
+# একই আকৃতি/ধারণা, মসৃণ গোল কোণ, ভরা, পেশাদার; নীল সরিয়ে
+# fill="currentColor" — নেভে গোলাপি, সক্রিয় পিলে সাদা। কাঁচা নীল PNG নয়।
+NAV_HOME = ('<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" '
+            'aria-hidden="true"><path d="M12 2.4 Q12.6 2.4 13 2.9 L21.6 11 '
+            'Q22.4 11.8 21.7 12.5 Q21.2 13 20.5 13 L19 13 L19 20 Q19 22 17 22 '
+            'L14 22 L14 16.8 L10 16.8 L10 22 L7 22 Q5 22 5 20 L5 13 L3.5 13 '
+            'Q2.8 13 2.3 12.5 Q1.6 11.8 2.4 11 Z"/></svg>')
 NAV_BOOK = _nav_icon('M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z')
 NAV_PEN = _nav_icon('M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z')
 # কমেন্টের নেভ আইকন — ইউজারের পাঠানো লাল বুদবুদ শুধু নমুনা, হুবহু নয়।
@@ -1261,37 +1308,116 @@ def uploaded_file(filename):
 
 @app.route("/")
 def home():
+    # হোম — ম্যাগাজিন হোম: একটাই বড় ফিচার হিরো, তার নিচে শান্ত পিল-পরিসংখ্যান,
+    # তারপর সাম্প্রতিক গল্পের ছোট সারি। গল্প না থাকলেও হিরোই পাতাটা ধরে রাখে।
+    # ফিচার = পিন করা গল্প থাকলে সেটা, না থাকলে সবচেয়ে নতুন গল্প (Substack-এর
+    # Feature মোডের মতো)। নমুনা গল্প যোগ করা হয় না — খালি থাকলে খালি হিরোই দেখায়।
     data = load_data()
     stories = data["stories"]
     chapters = sum(len(s.get("chapters", [])) for s in stories)
     likes = sum(s.get("likes", 0) for s in stories)
     comments = sum(len(s.get("comments", [])) for s in stories)
-    recent = [s for _, s in sorted(enumerate(stories), key=lambda t: (t[1].get("created", ""), t[0]), reverse=True)][:3]
-    cards = ""
-    for i, s in enumerate(recent):
+    views = sum(s.get("views", 0) for s in stories)
+    ordered = [s for _, s in sorted(
+        enumerate(stories),
+        key=lambda t: (1 if t[1].get("pinned") else 0, t[1].get("created", ""), t[0]),
+        reverse=True)]
+    featured = ordered[0] if ordered else None
+    rest = ordered[1:3]
+
+    if featured is None:
+        hero = (
+            '<div class="hero home-hero hero-empty">'
+            '<div class="hero-big">শ</div><div class="hero-rule"></div>'
+            '<div class="hero-title">শব্দের শহর</div>'
+            '<p class="hero-meta">এখনো কোনো গল্প নেই</p>'
+            '<a class="hero-cta" href="/write">প্রথম গল্প লিখুন</a>'
+            '</div>'
+        )
+    else:
+        ex = excerpt_of(featured)
+        ex_html = f'<p class="hero-excerpt">{escape(ex)}</p>' if ex else ""
+        kicker = (featured.get("genre") or "").strip() or "ফিচার গল্প"
+        byline = " • ".join(p for p in (
+            (featured.get("author") or "").strip(),
+            (featured.get("created") or "").strip()) if p)
+        hero = (
+            f'<a class="hero home-hero" href="/story/{featured["id"]}">'
+            f'<span class="hero-mark">{escape(cover_initial(featured))}</span>'
+            f'<span class="hero-kicker">{escape(kicker)}</span>'
+            f'<span class="hero-title">{escape(featured["title"])}</span>'
+            + (f'<p class="hero-meta">{escape(byline)}</p>' if byline else "")
+            + ex_html +
+            f'<span class="hero-counts"><span>{bn_num(len(featured.get("chapters", [])))} পর্ব</span>'
+            f'<span>{bn_num(featured.get("views", 0))} ভিউ</span>'
+            f'<span>♥ {bn_num(featured.get("likes", 0))}</span>'
+            f'<span>{bn_num(len(featured.get("comments", [])))} কমেন্ট</span></span>'
+            '<span class="hero-cta">পড়ুন</span>'
+            '</a>'
+        )
+
+    rows = ""
+    for i, s in enumerate(rest):
         ex = excerpt_of(s)
         ex_html = f'<span class="row-excerpt">{escape(ex)}</span>' if ex else ""
-        cards += (
-            f'<a class="{"feature" if i == 0 else "feed-row"}" href="/story/{s["id"]}">'
-            f'<span class="row-title">{escape(s["title"])}</span>'
+        rows += (
+            f'<a class="story-row" href="/story/{s["id"]}">'
+            f'{cover_thumb(s)}'
+            '<span class="row-body">'
+            f'<span class="row-title"><span class="home-no">{bn_num(i + 1)}</span>'
+            f'{escape(s["title"])}</span>'
             f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))}</span>'
             f'{ex_html}'
-            f'<span class="row-counts">{len(s.get("chapters", []))} পর্ব • ♥ {s.get("likes", 0)} • '
-            f'{len(s.get("comments", []))} কমেন্ট</span>'
-            f'</a>'
+            f'<span class="row-counts">{bn_num(len(s.get("chapters", [])))} পর্ব • '
+            f'{bn_num(s.get("views", 0))} ভিউ • '
+            f'♥ {bn_num(s.get("likes", 0))} • {bn_num(len(s.get("comments", [])))} কমেন্ট</span>'
+            '</span></a>'
         )
-    if not cards:
-        cards = '<p class="empty">এখনো কোনো গল্প নেই।</p>'
+    list_html = ""
+    if rows:
+        list_html = '<div class="sec"><span>সাম্প্রতিক গল্প</span></div>' + rows
+    more_html = '<a class="home-more" href="/stories">সব গল্প দেখুন →</a>' if stories else ""
+    # আয় — লেখিকা অনুযায়ী। বিজ্ঞাপনের হার এখনো ঠিক হয়নি, আসল আয়ের ডেটাও
+    # নেই — তাই সবার আয় ৳০ দেখায়; হার ঠিক হলে ভিউ/লাইক/কমেন্ট থেকে হিসাব
+    # হবে। কোনো হার বা টাকার অঙ্ক বানানো হয়নি — ভিউ/লাইক/কমেন্টের সংখ্যাই
+    # আসল ডেটা থেকে নেওয়া।
+    by_author = {}
+    for s in stories:
+        a = (s.get("author") or "").strip() or "শব্দের শহর"
+        t = by_author.setdefault(a, {"views": 0, "likes": 0, "comments": 0, "stories": 0})
+        t["views"] += s.get("views", 0)
+        t["likes"] += s.get("likes", 0)
+        t["comments"] += len(s.get("comments", []))
+        t["stories"] += 1
+    earn_rows = ""
+    for a, t in sorted(by_author.items(), key=lambda kv: (-kv[1]["views"], kv[0])):
+        earn_rows += (
+            f'<div class="earn-row">{avatar_cm(a)}'
+            '<span class="er-body">'
+            f'<span class="er-name">{escape(a)}</span>'
+            f'<span class="er-meta">{bn_num(t["stories"])} গল্প • {bn_num(t["views"])} ভিউ • '
+            f'{bn_num(t["likes"])} লাইক • {bn_num(t["comments"])} কমেন্ট</span>'
+            '</span><span class="er-amt">৳০</span></div>'
+        )
+    earn_html = (
+        '<div class="sec"><span>আয়</span></div>'
+        '<div class="earn-total"><span>মোট আয়</span>'
+        '<span class="et-amt">৳০</span></div>'
+        '<p class="earn-note">বিজ্ঞাপনের হার অনুযায়ী ভিউ, লাইক ও কমেন্ট থেকে হিসাব হবে — হার এখনো ঠিক হয়নি।</p>'
+        + earn_rows
+    )
     body = f"""
-<div class="stats">
-  <div class="stat"><div class="num">{len(stories)}</div><div class="lbl">গল্প</div></div>
-  <div class="stat"><div class="num">{chapters}</div><div class="lbl">পর্ব</div></div>
-  <div class="stat"><div class="num">{likes}</div><div class="lbl">লাইক</div></div>
-  <div class="stat"><div class="num">{comments}</div><div class="lbl">কমেন্ট</div></div>
+{hero}
+<div class="stat-pills home-stats">
+  <span><b>{bn_num(len(stories))}</b>গল্প</span>
+  <span><b>{bn_num(chapters)}</b>পর্ব</span>
+  <span><b>{bn_num(views)}</b>ভিউ</span>
+  <span><b>{bn_num(likes)}</b>লাইক</span>
+  <span><b>{bn_num(comments)}</b>কমেন্ট</span>
 </div>
-<p class="mini-label">সাম্প্রতিক</p>
-{cards}
-<p><a class="btn-solid" href="/write">＋ নতুন গল্প</a></p>
+{list_html}
+{more_html}
+{earn_html}
 """
     return page("হোম", "/", body)
 
