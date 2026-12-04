@@ -3765,17 +3765,9 @@ def writers_page():
             f'<a class="wc-photo" href="/writers/{u["id"]}" aria-label="{escape(u.get("name", ""))}">{_writer_card_photo_html(u)}</a>'
             f'<div class="wc-name-row"><a class="wc-name" href="/writers/{u["id"]}">{escape(u.get("name", ""))}</a>'
             f'{VERIFIED_BADGE_SVG if active else ""}'
-            f'<a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a>'
-            f'{"<span class=\"w-pill off\">বন্ধ</span>" if not active else ""}</div>'
+            f'<a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a></div>'
             f'<div class="wc-email">{escape(u.get("username", ""))}</div>'
-            f'<div class="wc-stats">{ig_stat}<span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b></span></div>'
-            f'<div class="wc-admin">'
-            f'<form method="post" action="/writers/{u["id"]}/toggle">'
-            f'<button type="submit" class="wc-admin-btn">{"বন্ধ করুন" if active else "চালু করুন"}</button></form>'
-            f'<form method="post" action="/writers/{u["id"]}/delete" '
-            f'onSubmit="return confirm(\'এই লেখককে মুছে ফেলবেন?\')">'
-            f'<button type="submit" class="wc-admin-btn danger">মুছুন</button></form>'
-            f'</div></article>'
+            f'<div class="wc-stats">{ig_stat}<span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b></span></div></article>'
         )
     if not rows:
         rows = '<p class="empty">এখনো কোনো লেখক নেই।</p>'
@@ -3862,8 +3854,7 @@ def writer_profile(user_id):
   <span class="wc-photo">{_writer_card_photo_html(u)}</span>
   <div class="wc-name-row"><span class="wc-name">{escape(name)}</span>
   {VERIFIED_BADGE_SVG if active else ""}
-  <a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a>
-  {"<span class=\"w-pill off\">বন্ধ</span>" if not active else ""}</div>
+  <a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a></div>
   <div class="wc-email">{escape(u.get("username", ""))}</div>
   <div class="wc-stats">{ig_stat}
     <span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b> গল্প</span>
@@ -3944,6 +3935,14 @@ def edit_writer(user_id):
     <input type="password" name="password" placeholder="নতুন পাসওয়ার্ড">
     <button type="submit" class="btn-solid">সংরক্ষণ করুন</button>
   </form>
+  <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;gap:10px">
+    <form method="post" action="/writers/{user_id}/toggle">
+      <button type="submit" class="wc-admin-btn">{"বন্ধ করুন" if u.get("active", True) else "চালু করুন"}</button>
+    </form>
+    <form method="post" action="/writers/{user_id}/delete" onSubmit="return confirm('এই লেখককে মুছে ফেলবেন?')">
+      <button type="submit" class="wc-admin-btn danger">মুছুন</button>
+    </form>
+  </div>
 </div>
 """
     return page("প্রোফাইল", "/writers", body)
@@ -4495,7 +4494,7 @@ ICON_SEARCH = _icon('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'
 # শুধু ব্যাজের #ba497b → সাইটের রোজ #8e2a46। ছবি (embedded <image>)
 # নেওয়া হয়নি — প্রত্যেক কার্ডে লেখকের নিজের ছবি বসে।
 VERIFIED_BADGE_SVG = ('<span class="wc-verified" title="ভেরিফায়েড লেখক">'
-    '<svg viewBox="0 0 64.41 65.33" aria-hidden="true"><g transform="translate(-1008.99 -1358.48)"><path fill="#8e2a46" d="M1068.69,1382.81l-.96-.46c-3.35-1.6-5.23-5.23-4.6-8.89l.18-1.05c1.15-6.65-5.71-11.81-11.78-8.86l-.96.47c-3.34,1.63-7.35.83-9.81-1.95l-.71-.8c-4.48-5.05-12.79-2.9-14.27,3.69l-.23,1.04c-.81,3.62-3.93,6.26-7.64,6.46l-1.07.06c-6.74.35-10.24,8.19-6.01,13.45l.67.83c2.33,2.89,2.44,6.98.28,10l-.62.87c-3.93,5.49.02,13.12,6.77,13.09h1.07c3.71-.02,6.98,2.44,8,6.01l.29,1.03c1.85,6.49,10.27,8.16,14.45,2.87l.66-.84c2.3-2.91,6.26-3.94,9.69-2.5l.98.41c6.23,2.61,12.78-2.94,11.25-9.51l-.24-1.04c-.84-3.62.83-7.35,4.08-9.13l.94-.51c5.92-3.24,5.67-11.83-.42-14.73Z"/></g></svg>'
+    '<svg viewBox="0 0 64.41 65.33" aria-hidden="true"><g transform="translate(-1008.99 -1358.48)"><path fill="#8e2a46" d="M1068.69,1382.81l-.96-.46c-3.35-1.6-5.23-5.23-4.6-8.89l.18-1.05c1.15-6.65-5.71-11.81-11.78-8.86l-.96.47c-3.34,1.63-7.35.83-9.81-1.95l-.71-.8c-4.48-5.05-12.79-2.9-14.27,3.69l-.23,1.04c-.81,3.62-3.93,6.26-7.64,6.46l-1.07.06c-6.74.35-10.24,8.19-6.01,13.45l.67.83c2.33,2.89,2.44,6.98.28,10l-.62.87c-3.93,5.49.02,13.12,6.77,13.09h1.07c3.71-.02,6.98,2.44,8,6.01l.29,1.03c1.85,6.49,10.27,8.16,14.45,2.87l.66-.84c2.3-2.91,6.26-3.94,9.69-2.5l.98.41c6.23,2.61,12.78-2.94,11.25-9.51l-.24-1.04c-.84-3.62.83-7.35,4.08-9.13l.94-.51c5.92-3.24,5.67-11.83-.42-14.73Z"/><polyline fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="1029.5 1391.15 1037.65 1399.29 1053.45 1383.49"/></g></svg>'
     "</span>")
 ICON_EDIT_PENCIL = '<svg viewBox="0 0 52.86 54.0" aria-hidden="true"><g transform="translate(-1132.06 -1364.15)"><path fill="#a3a3a3" d="M1147.54,1389.65l23-23.04c1.59-1.59,3.71-2.46,5.97-2.46s4.36.87,5.95,2.46c1.59,1.59,2.46,3.7,2.46,5.95s-.87,4.36-2.46,5.95l-22.99,22.99-11.77.13-.16-11.99ZM1151.39,1397.85l6.47-.08,16.92-16.9-6.59-6.59-16.88,16.9.08,6.67ZM1177.44,1378.22l2.35-2.35c.89-.89,1.37-2.06,1.37-3.32,0-1.24-.49-2.41-1.37-3.27-.89-.89-2.06-1.37-3.31-1.37s-2.41.47-3.31,1.37l-2.34,2.34,6.6,6.6Z"/><path fill="#a3a3a3" d="M1146.76,1418.15c-8.11,0-14.7-6.6-14.7-14.7v-21.44c0-8.11,6.6-14.7,14.7-14.7h9.07c1.44,0,2.6,1.17,2.6,2.6s-1.17,2.6-2.6,2.6h-9.07c-5.23,0-9.49,4.26-9.49,9.49v21.44c0,5.23,4.26,9.49,9.49,9.49h21.44c5.23,0,9.49-4.26,9.49-9.49v-11.36c0-1.44,1.17-2.6,2.6-2.6s2.6,1.17,2.6,2.6v11.36c0,8.11-6.6,14.7-14.7,14.7h-21.44Z"/></g></svg>'
 ICON_INSTAGRAM = '<svg viewBox="0 0 52.78 52.78" aria-hidden="true"><g transform="translate(-554.56 -1564.72)"><path fill="#a3a3a3" d="M580.95,1607.79c-9.2,0-16.68-7.48-16.68-16.68s7.48-16.68,16.68-16.68,16.68,7.48,16.68,16.68-7.48,16.68-16.68,16.68ZM580.95,1579.43c-6.44,0-11.68,5.24-11.68,11.68s5.24,11.68,11.68,11.68,11.68-5.24,11.68-11.68-5.24-11.68-11.68-11.68Z"/><path fill="#a3a3a3" d="M593.15,1617.5h-24.4c-7.83,0-14.19-6.37-14.19-14.19v-24.4c0-7.83,6.37-14.19,14.19-14.19h24.4c7.83,0,14.19,6.37,14.19,14.19v24.4c0,7.83-6.37,14.19-14.19,14.19ZM568.75,1569.72c-5.07,0-9.19,4.12-9.19,9.19v24.4c0,5.07,4.12,9.19,9.19,9.19h24.4c5.07,0,9.19-4.12,9.19-9.19v-24.4c0-5.07-4.12-9.19-9.19-9.19h-24.4Z"/></g></svg>'
