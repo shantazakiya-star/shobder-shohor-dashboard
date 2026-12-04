@@ -1949,7 +1949,7 @@ function pvUpdate() {
     pvSetText('pvText', 'এখান থেকে বুক করুন', '', false);
     if (cta) cta.textContent = 'বুক করুন';
     if (card) card.href = 'https://shobder-shohor-dashboard.onrender.com/advertise';
-    if (state) state.textContent = 'হাউস বিজ্ঞাপন';
+    if (state) state.textContent = 'বিজ্ঞাপন হাউস';
     pvShowMedia('', false);
   } else {
     pvSetText('pvTitle', title, 'শিরোনাম লিখুন', !title);
@@ -2233,7 +2233,6 @@ def login():
             session["user_id"] = "admin"
             session["role"] = "admin"
             session["writer_name"] = "অ্যাডমিন"
-            flash("স্বাগতম")
             return redirect(request.args.get("next") or url_for("home"))
         try:
             data = load_data()
@@ -2247,7 +2246,6 @@ def login():
             session["role"] = "writer"
             session["writer_name"] = u.get("name", "")
             session["writer_photo"] = u.get("photo", "")
-            flash("স্বাগতম")
             return redirect(request.args.get("next") or url_for("home"))
         flash("ইমেইল বা পাসওয়ার্ড ঠিক নয়")
     nxt = request.args.get("next") or ""
@@ -2534,12 +2532,8 @@ def my_profile():
 <div class="sl-rule"></div>
 <div class="card" style="padding:8px 20px 24px">
   <p><a href="/" style="font-weight:700">অ্যাডমিনের ড্যাশবোর্ড</a></p>
-  <p class="empty" style="margin-top:0">{bn_num(n_stories)} গল্প • সব লেখক, আয়, বিজ্ঞাপন — সবকিছু এখানে</p>
+  <p class="empty" style="margin-top:0">{bn_num(n_stories)} গল্প • {bn_num(n_writers)} জন লেখক • সব লেখক, আয়, বিজ্ঞাপন — সবকিছু এখানে</p>
   <p class="empty" style="margin-top:0"><a href="/admin/settings">অ্যাডমিনের ইমেইল ও পাসওয়ার্ড বদলান →</a></p>
-</div>
-<div class="card" style="padding:8px 20px 24px">
-  <p><a href="/writers" style="font-weight:700">লেখক লেখিকাদের ড্যাশবোর্ড</a></p>
-  <p class="empty" style="margin-top:0">{bn_num(n_writers)} জন লেখক — নতুন লেখক যোগ, প্রোফাইল বদল, ছবি, লগইন</p>
 </div>
 """
         return page("প্রোফাইল", "/profile", body)
@@ -3382,7 +3376,7 @@ def ads_page():
 </div>"""
     body = f"""
 <div class="composer">
-  <p class="pv-label"><span class="pv-state" id="pvState">হাউস বিজ্ঞাপন</span></p>
+  <p class="pv-label"><span class="pv-state" id="pvState">বিজ্ঞাপন হাউস</span></p>
   <div class="pv-feedhead">
     <div class="pv-avatar">শ</div>
     <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
