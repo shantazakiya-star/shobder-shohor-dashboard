@@ -860,6 +860,31 @@ button:active, .btn:active { transform: translateY(0); }
 .story-row:last-child { border-bottom: none; }
 .story-row .row-body { flex: 1; min-width: 0; }
 .story-row .row-title { font-size: 1.15rem; }
+.story-row .row-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .94rem; color: var(--muted); line-height: 1.75; margin-top: 5px; }
+.story-row .row-counts { display: block; font-size: .84rem; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+/* ——— গল্পের তালিকা: সারি ———
+   করিমের জমা দেওয়া নকশা থেকে ধারণা (হুবহু কপি নয়): ওপরে সংখ্যার পিল,
+   খোঁজার বার + বোতাম, প্রতিটা গল্প এক সারিতে — কভার, নাম, লেখক, ধরন,
+   পর্ব/ভিউ/লাইক/কমেন্ট। সারিতে চাপ দিলে গল্প খোলে; সম্পাদনা/মোছা সারির
+   বাইরে, যাতে লিংকের ভেতর বোতাম না পড়ে। */
+.story-item { border-bottom: 1px solid var(--line); padding: 18px 2px 14px; }
+.story-item:last-child { border-bottom: none; }
+.story-item .story-row { border-bottom: none; padding: 0; }
+.story-item .row-actions { margin-top: 10px; }
+.sl-rule { width: 44px; height: 3px; background: var(--rose); border-radius: 99px; margin: 10px 0 14px; }
+.sl-tools { display: flex; gap: 10px; align-items: center; margin: 14px 0 4px; }
+.sl-tools .searchbar { flex: 1; min-width: 0; margin: 0; }
+.sl-tools .btn-solid { flex: none; white-space: nowrap; }
+.sl-list { margin-top: 8px; }
+.sl-list .story-row .row-title { font-size: 1.22rem; }
+.sl-list .story-row:hover .row-title { color: var(--rose); }
+.row-author { display: block; font-size: .92rem; color: var(--rose); margin-top: 3px; }
+@media (max-width: 520px) {
+  .sl-tools { flex-direction: column; align-items: stretch; }
+  .sl-tools .btn-solid { width: 100%; }
+  .sl-list .story-row .row-title { font-size: 1.15rem; }
+}
 .genre-chip {
   display: inline-block; background: var(--blush-2); color: var(--rose);
   border-radius: 999px; padding: 2px 11px; font-size: .8rem; font-weight: 700; margin-top: 6px;
@@ -1137,7 +1162,7 @@ function storySearchInit() {
   if (!input) return;
   input.addEventListener('input', function() {
     var q = input.value.trim().toLowerCase();
-    var cards = document.querySelectorAll('.feed-row');
+    var cards = document.querySelectorAll('.story-row');
     var any = false;
     cards.forEach(function(c) {
       var show = !q || c.textContent.toLowerCase().indexOf(q) !== -1;
@@ -1575,6 +1600,10 @@ def home():
     return page("হোম", "/", body)
 
 
+# খোঁজার বারের ম্যাগনিফায়ার — _icon() দিয়েই বানানো, করিমের নকশার মতো।
+ICON_SEARCH = _icon('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>', 18)
+
+
 @app.route("/stories")
 def story_list():
     data = load_data()
@@ -1585,6 +1614,15 @@ def story_list():
                 '<p>এখনো কোনো গল্প নেই।</p>'
                 '<a class="btn-solid" href="/write">প্রথম গল্প লিখুন</a></div>')
     else:
+        total_ch = sum(len(s.get("chapters", [])) for s in stories)
+        total_views = sum(s.get("views", 0) for s in stories)
+        total_likes = sum(s.get("likes", 0) for s in stories)
+        total_cmts = sum(len(s.get("comments", [])) for s in stories)
+        pills = (f'<div class="stat-pills"><span><b>{bn_num(len(stories))}</b>গল্প</span>'
+                 f'<span><b>{bn_num(total_ch)}</b>পর্ব</span>'
+                 f'<span><b>{bn_num(total_views)}</b>ভিউ</span>'
+                 f'<span><b>{bn_num(total_likes)}</b>লাইক</span>'
+                 f'<span><b>{bn_num(total_cmts)}</b>কমেন্ট</span></div>')
         items = ""
         for s in stories:
             ex = excerpt_of(s)
@@ -1592,25 +1630,37 @@ def story_list():
             row_cover = (
                 f'<img class="list-cover" src="{escape(story_cover(s))}" alt="">'
                 if story_cover(s) else "")
+            genre = escape(s.get("genre", "")) if s.get("genre") else ""
+            chip = f'<span class="genre-chip">{genre}</span>' if genre else ""
+            pin = '<span class="genre-chip">পিন করা</span>' if s.get("pinned") else ""
+            author = escape(s.get("author", "")) or "লেখক"
             items += (
-                f'<div class="feed-row{" has-cover" if row_cover else ""}">'
-                f'{row_cover}<div class="feed-row-body">'
-                f'<a class="row-title" href="/story/{s["id"]}">{escape(s["title"])}</a>'
-                f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))} • '
-                f'{escape(s.get("created", ""))}</span>'
+                f'<div class="story-item">'
+                f'<a class="story-row" href="/story/{s["id"]}">'
+                f'{row_cover}<span class="row-body">'
+                f'<span class="row-title">{escape(s["title"])}</span>'
+                f'<span class="row-author">{author}</span>'
                 f'{ex_html}'
-                f'<span class="row-counts">{len(s.get("chapters", []))} পর্ব • ♥ {s.get("likes", 0)} • '
-                f'{len(s.get("comments", []))} কমেন্ট</span>'
+                f'<span class="row-counts">{bn_num(len(s.get("chapters", [])))} পর্ব • '
+                f'{bn_num(s.get("views", 0))} ভিউ • '
+                f'♥ {bn_num(s.get("likes", 0))} • '
+                f'{bn_num(len(s.get("comments", [])))} কমেন্ট</span>'
+                f'{chip}{pin}'
+                f'</span></a>'
                 f'<span class="row-actions">'
                 f'<a class="mini-btn" href="/story/{s["id"]}/edit">সম্পাদনা</a>'
                 f'<form method="post" action="/story/{s["id"]}/delete" '
                 f'onSubmit="return confirm(\'এই গল্পটি মুছে ফেলবেন?\')">'
                 f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
-                f'</span></div></div>'
+                f'</span></div>'
             )
-        body = (f"<h2>গল্পের তালিকা</h2>"
-                f'<div class="toolbar"><input type="search" id="storySearch" placeholder="গল্প খুঁজুন…" aria-label="গল্প খুঁজুন">'
-                f'<a class="btn-solid" href="/write">＋ নতুন গল্প</a></div>{items}'
+        body = (f'<h2>গল্পের তালিকা <span class="h2-count">{bn_num(len(stories))}</span></h2>'
+                f'<div class="sl-rule"></div>'
+                f'{pills}'
+                f'<div class="sl-tools"><div class="searchbar">{ICON_SEARCH}'
+                f'<input type="search" id="storySearch" placeholder="গল্প খুঁজুন…" aria-label="গল্প খুঁজুন"></div>'
+                f'<a class="btn-solid" href="/write">＋ নতুন গল্প</a></div>'
+                f'<div class="sl-list">{items}</div>'
                 f'<p class="empty" id="searchEmpty" style="display:none">খুঁজে পাওয়া যায়নি।</p>'
                 f'<script>{STORY_SEARCH_JS}</script>')
     return page("গল্পের তালিকা", "/stories", body)
