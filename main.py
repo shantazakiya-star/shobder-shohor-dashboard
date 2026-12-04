@@ -801,7 +801,7 @@ h2 {
   margin: 0 0 14px; line-height: 1.4; text-align: left;
 }
 h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
-.sec { display: flex; align-items: center; gap: 12px; margin: 36px 0 12px; color: var(--ink); font-size: .85rem; font-weight: 700; letter-spacing: .6px; }
+.sec { display: flex; align-items: center; gap: 12px; margin: 28px 0 12px; color: var(--ink); font-size: .85rem; font-weight: 700; letter-spacing: .6px; }
 .sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .sec:first-child { margin-top: 0; }
 
@@ -816,7 +816,7 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 
 /* ——— পরিসংখ্যান: বাক্স নয় — শুধু বড় সংখ্যা, বামে, হালকা রেখায় আলাদা ——— */
 .stats {
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   margin: 4px 0 8px; padding-bottom: 20px;
   border-bottom: 1px solid var(--line);
 }
@@ -1138,10 +1138,10 @@ button:active, .btn:active { transform: translateY(0); }
   main { padding: 26px 14px 32px; }
   .stat .num { font-size: 1.5rem; }
 }
-@media (max-width: 640px) {
-  .stats { grid-template-columns: 1fr 1fr; }
-  .stat:nth-child(3) { border-left: none; padding-left: 0; }
-  .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+@media (max-width: 520px) {
+  .home-stats { grid-template-columns: 1fr 1fr; }
+  .home-stats .stat-views { grid-column: 1 / -1; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 4px; }
+  .home-stats .stat:nth-child(2), .home-stats .stat:nth-child(4) { border-left: none; padding-left: 0; }
 }
 @media (max-width: 520px) {
   nav { gap: 2px; padding: 5px; bottom: 10px; }
@@ -1245,7 +1245,7 @@ button:active, .btn:active { transform: translateY(0); }
 .cv-preview .cv-more:hover, .cv-preview .cv-more:active { background: none; color: var(--purple); transform: none; box-shadow: none; }
 .hero {
   position: relative; overflow: hidden; display: block; color: #fff;
-  border-radius: 24px; padding: 28px 22px 22px; margin: 6px 0 18px;
+  border-radius: 24px; padding: 28px 22px 22px; margin: 6px 0 20px;
   background: linear-gradient(150deg, #b23a5e 0%, #8e2a46 55%, #5f1a30 100%);
   box-shadow: 0 14px 34px rgba(142,42,70,.30);
 }
@@ -1270,6 +1270,7 @@ button:active, .btn:active { transform: translateY(0); }
   background: #fff; color: var(--rose-deep); border-radius: 999px; padding: 10px 22px;
   font-weight: 700; font-size: .95rem; box-shadow: 0 6px 16px rgba(0,0,0,.18);
 }
+.hero .hero-cta:hover, .hero .hero-cta:active { background: #f6d7de; }
 .hero-empty { text-align: center; padding: 38px 22px 30px; }
 .hero-empty .hero-big { position: relative; z-index: 1; font-size: 3.4rem; line-height: 1; font-weight: 700; color: #fff; }
 .hero-empty .hero-rule { position: relative; z-index: 1; width: 56px; height: 3px; background: #e6cf9a; border-radius: 99px; margin: 14px auto 10px; }
@@ -1281,6 +1282,7 @@ button:active, .btn:active { transform: translateY(0); }
 }
 .stat-pills b { color: var(--rose); font-size: 1rem; margin-right: 4px; }
 .story-row { display: flex; gap: 16px; align-items: flex-start; padding: 18px 2px; border-bottom: 1px solid var(--line); color: inherit; }
+.story-row:hover .row-title { color: var(--rose); }
 .story-row:last-child { border-bottom: none; }
 .story-row .row-body { flex: 1; min-width: 0; }
 .story-row .row-title { font-size: 1.15rem; }
@@ -1403,8 +1405,17 @@ button:active, .btn:active { transform: translateY(0); }
    ছোট করে পড়ার মতো মেটা, Tabler/shadcn-এর শান্ত পিল-পরিসংখ্যান।
    শুধু হোম পেজেই ব্যবহৃত হয়; বিজ্ঞাপনের পেজ ছোঁয়া হয়নি। ——— */
 .home-hero { padding: 36px 24px 26px; border-radius: 26px; }
-.home-hero .hero-title { display: block; font-size: 2.05rem; line-height: 1.45; }
+.home-hero .hero-title { display: block; font-size: 2.2rem; line-height: 1.45; }
 .home-hero .hero-kicker { letter-spacing: 2px; }
+/* কভার থাকলে হিরোর পেছনেই কভার — নিচ থেকে ওঠা গাঢ় স্ক্রিমের ওপর সাদা লেখা। */
+.home-hero.has-cover { min-height: 240px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 26px 24px; }
+.home-hero.has-cover .hero-cover-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.home-hero.has-cover::before { display: none; }
+.home-hero.has-cover::after { width: auto; height: auto; left: 0; right: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(180deg, transparent 35%, rgba(95,26,48,.88)); }
+/* পরিসংখ্যান: ভিউ প্রথম ও প্রধান — বড় গোলাপি সংখ্যা। */
+.stat-views .num { font-size: 2.2rem; color: var(--rose); }
+/* পিন করা গল্পের সারিতে ছোট গোলাপি পিল। */
+.feat-pill { display: inline-block; background: var(--rose); color: #fff; border-radius: 999px; padding: 1px 10px; font-size: .78rem; font-weight: 700; margin-left: 8px; vertical-align: middle; }
 .hero-mark {
   position: absolute; right: 10px; top: -24px; z-index: 0;
   font-size: 9rem; line-height: 1; font-weight: 700; color: rgba(255,255,255,.14);
@@ -1424,7 +1435,9 @@ button:active, .btn:active { transform: translateY(0); }
 .earn-total { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 2px 12px; border-bottom: 1px solid var(--line); }
 .earn-total > span:first-child { font-weight: 700; color: var(--ink); }
 .earn-total .et-amt { font-size: 1.6rem; font-weight: 700; color: var(--rose); }
-.earn-note { font-size: .88rem; color: var(--muted); margin: 10px 0 2px; }
+.earn-rate-tag { display: inline-block; font-size: .78rem; color: var(--muted); background: var(--blush-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-weight: 400; margin-left: 8px; vertical-align: middle; }
+.earn-bar { display: block; height: 4px; background: var(--blush-2); border-radius: 99px; margin-top: 8px; overflow: hidden; }
+.earn-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--rose-soft), var(--rose)); border-radius: 99px; }
 .earn-row { display: flex; gap: 12px; align-items: center; padding: 14px 2px; border-bottom: 1px solid var(--line); }
 .earn-row:last-child { border-bottom: none; }
 .earn-row .avatar { flex: none; }
@@ -1435,6 +1448,7 @@ button:active, .btn:active { transform: translateY(0); }
 @media (max-width: 520px) {
   .home-hero { padding: 28px 18px 22px; border-radius: 22px; }
   .home-hero .hero-title { font-size: 1.7rem; }
+  .home-hero.has-cover { min-height: 180px; padding: 20px 18px; }
   .hero-mark { font-size: 6.5rem; top: -14px; }
 }
 """
@@ -2652,7 +2666,7 @@ def home():
         key=lambda t: (1 if t[1].get("pinned") else 0, t[1].get("created", ""), t[0]),
         reverse=True)]
     featured = ordered[0] if ordered else None
-    rest = ordered[1:3]
+    rest = ordered[1:4]
 
     if featured is None:
         hero = (
@@ -2670,12 +2684,16 @@ def home():
         byline = " • ".join(p for p in (
             (featured.get("author") or "").strip(),
             (featured.get("created") or "").strip()) if p)
-        hero_media = (
-            f'<img class="hero-cover" src="{escape(story_cover(featured))}" alt="">'
-            if story_cover(featured)
-            else f'<span class="hero-mark">{escape(cover_initial(featured))}</span>')
+        # কভার থাকলে সেটাই হিরোর পেছন — স্ক্রিমের ওপর সাদা লেখা; না থাকলে
+        # আগের মতো গোলাপি গ্রেডিয়েন্ট + বড় "শ" ওয়াটারমার্ক।
+        if story_cover(featured):
+            hero_media = f'<img class="hero-cover-bg" src="{escape(story_cover(featured))}" alt="">'
+            hero_cls = "hero home-hero has-cover"
+        else:
+            hero_media = f'<span class="hero-mark">{escape(cover_initial(featured))}</span>'
+            hero_cls = "hero home-hero"
         hero = (
-            f'<a class="hero home-hero" href="/story/{featured["id"]}">'
+            f'<a class="{hero_cls}" href="/story/{featured["id"]}">'
             f'{hero_media}'
             f'<span class="hero-kicker">{escape(kicker)}</span>'
             f'<span class="hero-title">{escape(featured["title"])}</span>'
@@ -2683,8 +2701,7 @@ def home():
             + ex_html +
             f'<span class="hero-counts"><span>{bn_num(len(featured.get("chapters", [])))} পর্ব</span>'
             f'<span>{bn_num(featured.get("views", 0))} ভিউ</span>'
-            f'<span>♥ {bn_num(featured.get("likes", 0))}</span>'
-            f'<span>{bn_num(len(featured.get("comments", [])))} কমেন্ট</span></span>'
+            f'<span>♥ {bn_num(featured.get("likes", 0))}</span></span>'
             '<span class="hero-cta">পড়ুন</span>'
             '</a>'
         )
@@ -2693,12 +2710,13 @@ def home():
     for i, s in enumerate(rest):
         ex = excerpt_of(s)
         ex_html = f'<span class="row-excerpt">{escape(ex)}</span>' if ex else ""
+        feat = '<span class="feat-pill">ফিচার</span>' if s.get("pinned") else ""
         rows += (
             f'<a class="story-row" href="/story/{s["id"]}">'
             f'{cover_thumb(s)}'
             '<span class="row-body">'
             f'<span class="row-title"><span class="home-no">{bn_num(i + 1)}</span>'
-            f'{escape(s["title"])}</span>'
+            f'{escape(s["title"])}{feat}</span>'
             f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))}</span>'
             f'{ex_html}'
             f'<span class="row-counts">{bn_num(len(s.get("chapters", [])))} পর্ব • '
@@ -2713,7 +2731,8 @@ def home():
     # আয় — লেখিকা অনুযায়ী। বিজ্ঞাপনের হার এখনো ঠিক হয়নি, আসল আয়ের ডেটাও
     # নেই — তাই সবার আয় ৳০ দেখায়; হার ঠিক হলে ভিউ/লাইক/কমেন্ট থেকে হিসাব
     # হবে। কোনো হার বা টাকার অঙ্ক বানানো হয়নি — ভিউ/লাইক/কমেন্টের সংখ্যাই
-    # আসল ডেটা থেকে নেওয়া।
+    # আসল ডেটা থেকে নেওয়া। "হার ঠিক হয়নি" ট্যাগটা শুধু হার না-থাকা পর্যন্ত
+    # দেখায় — settings-এ ad_rate বসানো মাত্রই নিজে থেকে উধাও হয়।
     by_author = {}
     for s in stories:
         a = (s.get("author") or "").strip() or "শব্দের শহর"
@@ -2722,34 +2741,41 @@ def home():
         t["likes"] += s.get("likes", 0)
         t["comments"] += len(s.get("comments", []))
         t["stories"] += 1
+    total_views = sum(t["views"] for t in by_author.values())
+    try:
+        rate_set = float(data.get("settings", {}).get("ad_rate") or 0) > 0
+    except (TypeError, ValueError):
+        rate_set = False
+    rate_tag = "" if rate_set else '<span class="earn-rate-tag">হার ঠিক হয়নি</span>'
     earn_rows = ""
     me = writer_name() if (session_user() and not is_admin()) else ""
     for a, t in sorted(by_author.items(), key=lambda kv: (-kv[1]["views"], kv[0])):
         if me and a != me:
             continue
+        pct = round(100 * t["views"] / total_views) if total_views else 0
         earn_rows += (
             f'<div class="earn-row">{avatar_cm(a)}'
             '<span class="er-body">'
             f'<span class="er-name">{escape(a)}</span>'
             f'<span class="er-meta">{bn_num(t["stories"])} গল্প • {bn_num(t["views"])} ভিউ • '
             f'{bn_num(t["likes"])} লাইক • {bn_num(t["comments"])} কমেন্ট</span>'
+            f'<span class="earn-bar"><i style="width:{pct}%"></i></span>'
             '</span><span class="er-amt">৳০</span></div>'
         )
     earn_html = (
         '<div class="sec"><span>আয়</span></div>'
-        '<div class="earn-total"><span>মোট আয়</span>'
+        '<div class="earn-total"><span>মোট আয়' + rate_tag + '</span>'
         '<span class="et-amt">৳০</span></div>'
-        '<p class="earn-note">বিজ্ঞাপনের হার অনুযায়ী ভিউ, লাইক ও কমেন্ট থেকে হিসাব হবে — হার এখনো ঠিক হয়নি।</p>'
         + earn_rows
     )
     body = f"""
 {hero}
-<div class="stat-pills home-stats">
-  <span><b>{bn_num(len(stories))}</b>গল্প</span>
-  <span><b>{bn_num(chapters)}</b>পর্ব</span>
-  <span><b>{bn_num(views)}</b>ভিউ</span>
-  <span><b>{bn_num(likes)}</b>লাইক</span>
-  <span><b>{bn_num(comments)}</b>কমেন্ট</span>
+<div class="stats home-stats">
+  <div class="stat stat-views"><div class="num">{bn_num(views)}</div><div class="lbl">ভিউ</div></div>
+  <div class="stat"><div class="num">{bn_num(len(stories))}</div><div class="lbl">গল্প</div></div>
+  <div class="stat"><div class="num">{bn_num(chapters)}</div><div class="lbl">পর্ব</div></div>
+  <div class="stat"><div class="num">{bn_num(likes)}</div><div class="lbl">লাইক</div></div>
+  <div class="stat"><div class="num">{bn_num(comments)}</div><div class="lbl">কমেন্ট</div></div>
 </div>
 {list_html}
 {more_html}
