@@ -1301,40 +1301,61 @@ button:active, .btn:active { transform: translateY(0); }
 .toolbar .btn { margin-top: 0; flex: none; white-space: nowrap; }
 
 /* ——— লেখক-তালিকা: গোল খোঁজার বাক্স + গোছানো সারি ——— */
-.search-box { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: var(--card); border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 0 14px; margin: 0; }
+.search-box { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: var(--card); border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 0 14px; margin: 0; box-shadow: 0 2px 10px rgba(142, 42, 70, .07); }
 .search-box svg { width: 17px; height: 17px; flex: none; color: var(--muted); }
 .search-box input[type=search] { border: none; padding: 10px 0; background: transparent; flex: 1; min-width: 0; font-family: 'Noto Serif Bengali', serif; font-size: 1rem; color: var(--ink); }
 .search-box input[type=search]:focus { outline: none; box-shadow: none; }
-.search-box:focus-within { border-color: var(--rose); }
+.search-box:focus-within { border-color: var(--rose); box-shadow: 0 4px 16px rgba(142, 42, 70, .12); }
+.writers-toolbar { margin: 18px 0 6px; }
+.wsearch { position: relative; flex: 1; min-width: 0; }
+.wsearch .search-box { padding: 2px 18px 2px 16px; box-shadow: 0 6px 24px rgba(142, 42, 70, .08); }
+.wsearch .search-box:focus-within { border-color: var(--rose-deep); box-shadow: 0 6px 24px rgba(142, 42, 70, .16); }
+.wsearch-sug { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px rgba(74, 44, 53, .16); padding: 6px; z-index: 40; }
+.wsearch-sug button { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: none; padding: 10px 12px; font: inherit; font-size: .95rem; color: var(--ink); cursor: pointer; text-align: left; border-radius: 10px; min-height: 0; margin-top: 0; box-shadow: none; }
+.wsearch-sug button:hover, .wsearch-sug button:active { background: var(--blush-2); color: var(--rose); transform: none; box-shadow: none; }
+.wsearch-sug button svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.wsearch-sug button b { color: var(--rose); font-weight: 700; }
 #writersList .w-row { flex-wrap: wrap; row-gap: 2px; }
 #writersList .w-row .er-body { flex: 1 1 calc(100% - 62px); }
 #writersList .w-row .row-actions { flex: 1 1 100%; justify-content: flex-end; margin-top: 0; gap: 16px; }
 /* ——— লেখক-কার্ড (ইলাস্ট্রেটর রেফারেন্স): বর্গাকার ছবি, নাম + ভেরিফায়েড
    ব্যাজ + পেন্সিল, ছোট ধূসর ইমেইল, নিচে পরিসংখ্যান। ডেস্কটপে ৪,
    মোবাইলে ২ কলাম। ছবি Cloudinary URL-ই, লিংক ঘর কোথাও নেই। ——— */
-.writer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px 18px; margin-top: 18px; }
-.writer-card { min-width: 0; container-type: inline-size; background: var(--card); border-radius: 32px; border-radius: 12.6cqw; padding: 12px; padding: 3.9cqw 3.9cqw 5.9cqw; }
+.writer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 18px; margin-top: 18px; }
+.writer-card { min-width: 0; background: var(--card); border-radius: 28px; padding: 12px 12px 18px; }
 .wc-photo { display: block; aspect-ratio: 1 / 1; border-radius: 10%; overflow: hidden; background: var(--blush-2); border: 1px solid rgba(142,42,70,.28); }
 .wc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wc-photo-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--rose-soft), var(--rose)); color: #fff; font-size: 3rem; font-weight: 700; }
 .wc-photo:hover img, .wc-photo:active img { opacity: .92; }
-.wc-name-row { display: flex; align-items: center; gap: 8px; margin-top: 18px; margin-top: 6.4cqw; padding-left: 8.1cqw; min-width: 0; }
-.wc-name { font-weight: 700; color: var(--ink); font-size: 1.02rem; font-size: 5.43cqw; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-name-row { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-left: 10px; min-width: 0; }
+.wc-name { font-weight: 700; color: var(--ink); font-size: 1.02rem; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wc-name:hover, .wc-name:active { color: var(--purple); }
-.wc-verified { width: 20px; width: 6.85cqw; height: 20px; height: 6.85cqw; flex: none; }
+.wc-verified { width: 20px; height: 20px; flex: none; }
 .wc-verified svg { width: 100%; height: 100%; display: block; }
 .wc-edit { color: #a3a3a3; flex: none; display: inline-flex; padding: 2px; border-radius: 6px; }
-.wc-edit svg { width: 17px; width: 5.6cqw; height: 17px; height: 5.6cqw; display: block; }
+.wc-edit svg { width: 17px; height: 17px; display: block; }
 .wc-edit:hover, .wc-edit:active { color: var(--purple); }
-.wc-email { font-size: .85rem; font-size: 4.46cqw; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; margin-top: 2.1cqw; padding-left: 8.1cqw; }
-.wc-stats { display: flex; gap: 28px; gap: 12.4cqw; margin-top: 30px; margin-top: 11.9cqw; color: var(--muted); font-size: .95rem; font-size: 4.46cqw; padding-left: 8.1cqw; }
-.wc-stat { display: inline-flex; align-items: center; gap: 7px; gap: 2.7cqw; }
-.wc-stat svg { width: 19px; width: 5.6cqw; height: 19px; height: 5.6cqw; display: block; }
+.wc-email { font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; padding-left: 10px; }
+.wc-stats { display: flex; gap: 24px; margin-top: 16px; color: var(--muted); font-size: .95rem; padding-left: 10px; }
+.wc-stat { display: inline-flex; align-items: center; gap: 7px; }
+.wc-stat svg { width: 19px; height: 19px; display: block; }
 .wc-stat b { font-weight: 400; color: var(--ink); }
 .wc-admin { display: flex; gap: 14px; margin-top: 8px; }
 .wc-admin-btn { background: none; border: none; padding: 0; font: inherit; font-size: .82rem; color: var(--muted); cursor: pointer; }
 .wc-admin-btn:hover, .wc-admin-btn:active { color: var(--purple); }
 .wc-admin-btn.danger:hover, .wc-admin-btn.danger:active { color: #b3261e; }
+/* ——— লেখক-প্রোফাইল (কার্ডের নকশাই বড় করে) + ফেসবুক-ধরনের ফিড ——— */
+.writer-profile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 20px 12px 6px; }
+.writer-profile .wc-photo { width: 100%; max-width: 230px; }
+.writer-profile .wc-name-row { margin-top: 14px; padding-left: 0; justify-content: center; }
+.writer-profile .wc-email { padding-left: 0; margin-top: 4px; }
+.writer-profile .wc-stats { padding-left: 0; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+.writer-profile .wc-admin { margin-top: 10px; }
+.feed-post { margin-top: 16px; padding: 18px; }
+.feed-post .story-cover { border-radius: 14px; margin: 10px 0 4px; }
+.feed-post h3 { margin: 2px 0 6px; }
+.feed-post .row-excerpt { margin-top: 6px; }
+.feed-post .btn-row { margin-top: 10px; }
 @media (max-width: 640px) { .writer-grid { grid-template-columns: repeat(2, 1fr); gap: 20px 12px; } }
 .w-pill { font-size: .72rem; font-weight: 600; padding: 1px 9px; border-radius: 999px; vertical-align: 1px; margin-left: 6px; white-space: nowrap; }
 .w-pill.on { background: #f6e3e8; color: var(--rose); border: 1px solid #eccdd6; }
@@ -2205,7 +2226,7 @@ def page(title, active, body, bare=False, wide=False):
                 '<button type="button" class="nav-profile-btn" id="profileBtn" '
                 'aria-haspopup="true" aria-expanded="false">'
                 + _nav_avatar_html() +
-                f'<span class="lbl-long">{label}</span><span class="lbl-short">{short}</span></button>')
+                f'<span class="lbl-long">{label}</span></button>')
         else:
             nav_parts.append(
                 f'<a href="{href}" class="{"active" if href == active else ""}">'
@@ -3616,8 +3637,16 @@ def _writer_card_photo_html(u):
 WRITERS_SEARCH_JS = """
 (function () {
   var box = document.getElementById('writersSearch');
+  var sug = document.getElementById('writersSug');
   if (!box) return;
-  box.addEventListener('input', function () {
+  var MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
+  var names = [];
+  document.querySelectorAll('#writersList .writer-card').forEach(function (row) {
+    var n = row.getAttribute('data-writer-name') || '';
+    if (n) names.push(n);
+  });
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function filter() {
     var q = box.value.trim().toLowerCase();
     var found = false;
     document.querySelectorAll('#writersList .writer-card').forEach(function (row) {
@@ -3627,6 +3656,32 @@ WRITERS_SEARCH_JS = """
     });
     var none = document.getElementById('writersEmpty');
     if (none) none.style.display = found ? 'none' : '';
+  }
+  function showSug() {
+    if (!sug) return;
+    var q = box.value.trim().toLowerCase();
+    if (!q) { sug.hidden = true; sug.innerHTML = ''; return; }
+    var hits = names.filter(function (n) { return n.toLowerCase().indexOf(q) !== -1; }).slice(0, 5);
+    if (!hits.length) { sug.hidden = true; sug.innerHTML = ''; return; }
+    sug.innerHTML = hits.map(function (n) {
+      var i = n.toLowerCase().indexOf(q);
+      var label = esc(n.slice(0, i)) + '<b>' + esc(n.slice(i, i + q.length)) + '</b>' + esc(n.slice(i + q.length));
+      return '<button type="button" data-sug="' + esc(n) + '">' + MAG + '<span>' + label + '</span></button>';
+    }).join('');
+    sug.hidden = false;
+  }
+  box.addEventListener('input', function () { filter(); showSug(); });
+  box.addEventListener('focus', showSug);
+  box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sug) { sug.hidden = true; box.blur(); } });
+  if (sug) sug.addEventListener('mousedown', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-sug]') : null;
+    if (!b) return;
+    e.preventDefault();
+    box.value = b.getAttribute('data-sug');
+    filter(); sug.hidden = true; box.focus();
+  });
+  document.addEventListener('click', function (e) {
+    if (sug && !sug.hidden && e.target !== box && !sug.contains(e.target)) sug.hidden = true;
   });
 })();
 """
@@ -3700,8 +3755,8 @@ def writers_page():
                    if followers > 0 else "")
         rows += (
             f'<article class="writer-card" data-writer-name="{escape(u.get("name", ""))}">'
-            f'<a class="wc-photo" href="/writers/{u["id"]}/edit" aria-label="{escape(u.get("name", ""))}">{_writer_card_photo_html(u)}</a>'
-            f'<div class="wc-name-row"><a class="wc-name" href="/writers/{u["id"]}/edit">{escape(u.get("name", ""))}</a>'
+            f'<a class="wc-photo" href="/writers/{u["id"]}" aria-label="{escape(u.get("name", ""))}">{_writer_card_photo_html(u)}</a>'
+            f'<div class="wc-name-row"><a class="wc-name" href="/writers/{u["id"]}">{escape(u.get("name", ""))}</a>'
             f'{VERIFIED_BADGE_SVG if active else ""}'
             f'<a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a>'
             f'{"<span class=\"w-pill off\">বন্ধ</span>" if not active else ""}</div>'
@@ -3720,8 +3775,7 @@ def writers_page():
     # এখানে শুধু লেখক লেখিকাদের প্রোফাইল — আবেদন অনুমোদন অ্যাডমিন
     # হোমের "অনুমোদনের অপেক্ষায়" অংশে থাকে, এখানে নয়।
     body = f"""
-<h2>লেখক লেখিকা</h2>
-<div class="toolbar"><label class="search-box">{ICON_SEARCH}<input type="search" id="writersSearch" placeholder="" aria-label="লেখক খুঁজুন"></label></div>
+<div class="toolbar writers-toolbar"><div class="wsearch"><label class="search-box">{ICON_SEARCH}<input type="search" id="writersSearch" placeholder="" aria-label="লেখক খুঁজুন" autocomplete="off"></label><div class="wsearch-sug" id="writersSug" hidden></div></div></div>
 <div id="writersList" class="writer-grid">
 {rows}
 <p class="empty" id="writersEmpty" style="display:none">এই খোঁজে কোনো লেখক মেলেনি</p>
@@ -3729,6 +3783,92 @@ def writers_page():
 <script>{WRITERS_SEARCH_JS}</script>
 """
     return page("লেখক লেখিকা", "/writers", body)
+
+
+@app.route("/writers/<int:user_id>")
+@admin_required
+def writer_profile(user_id):
+    """কার্ডে ক্লিক — লেখকের পুরো প্রোফাইল (কার্ডের নকশাই) + নিচে তার
+    সব গল্প ফেসবুক-পেজের মতো ফিডে, একটার পর একটা।"""
+    data = load_data()
+    u = next((x for x in data.get("users", []) if x.get("id") == user_id), None)
+    if not u:
+        return page("লেখক পাওয়া যায়নি", "/writers",
+                    '<p class="empty">লেখক পাওয়া যায়নি।</p>'), 404
+    name = (u.get("name") or "লেখক").strip() or "লেখক"
+    st = _writer_stats(data, name)
+    active = u.get("active", True)
+    followers = u.get("followers") or u.get("instagram_followers") or 0
+    try:
+        followers = int(followers or 0)
+    except (TypeError, ValueError):
+        followers = 0
+    ig_stat = (f'<span class="wc-stat">{ICON_INSTAGRAM}<b>{_compact_num(followers)}</b></span>'
+               if followers > 0 else "")
+    mine = [x for x in data.get("stories", [])
+            if (x.get("author") or "").strip() == name]
+    mine.sort(key=lambda x: x.get("created", ""), reverse=True)
+    feed = ""
+    for s2 in mine:
+        chapters = s2.get("chapters", []) or []
+        first_text = (chapters[0].get("text", "") or "").strip() if chapters else ""
+        excerpt = first_text[:300] + ("…" if len(first_text) > 300 else "")
+        cover = (f'<img class="story-cover" src="{escape(story_cover(s2))}" alt="">'
+                 if story_cover(s2) else "")
+        cmts = sorted(s2.get("comments", []) or [],
+                      key=lambda c: c.get("created", ""), reverse=True)
+        cmt_html = ""
+        for c in cmts[:2]:
+            cmt_html += (
+                f'<div class="cmt"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
+                f'<div class="cbody"><div class="cbubble">'
+                f'<b>{escape(c.get("name", "পাঠক"))}</b>'
+                f'{author_badge(c.get("name", "পাঠক"), name)} '
+                f'<span class="meta">{escape(c.get("created", ""))}</span>'
+                f'<p>{escape(c.get("text", ""))}</p></div></div></div></div>')
+        if cmts:
+            cmt_html += (f'<p><a href="/story/{s2["id"]}">সব কমেন্ট দেখুন '
+                         f'({bn_num(len(cmts))}) →</a></p>')
+        feed += (
+            f'<article class="card feed-post">'
+            f'<div class="pv-feedhead">{avatar(name)}'
+            f'<div class="pv-who"><b>{escape(name)}</b>'
+            f'<span>{escape(s2.get("created", ""))}</span></div></div>'
+            f'{cover}'
+            f'<h3><a href="/story/{s2["id"]}">{escape(s2.get("title", ""))}</a></h3>'
+            f'<p><span class="badge">{escape(s2.get("genre", ""))}</span> '
+            f'<span class="meta">পর্ব {bn_num(len(chapters))} • '
+            f'ভিউ {bn_num(s2.get("views", 0))} • লাইক {bn_num(s2.get("likes", 0))} • '
+            f'কমেন্ট {bn_num(len(cmts))}</span></p>'
+            + (f'<p class="row-excerpt">{escape(excerpt)}</p>' if excerpt else "")
+            + f'<div class="btn-row">'
+            f'<form method="post" action="/story/{s2["id"]}/like" style="display:flex; align-items:center">'
+            f'<button type="submit" class="btn-quiet">♥ লাইক ({bn_num(s2.get("likes", 0))})</button></form>'
+            f'<a class="btn-quiet" href="/story/{s2["id"]}">💬 কমেন্ট ({bn_num(len(cmts))})</a>'
+            f'<a class="btn-quiet" href="/story/{s2["id"]}">আরও পড়ুন →</a></div>'
+            + (f'<div class="sec"><span>কমেন্ট</span></div>{cmt_html}' if cmt_html else "")
+            + '</article>')
+    if not feed:
+        feed = '<p class="empty">এই লেখকের এখনো কোনো গল্প নেই।</p>'
+    body = f"""
+<div class="writer-profile">
+  <span class="wc-photo">{_writer_card_photo_html(u)}</span>
+  <div class="wc-name-row"><span class="wc-name">{escape(name)}</span>
+  {VERIFIED_BADGE_SVG if active else ""}
+  <a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a>
+  {"<span class=\"w-pill off\">বন্ধ</span>" if not active else ""}</div>
+  <div class="wc-email">{escape(u.get("username", ""))}</div>
+  <div class="wc-stats">{ig_stat}
+    <span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b> গল্প</span>
+    <span>পর্ব {bn_num(st["chapters"])}</span>
+    <span>ভিউ {bn_num(st["views"])}</span>
+    <span>লাইক {bn_num(st["likes"])}</span>
+    <span>কমেন্ট {bn_num(st["comments"])}</span></div>
+</div>
+<div class="sec"><span>গল্প</span></div>
+{feed}
+"""
+    return page(name, "/writers", body)
 
 
 @app.route("/writers/<int:user_id>/edit", methods=["GET", "POST"])
