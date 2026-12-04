@@ -733,6 +733,177 @@ button:active, .btn:active { transform: translateY(0); }
 
 /* ——— শিরোনামের পাশে ছোট গোলাপি সংখ্যা — পাতার একটাই উচ্চারণ ——— */
 .h2-count { color: var(--rose); font-size: 1.6rem; }
+
+/* ——— নতুন ভিজ্যুয়াল সিস্টেম: বইয়ের কভার + হিরো ———
+   শুধু হোম / তালিকা / গল্প / লেখা / কমেন্ট পেজে ব্যবহৃত হয়।
+   বিজ্ঞাপনের পেজের ক্লাসগুলো (.composer, .pv-*, .file-drop) ছোঁয়া হয়নি। */
+.cover {
+  position: relative; overflow: hidden; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700;
+  background: linear-gradient(150deg, #b23a5e 0%, #8e2a46 55%, #5f1a30 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 8px 20px rgba(142,42,70,.28);
+}
+.cover::before {
+  content: ""; position: absolute; width: 220%; height: 220%; left: -70%; top: -90%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.22), transparent 55%);
+}
+.cover::after {
+  content: ""; position: absolute; right: 12px; bottom: 10px; width: 34px; height: 3px;
+  background: #e6cf9a; border-radius: 99px;
+}
+.cover.cv-1 { background: linear-gradient(150deg, #c98a2e 0%, #a86a1e 55%, #6e4410 100%); }
+.cover.cv-2 { background: linear-gradient(150deg, #7a5c8a 0%, #5d3f6e 55%, #3c2647 100%); }
+.cover.cv-3 { background: linear-gradient(150deg, #4a7a6a 0%, #2f5d4e 55%, #1d4034 100%); }
+.cover span { position: relative; z-index: 1; }
+.cover-thumb { width: 64px; height: 84px; border-radius: 12px; font-size: 1.9rem; }
+.cover-thumb span { font-size: 1.9rem; }
+.hero {
+  position: relative; overflow: hidden; display: block; color: #fff;
+  border-radius: 24px; padding: 28px 22px 22px; margin: 6px 0 18px;
+  background: linear-gradient(150deg, #b23a5e 0%, #8e2a46 55%, #5f1a30 100%);
+  box-shadow: 0 14px 34px rgba(142,42,70,.30);
+}
+.hero::before {
+  content: ""; position: absolute; width: 340px; height: 340px; right: -110px; top: -140px;
+  border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.20), transparent 65%);
+}
+.hero::after {
+  content: ""; position: absolute; width: 220px; height: 220px; left: -80px; bottom: -140px;
+  border-radius: 50%; background: radial-gradient(circle, rgba(230,207,154,.28), transparent 65%);
+}
+.hero .hero-kicker { position: relative; z-index: 1; font-size: .8rem; letter-spacing: 1.6px; color: #f6d7de; font-weight: 700; }
+.hero .hero-title { position: relative; z-index: 1; font-size: 1.9rem; line-height: 1.45; font-weight: 700; margin: 8px 0 4px; color: #fff; }
+.hero .hero-meta { position: relative; z-index: 1; font-size: .9rem; color: rgba(255,255,255,.82); margin: 0; }
+.hero .hero-counts { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.hero .hero-counts span {
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28);
+  color: #fff; border-radius: 999px; padding: 4px 12px; font-size: .84rem; font-weight: 600;
+}
+.hero .hero-cta {
+  position: relative; z-index: 1; display: inline-block; margin-top: 16px;
+  background: #fff; color: var(--rose-deep); border-radius: 999px; padding: 10px 22px;
+  font-weight: 700; font-size: .95rem; box-shadow: 0 6px 16px rgba(0,0,0,.18);
+}
+.hero-empty { text-align: center; padding: 38px 22px 30px; }
+.hero-empty .hero-big { position: relative; z-index: 1; font-size: 3.4rem; line-height: 1; font-weight: 700; color: #fff; }
+.hero-empty .hero-rule { position: relative; z-index: 1; width: 56px; height: 3px; background: #e6cf9a; border-radius: 99px; margin: 14px auto 10px; }
+.hero-empty .hero-title { font-size: 1.5rem; }
+.stat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
+.stat-pills span {
+  background: #fff; border: 1px solid var(--line); border-radius: 999px;
+  padding: 7px 14px; font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.stat-pills b { color: var(--rose); font-size: 1rem; margin-right: 4px; }
+.story-row { display: flex; gap: 16px; align-items: flex-start; padding: 18px 2px; border-bottom: 1px solid var(--line); color: inherit; }
+.story-row:last-child { border-bottom: none; }
+.story-row .row-body { flex: 1; min-width: 0; }
+.story-row .row-title { font-size: 1.15rem; }
+.genre-chip {
+  display: inline-block; background: var(--blush-2); color: var(--rose);
+  border-radius: 999px; padding: 2px 11px; font-size: .8rem; font-weight: 700; margin-top: 6px;
+}
+.searchbar {
+  display: flex; align-items: center; gap: 10px; background: #fff;
+  border: 1.5px solid #e6c3cb; border-radius: 999px; padding: 4px 6px 4px 16px; margin: 14px 0 6px;
+}
+.searchbar svg { flex: none; color: var(--rose); }
+.searchbar input[type=search] {
+  flex: 1; min-width: 0; border: none; background: transparent; padding: 8px 2px;
+  font-family: 'Noto Serif Bengali', serif; font-size: 1rem; color: var(--ink);
+}
+.searchbar input[type=search]:focus { outline: none; box-shadow: none; }
+.story-hero { border-radius: 24px; padding: 26px 22px 20px; margin-bottom: 8px; }
+.story-hero .hero-title { font-size: 1.7rem; }
+.chapter-index { margin: 6px 0 4px; }
+.chapter-index a {
+  display: flex; gap: 14px; align-items: baseline; padding: 13px 4px;
+  border-bottom: 1px solid var(--line); color: var(--ink);
+}
+.chapter-index a:last-child { border-bottom: none; }
+.chapter-index .ci-num {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--blush-2);
+  color: var(--rose); display: inline-flex; align-items: center; justify-content: center;
+  font-size: .9rem; font-weight: 700; transform: translateY(4px);
+}
+.chapter-index .ci-title { font-weight: 700; font-size: 1.02rem; }
+.chapter-index .ci-date { margin-left: auto; font-size: .82rem; color: var(--muted); white-space: nowrap; }
+.write-paper {
+  background: #fff; border: 1px solid var(--line); border-radius: 24px;
+  padding: 26px 24px 22px; box-shadow: 0 12px 32px rgba(142,42,70,.10);
+}
+.write-paper .card.studio { max-width: none; }
+.write-topbar {
+  display: flex; align-items: center; gap: 10px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--line); margin-bottom: 6px;
+}
+.write-topbar .wt-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rose); flex: none; }
+.write-topbar .wt-dot.g { background: var(--gold); }
+.write-topbar .wt-dot.s { background: #e6c3cb; }
+.write-topbar span { margin-left: auto; font-size: .82rem; color: var(--muted); font-weight: 700; letter-spacing: .6px; }
+.studio-sticky {
+  position: sticky; bottom: 86px; z-index: 20; display: flex; align-items: center; gap: 12px;
+  background: rgba(255,253,252,.96); border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 8px 8px 18px; margin-top: 18px; box-shadow: 0 10px 26px rgba(142,42,70,.14);
+}
+.studio-sticky .wc-row { margin: 0; flex: 1; }
+.studio-sticky .btn-solid { margin: 0; }
+.cmt-group { display: flex; gap: 12px; align-items: center; padding: 18px 2px 10px; }
+.cmt-group .cover-thumb { width: 44px; height: 58px; border-radius: 9px; font-size: 1.3rem; }
+.cmt-group .cg-title { font-weight: 700; color: var(--ink); font-size: 1.02rem; line-height: 1.4; }
+.cmt-group .cg-meta { font-size: .82rem; color: var(--muted); }
+
+/* ——— কমেন্ট পাতা (আহাদ): গল্প ধরে গোছানো থ্রেড ———
+   ধারণা: Substack-এর পরিষ্কার থ্রেড + The Verge-এর কার্ড + সংবাদপত্রের
+   চিকন রেখা ও একটাই উজ্জ্বল উচ্চারণ। শুধু /comments পাতায় ব্যবহৃত হয়;
+   গল্পের ভেতরের কমেন্ট (.comment/.cbubble) ও বিজ্ঞাপনের পাতা ছোঁয়া হয়নি। */
+.cm-group { padding-top: 16px; }
+.cm-group .cmt-group { padding: 0 0 12px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
+/* গ্রুপ-হেডারের কভার — সবসময় সাইটের নিজের গোলাপি গ্রেডিয়েন্ট; ধরন অনুযায়ী
+   বেগুনি/সবুজ ভ্যারিয়েন্ট এই পাতায় আসে না (রঙের নিয়ম: সাইটের রং স্থির)। */
+.cm-group .cover.cover-thumb { background: linear-gradient(150deg, #b23a5e 0%, #8e2a46 55%, #5f1a30 100%); }
+.cm-group .cg-title a { color: var(--ink); }
+.cm-group .cg-title a:hover { color: var(--rose); }
+.cm-item { display: flex; gap: 12px; align-items: flex-start; padding: 16px 0 14px; }
+.cm-item + .cm-item { border-top: 1px solid var(--line); }
+.cm-item .avatar { width: 42px; height: 42px; font-size: 1.1rem; box-shadow: 0 0 0 2px var(--blush-2); }
+.cm-body { flex: 1; min-width: 0; }
+.cm-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.cm-name { font-weight: 700; color: var(--ink); }
+.cm-time { font-size: .82rem; color: var(--muted); }
+.cm-text { margin: 4px 0 0; font-size: .98rem; line-height: 1.8; }
+.cm-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+.cm-actions form { display: inline; }
+.cm-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--blush-2); border: 1px solid transparent; border-radius: 999px;
+  padding: 5px 13px; margin: 0; min-height: 34px;
+  font-family: 'Noto Serif Bengali', serif; font-size: .86rem; font-weight: 600;
+  color: var(--rose); cursor: pointer; text-decoration: none;
+  box-shadow: none; transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.cm-chip svg { flex: none; display: block; }
+.cm-chip:hover { transform: none; box-shadow: none; background: #f6dbe1; }
+.cm-chip.on { background: var(--rose); color: #fff; }
+.cm-chip.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
+.cm-chip.ghost:hover { color: var(--rose); border-color: #e0b8c2; background: transparent; }
+.cm-chip.danger:hover { color: #a33; border-color: #e5b8b8; }
+.cm-actions form button[type=submit] { width: auto; }
+.cm-empty { text-align: center; }
+.cm-empty .empty-hero { padding: 26px 12px 18px; }
+.cm-empty h3 { font-size: 1.25rem; margin: 0 0 6px; }
+@media (max-width: 520px) {
+  .cm-item .avatar { width: 38px; height: 38px; }
+  .cm-chip { min-height: 36px; }
+}
+.comment .cbubble { box-shadow: 0 1px 3px rgba(142,42,70,.06); }
+.list .cmt { padding: 18px 0; }
+@media (max-width: 520px) {
+  .hero { padding: 24px 18px 20px; border-radius: 20px; }
+  .hero .hero-title { font-size: 1.6rem; }
+  .cover-thumb { width: 56px; height: 74px; }
+  .write-paper { padding: 20px 16px 18px; border-radius: 20px; }
+}
 """
 
 def _icon(paths, size=15):
@@ -752,7 +923,29 @@ def _nav_icon(paths, size=20):
 NAV_HOME = _nav_icon('M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z')
 NAV_BOOK = _nav_icon('M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z')
 NAV_PEN = _nav_icon('M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z')
-NAV_CHAT = _nav_icon('M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z')
+# কমেন্টের নেভ আইকন — ইউজারের পাঠানো লাল বুদবুদ শুধু নমুনা, হুবহু নয়।
+# আকৃতি/ধারণা একই রেখে নতুন করে আঁকা: ভরা, মসৃণ, পেশাদার; দুটো দাগ
+# একই পুরুত্বে (২.২) ও সমান ফাঁকে; রং currentColor — নেভিগেশনে গোলাপি/
+# সাদা হয়, লাল নেওয়া হয়নি। দাগ দুটো evenodd ছিদ্র — পেছনের রং দেখা যায়।
+NAV_CHAT = ('<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" '
+            'aria-hidden="true"><path fill-rule="evenodd" d="M12 2 C6.5 2 2 5.9 2 10.6 '
+            'C2 13.8 3.7 16.5 6.2 18 L5.2 21.8 C5.1 22.4 5.8 22.9 6.3 22.5 L9.9 19.6 '
+            'C10.6 19.8 11.3 19.9 12 19.9 C17.5 19.9 22 15.8 22 10.6 C22 5.9 17.5 2 12 2 Z '
+            'M6.5 8.2 H17.5 A1.1 1.1 0 0 1 17.5 10.4 H6.5 A1.1 1.1 0 0 1 6.5 8.2 Z '
+            'M6.5 12.5 H17.5 A1.1 1.1 0 0 1 17.5 14.7 H6.5 A1.1 1.1 0 0 1 6.5 12.5 Z"/>'
+            '</svg>')
+
+
+def _heart(filled):
+    """কমেন্টের লাইক-চিপের হার্ট — লাইক থাকলে ভরা গোলাপি, না থাকলে শুধু রেখা।"""
+    path = ('<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 '
+            '7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>')
+    if filled:
+        return ('<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" '
+                'aria-hidden="true">' + path + '</svg>')
+    return ('<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" '
+            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+            'aria-hidden="true">' + path + '</svg>')
 NAV_TAG = _nav_icon('M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z')
 
 
@@ -785,6 +978,43 @@ def avatar(name):
     color = AVATAR_COLORS[sum(name.encode("utf-8")) % len(AVATAR_COLORS)]
     return (f'<span class="avatar" style="background:{color}">'
             f'{escape(name[:1])}</span>')
+
+
+# কমেন্ট পাতার অবতার — শুধু সাইটের নিজের প্যালেটের রং (রোজ #8e2a46,
+# রোজ-সফট #a8435f, সোনালি #c49a3c)। avatar()-এর বাকি রং (বেগুনি/সবুজ/
+# নীল/বাদামি) এই পাতায় ব্যবহৃত হয় না — রঙের নিয়ম: সাইটের রং স্থির,
+# বাইরে থেকে আসা কোনো রং নেওয়া যাবে না।
+CM_AVATAR_COLORS = ["#8e2a46", "#a8435f", "#c49a3c"]
+
+
+def avatar_cm(name):
+    name = (name or "পাঠক").strip() or "পাঠক"
+    color = CM_AVATAR_COLORS[sum(name.encode("utf-8")) % len(CM_AVATAR_COLORS)]
+    return (f'<span class="avatar" style="background:{color}">'
+            f'{escape(name[:1])}</span>')
+
+
+# কভার আর্ট — বইয়ের মলাটের মতো গ্রেডিয়েন্ট + বড় অক্ষর। ধরন অনুযায়ী রং বদলায়।
+COVER_VARIANTS = ["", "cv-1", "cv-2", "cv-3"]
+
+
+def cover_variant(story):
+    key = (story.get("genre", "") + str(story.get("id", 0))).encode("utf-8")
+    return COVER_VARIANTS[sum(key) % len(COVER_VARIANTS)]
+
+
+def cover_initial(story):
+    title = (story.get("title") or "শ").strip()
+    return title[:1] or "শ"
+
+
+def cover_thumb(story):
+    return (f'<span class="cover cover-thumb {cover_variant(story)}">'
+            f'<span>{escape(cover_initial(story))}</span></span>')
+
+
+def bn_num(n):
+    return str(n).translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
 
 
 def page(title, active, body):
@@ -1369,37 +1599,64 @@ def add_chapter(story_id):
 @app.route("/comments")
 def all_comments():
     data = load_data()
-    items = []
+    groups = {}
+    order = []
+    total = 0
     for s in data["stories"]:
-        for c in s.get("comments", []):
-            items.append((s, c))
-    indexed = list(enumerate(items))
-    indexed.sort(key=lambda t: (t[1][1].get("created", ""), t[0]), reverse=True)
-    items = [it for _, it in indexed]
-    if not items:
-        body = '<h2>কমেন্ট</h2><p class="empty">এখনো কোনো কমেন্ট নেই।</p>'
+        for idx, c in enumerate(s.get("comments", [])):
+            total += 1
+            if s["id"] not in groups:
+                groups[s["id"]] = (s, [])
+                order.append(s["id"])
+            groups[s["id"]][1].append((idx, c))
+    for _sid, (_s, cs) in groups.items():
+        cs.sort(key=lambda t: t[1].get("created", ""), reverse=True)
+    order.sort(key=lambda sid: groups[sid][1][0][1].get("created", ""), reverse=True)
+    chips = f'<span>মোট {bn_num(total)}টি কমেন্ট</span>'
+    if groups:
+        chips += f'<span>{bn_num(len(groups))}টি গল্পে</span>'
+    hero = (f'<div class="hero"><div class="hero-kicker">পাঠকদের কথা</div>'
+            f'<div class="hero-title">কমেন্ট</div>'
+            f'<div class="hero-counts">{chips}</div></div>')
+    if not groups:
+        body = (hero +
+                '<div class="card cm-empty"><div class="empty-hero">'
+                f'<div class="eh-ic">{NAV_CHAT}</div>'
+                '<h3>এখনো কোনো কমেন্ট নেই</h3>'
+                '<p>পাঠকেরা গল্পে মন্তব্য করলেই এখানে দেখা যাবে।</p>'
+                '<a class="btn-solid" href="/stories">গল্পের তালিকা দেখুন</a>'
+                '</div></div>')
     else:
         rows = ""
-        for s, c in items:
-            idx = s["comments"].index(c)
-            clikes = c.get("likes", 0)
+        for sid in order:
+            s, cs = groups[sid]
+            items_html = ""
+            for idx, c in cs:
+                clikes = c.get("likes", 0)
+                items_html += (
+                    f'<div class="cm-item">{avatar_cm(c.get("name", "পাঠক"))}'
+                    f'<div class="cm-body">'
+                    f'<div class="cm-head"><span class="cm-name">{escape(c.get("name", "পাঠক"))}</span>'
+                    f'<span class="cm-time">{escape(c.get("created", ""))}</span></div>'
+                    f'<p class="cm-text">{escape(c["text"])}</p>'
+                    f'<div class="cm-actions">'
+                    f'<form method="post" action="/story/{s["id"]}/comment/{idx}/like?next=/comments">'
+                    f'<button type="submit" class="cm-chip{" on" if clikes else ""}">'
+                    f'{_heart(bool(clikes))} {bn_num(clikes)}</button></form>'
+                    f'<a class="cm-chip ghost" href="/story/{s["id"]}?reply_to={quote(c.get("name", "পাঠক"))}#comment-form">উত্তর</a>'
+                    f'<form method="post" action="/story/{s["id"]}/comment/{idx}/delete?next=/comments" '
+                    f'onSubmit="return confirm(\'এই কমেন্টটি মুছে ফেলবেন?\')">'
+                    f'<button type="submit" class="cm-chip ghost danger">মুছুন</button></form>'
+                    f'</div></div></div>'
+                )
             rows += (
-                f'<div class="cmt"><div class="comment">{avatar(c.get("name", "পাঠক"))}'
-                f'<div class="cbody"><div class="cbubble">'
-                f'<b>{escape(c.get("name", "পাঠক"))}</b> '
-                f'→ <a href="/story/{s["id"]}">{escape(s["title"])}</a> '
-                f'<span class="meta">{escape(c.get("created", ""))}</span>'
-                f'<p>{escape(c["text"])}</p></div>'
-                f'<div class="c-actions">'
-                f'<form method="post" action="/story/{s["id"]}/comment/{idx}/like?next=/comments">'
-                f'<button type="submit" class="mini-btn{" on" if clikes else ""}">♥ লাইক ({clikes})</button></form>'
-                f'<a class="mini-btn" href="/story/{s["id"]}?reply_to={quote(c.get("name", "পাঠক"))}#comment-form">উত্তর</a>'
-                f'<form method="post" action="/story/{s["id"]}/comment/{idx}/delete?next=/comments" '
-                f'onSubmit="return confirm(\'এই কমেন্টটি মুছে ফেলবেন?\')">'
-                f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
-                f'</div></div></div></div>'
+                f'<section class="card cm-group">'
+                f'<div class="cmt-group">{cover_thumb(s)}'
+                f'<div><div class="cg-title"><a href="/story/{s["id"]}">{escape(s["title"])}</a></div>'
+                f'<div class="cg-meta">{bn_num(len(cs))}টি কমেন্ট</div></div></div>'
+                f'{items_html}</section>'
             )
-        body = f"<h2>কমেন্ট <span class=\"h2-count\">{len(items)}</span></h2><div class=\"list\">{rows}</div>"
+        body = hero + rows
     return page("কমেন্ট", "/comments", body)
 
 
