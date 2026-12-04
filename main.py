@@ -1451,6 +1451,53 @@ button:active, .btn:active { transform: translateY(0); }
   .home-hero.has-cover { min-height: 180px; padding: 20px 18px; }
   .hero-mark { font-size: 6.5rem; top: -14px; }
 }
+
+/* ——— প্রোফাইল ছবি ক্রপার — মোবাইল (Amar Khata) ফ্লোয়ের ওয়েব রূপ ——— */
+.cropper { margin-bottom: 4px; }
+.crop-avatar { position: relative; width: 96px; height: 96px; padding: 0; border: none; border-radius: 50%; background: transparent; cursor: pointer; display: block; }
+.crop-avatar-img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; display: block; border: 2px solid var(--line); }
+.crop-avatar-initial { width: 96px; height: 96px; border-radius: 50%; background: var(--rose); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; border: 2px solid var(--line); }
+.crop-badge { position: absolute; right: 0; bottom: 2px; width: 30px; height: 30px; border-radius: 50%; background: var(--rose); color: #fff; border: 2px solid var(--card); display: inline-flex; align-items: center; justify-content: center; }
+.crop-avatar:hover .crop-badge, .crop-avatar:active .crop-badge { background: var(--purple); }
+.crop-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(74,44,53,.45); display: flex; align-items: flex-end; justify-content: center; }
+.crop-sheet { width: 100%; max-width: 480px; background: var(--card); border-radius: 24px 24px 0 0; padding: 12px 20px 24px; }
+.crop-grabber { width: 36px; height: 4px; border-radius: 3px; background: var(--line); margin: 0 auto 16px; }
+.crop-sheet-title { font-size: 1.15rem; font-weight: 700; color: var(--ink); margin: 0 0 10px; }
+.crop-act { display: flex; width: 100%; align-items: center; min-height: 52px; padding: 8px 2px; background: none; border: none; border-bottom: 1px solid var(--line); font: inherit; font-size: .95rem; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
+.crop-act:hover, .crop-act:active { color: var(--purple); }
+.crop-act.danger { color: var(--rose); }
+.crop-cancel { display: block; width: 100%; height: 48px; margin-top: 10px; background: none; border: none; font: inherit; color: var(--muted); cursor: pointer; }
+.crop-viewer { position: fixed; inset: 0; z-index: 70; background: rgba(8,12,9,.96); display: flex; align-items: center; justify-content: center; }
+.crop-viewer img { max-width: 92vw; max-height: 72vh; border-radius: 16px; }
+.crop-view-close { position: absolute; top: 20px; right: 20px; width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,.15); color: #fff; font-size: 1.6rem; cursor: pointer; }
+.crop-view-change { position: absolute; bottom: 28px; height: 48px; padding: 0 22px; border: none; border-radius: 14px; background: #fff; color: #233b2c; font: inherit; font-weight: 700; cursor: pointer; }
+.crop-modal { position: fixed; inset: 0; z-index: 80; background: #171a18; color: #fff; display: flex; flex-direction: column; }
+.crop-head { min-height: 62px; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.crop-head button { background: none; border: none; color: #fff; font: inherit; cursor: pointer; }
+.crop-head .crop-x { font-size: 1.8rem; width: 38px; text-align: left; }
+.crop-head .crop-reset { color: #c6e5ce; font-size: .85rem; }
+.crop-head-t { flex: 1; text-align: center; }
+.crop-head-t b { display: block; font-size: .95rem; }
+.crop-head-t span { font-size: .75rem; color: #b4bbb6; }
+.crop-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 8px 16px; overflow: auto; }
+.crop-wrap { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; justify-content: center; }
+.crop-stage { position: relative; width: min(78vw, 340px); height: min(78vw, 340px); overflow: hidden; border-radius: 12px; background: #252a26; touch-action: none; cursor: grab; outline: none; }
+.crop-stage:active { cursor: grabbing; }
+.crop-stage img { position: absolute; left: 50%; top: 50%; max-width: none; will-change: transform; }
+.crop-ring { position: absolute; inset: 0; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.55); pointer-events: none; }
+.crop-side { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 6px; }
+.crop-preview { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; position: relative; background: #252a26; border: 2px solid rgba(255,255,255,.35); }
+.crop-preview img { position: absolute; left: 50%; top: 50%; max-width: none; }
+.crop-size { margin: 0; font-size: .8rem; color: #b4bbb6; }
+.crop-zoomrow { width: min(78vw, 340px); display: flex; justify-content: space-between; font-size: .85rem; color: #e6e9e6; }
+.crop-zoomctl { width: min(78vw, 340px); display: flex; align-items: center; gap: 14px; }
+.crop-zoomctl button { width: 38px; height: 38px; flex: none; border: 1px solid #515752; border-radius: 12px; background: none; color: #fff; font-size: 1.25rem; cursor: pointer; }
+.crop-zoomctl input[type=range] { flex: 1; accent-color: var(--rose); }
+.crop-foot { min-height: 76px; padding: 12px 20px; border-top: 1px solid #343936; display: flex; gap: 12px; }
+.crop-foot button { height: 50px; border-radius: 13px; font: inherit; cursor: pointer; }
+.crop-foot .crop-cancelbtn { flex: 1; background: none; border: 1px solid #515752; color: #fff; }
+.crop-foot .crop-savebtn { flex: 1.5; background: var(--rose); border: none; color: #fff; font-weight: 700; }
+.crop-foot .crop-savebtn:hover, .crop-foot .crop-savebtn:active { background: var(--purple); }
 """
 
 def _icon(paths, size=15):
@@ -1670,7 +1717,9 @@ def page(title, active, body):
 {head_meta}
 <main>{body}</main>
 {nav_html}
+{CROP_OVERLAYS}
 <script>{DD_JS}</script>
+<script>{CROP_JS}</script>
 </body>
 </html>"""
 
@@ -1736,6 +1785,340 @@ DD_JS = """
   document.addEventListener('click', function () { closeAll(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
 })();
+"""
+
+# প্রোফাইল ছবি ক্রপার — মোবাইল (Amar Khata) ফ্লোয়ের ওয়েব রূপ, আরও উন্নত:
+# গ্যালারি/ক্যামেরা → টেনে বসানো + জুম (পিঞ্চ/হুইল/কিবোর্ড) → 512×512 JPEG 0.86
+# → photo_file হিসেবে জমা হয়, তারপর আগের মতোই Cloudinary-তে যায়।
+# ছোট ছবি আপস্কেল হয়, বড় ছবির কাজের কপি 1600px-এ নামিয়ে আনা হয়।
+CROP_JS = """
+(function () {
+  var MAX = 15 * 1024 * 1024;
+  var BN = '০১২৩৪৫৬৭৮৯';
+  function bn(n) { return String(n).replace(/[0-9]/g, function (d) { return BN[+d]; }); }
+  function $(id) { return document.getElementById(id); }
+  var menu = $('cropMenu'), viewer = $('cropViewer'), modal = $('cropModal');
+  if (!menu || !viewer || !modal) return;
+  var stage = $('cropStage'), stageImg = $('cropImg'), prevImg = $('cropPrevImg'),
+      sizeEl = $('cropSize'), zoomEl = $('cropZoom'), zoomPct = $('cropZoomPct');
+  var active = null;          // বর্তমান .cropper
+  var work = null;            // {cv, w, h} কাজের কপি (সর্বোচ্চ 1600px)
+  var fileName = 'profile.jpg';
+  var zoom = 1, off = { x: 0, y: 0 }, stageSize = 0;
+  var pointers = new Map(), pinch = null, drag = null, lastTap = 0, sizeTimer = null;
+
+  function show(el) { el.style.display = ''; }
+  function hide(el) { el.style.display = 'none'; }
+  function toast(msg) {
+    var box = document.querySelector('.toasts');
+    if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
+    var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+    box.appendChild(t);
+    setTimeout(function () { t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 400); }, 2800);
+  }
+  function hasPhoto() {
+    if (!active) return false;
+    var fi = active.querySelector('.crop-file');
+    return !!(active.getAttribute('data-photo') || (fi && fi.files && fi.files.length));
+  }
+  function photoURL() {
+    if (!active) return '';
+    var fi = active.querySelector('.crop-file');
+    if (fi && fi.files && fi.files.length) return URL.createObjectURL(fi.files[0]);
+    return active.getAttribute('data-photo') || '';
+  }
+  function setAvatar(url) {
+    var img = active.querySelector('.crop-avatar-img');
+    var init = active.querySelector('.crop-avatar-initial');
+    if (url) { img.src = url; img.style.display = ''; if (init) init.style.display = 'none'; }
+    else { img.removeAttribute('src'); img.style.display = 'none'; if (init) init.style.display = ''; }
+  }
+  function openMenu(cropper) {
+    active = cropper;
+    var has = hasPhoto();
+    menu.querySelector('[data-act="view"]').style.display = has ? '' : 'none';
+    menu.querySelector('[data-act="remove"]').style.display = has ? '' : 'none';
+    show(menu);
+  }
+  function closeMenu() { hide(menu); }
+  menu.addEventListener('click', function (e) {
+    if (e.target === menu) { closeMenu(); return; }
+    var b = e.target.closest('[data-act], .crop-cancel');
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+    closeMenu();
+    if (!act) return;
+    if (act === 'gallery') active.querySelector('.crop-file').click();
+    else if (act === 'camera') active.querySelector('.crop-cam').click();
+    else if (act === 'view') openViewer();
+    else if (act === 'remove') removePhoto();
+  });
+  function openViewer() {
+    var url = photoURL();
+    if (!url) return;
+    viewer.querySelector('img').src = url;
+    show(viewer);
+  }
+  viewer.querySelector('.crop-view-close').addEventListener('click', function () { hide(viewer); });
+  viewer.querySelector('.crop-view-change').addEventListener('click', function () { hide(viewer); if (active) openMenu(active); });
+  viewer.addEventListener('click', function (e) { if (e.target === viewer) hide(viewer); });
+  function removePhoto() {
+    if (!active) return;
+    var fi = active.querySelector('.crop-file');
+    if (fi) fi.value = '';
+    var form = active.closest('form');
+    var link = form ? form.querySelector('input[name="photo"]') : null;
+    if (link) link.value = '';
+    var rem = active.querySelector('input[name="remove_photo"]');
+    if (rem) rem.value = '1';
+    active.setAttribute('data-photo', '');
+    setAvatar('');
+  }
+  function loadFile(file) {
+    if (file.size > MAX) { toast('ছবিটি বড় — ১৫ MB-এর কম আকারের ছবি বেছে নিন।'); return; }
+    fileName = (file.name || 'profile').replace(/\\.[^.]+$/, '') + '.jpg';
+    var url = URL.createObjectURL(file);
+    var im = new Image();
+    im.onload = function () { openCrop(im, url); };
+    im.onerror = function () { URL.revokeObjectURL(url); toast('এই ছবির ধরন চালু হয়নি — JPG বা PNG দিন।'); };
+    im.src = url;
+  }
+  function openCrop(im, url) {
+    var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+    if (!W || !H) { URL.revokeObjectURL(url); toast('ছবিটি খোলা যায়নি — অন্য ছবি দিন।'); return; }
+    var scale = Math.min(1, 1600 / Math.max(W, H));
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(W * scale));
+    cv.height = Math.max(1, Math.round(H * scale));
+    var ctx = cv.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(im, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    work = { cv: cv, w: cv.width, h: cv.height };
+    zoom = 1; off = { x: 0, y: 0 };
+    stageImg.src = cv.toDataURL('image/jpeg', 0.92);
+    prevImg.src = stageImg.src;
+    show(modal);
+    requestAnimationFrame(function () {
+      stageSize = stage.clientWidth || 340;
+      update();
+      stage.focus();
+    });
+  }
+  function base() { return Math.max(stageSize / work.w, stageSize / work.h) * zoom; }
+  function clampOff() {
+    var b = base();
+    var mx = Math.max(0, (work.w * b - stageSize) / 2);
+    var my = Math.max(0, (work.h * b - stageSize) / 2);
+    off.x = Math.max(-mx, Math.min(mx, off.x));
+    off.y = Math.max(-my, Math.min(my, off.y));
+  }
+  function update() {
+    if (!work) return;
+    clampOff();
+    var b = base();
+    var dw = work.w * b, dh = work.h * b;
+    var tf = function (el, w, h, k) {
+      el.style.width = w + 'px'; el.style.height = h + 'px';
+      el.style.transform = 'translate(calc(-50% + ' + (off.x * k) + 'px), calc(-50% + ' + (off.y * k) + 'px))';
+    };
+    tf(stageImg, dw, dh, 1);
+    var k = 96 / stageSize;
+    tf(prevImg, dw * k, dh * k, k);
+    zoomEl.value = String(zoom);
+    zoomPct.textContent = bn(Math.round(zoom * 100)) + '%';
+    scheduleSize();
+  }
+  function setZoom(z) { zoom = Math.max(1, Math.min(3, z)); update(); }
+  function cropRect() {
+    var b = base();
+    var cw = Math.min(work.w, stageSize / b), ch = Math.min(work.h, stageSize / b);
+    var ox = Math.max(0, Math.min(work.w - cw, (work.w - cw) / 2 - off.x / b));
+    var oy = Math.max(0, Math.min(work.h - ch, (work.h - ch) / 2 - off.y / b));
+    return { x: ox, y: oy, w: cw, h: ch };
+  }
+  function exportBlob(cb) {
+    var r = cropRect();
+    var cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 512;
+    var ctx = cv.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(work.cv, r.x, r.y, r.w, r.h, 0, 0, 512, 512);
+    cv.toBlob(function (blob) { cb(blob); }, 'image/jpeg', 0.86);
+  }
+  function scheduleSize() {
+    clearTimeout(sizeTimer);
+    sizeTimer = setTimeout(function () {
+      if (!work) return;
+      exportBlob(function (blob) {
+        if (!blob) return;
+        var kb = Math.max(1, Math.round(blob.size / 1024));
+        sizeEl.textContent = '৫১২×৫১২ • ' + bn(kb) + ' KB';
+      });
+    }, 250);
+  }
+  stage.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      var pts = Array.from(pointers.values());
+      pinch = { d: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), zoom: zoom };
+      drag = null;
+    } else {
+      drag = { x: e.clientX, y: e.clientY, ox: off.x, oy: off.y };
+    }
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pointers.size === 2) {
+      var pts = Array.from(pointers.values());
+      var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (d > 0) setZoom(pinch.zoom * d / pinch.d);
+    } else if (drag) {
+      off.x = drag.ox + (e.clientX - drag.x);
+      off.y = drag.oy + (e.clientY - drag.y);
+      update();
+    }
+  });
+  stage.addEventListener('pointerup', function (e) {
+    var moved = drag ? Math.hypot(e.clientX - drag.x, e.clientY - drag.y) : 0;
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+    if (pointers.size === 0) {
+      var now = Date.now();
+      if (moved < 10 && now - lastTap < 300) { zoom = 1; off = { x: 0, y: 0 }; update(); lastTap = 0; }
+      else lastTap = now;
+      drag = null;
+    }
+  });
+  stage.addEventListener('pointercancel', function (e) {
+    pointers.delete(e.pointerId);
+    pinch = null; drag = null;
+  });
+  stage.addEventListener('dblclick', function () { zoom = 1; off = { x: 0, y: 0 }; update(); });
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    setZoom(zoom * Math.exp(-e.deltaY * 0.0012));
+  }, { passive: false });
+  stage.addEventListener('keydown', function (e) {
+    var step = e.shiftKey ? 2 : 10, used = true;
+    if (e.key === 'ArrowLeft') off.x -= step;
+    else if (e.key === 'ArrowRight') off.x += step;
+    else if (e.key === 'ArrowUp') off.y -= step;
+    else if (e.key === 'ArrowDown') off.y += step;
+    else if (e.key === '+' || e.key === '=') setZoom(zoom + 0.1);
+    else if (e.key === '-' || e.key === '_') setZoom(zoom - 0.1);
+    else if (e.key === 'Enter') { saveCrop(); return; }
+    else if (e.key === 'Escape') { closeCrop(); return; }
+    else used = false;
+    if (used) { e.preventDefault(); update(); }
+  });
+  zoomEl.addEventListener('input', function () { setZoom(parseFloat(zoomEl.value) || 1); });
+  modal.querySelectorAll('[data-zoom]').forEach(function (b) {
+    b.addEventListener('click', function () { setZoom(zoom + (b.getAttribute('data-zoom') === '+' ? 0.1 : -0.1)); });
+  });
+  function closeCrop() {
+    if (modal.style.display === 'none') return;
+    hide(modal);
+    work = null;
+    pointers.clear(); pinch = null; drag = null;
+  }
+  function saveCrop() {
+    if (!work || !active) return;
+    var btn = modal.querySelector('[data-crop="save"]');
+    btn.disabled = true; btn.textContent = 'সংরক্ষণ হচ্ছে…';
+    exportBlob(function (blob) {
+      btn.disabled = false; btn.textContent = 'ছবি ব্যবহার করুন';
+      if (!blob) { toast('ছবি সংরক্ষণ হয়নি — আবার চেষ্টা করুন।'); return; }
+      if (!window.DataTransfer) { toast('এই ব্রাউজারে ক্রপ চলে না — সরাসরি ছবি যোগ করুন।'); return; }
+      var f = new File([blob], fileName, { type: 'image/jpeg' });
+      var dt = new DataTransfer(); dt.items.add(f);
+      var fi = active.querySelector('.crop-file');
+      fi.files = dt.files;
+      var form = active.closest('form');
+      var link = form ? form.querySelector('input[name="photo"]') : null;
+      if (link) link.value = '';
+      var rem = active.querySelector('input[name="remove_photo"]');
+      if (rem) rem.value = '';
+      var url = URL.createObjectURL(blob);
+      active.setAttribute('data-photo', url);
+      setAvatar(url);
+      closeCrop();
+    });
+  }
+  modal.querySelectorAll('[data-crop]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var a = b.getAttribute('data-crop');
+      if (a === 'close') closeCrop();
+      else if (a === 'reset') { zoom = 1; off = { x: 0, y: 0 }; update(); }
+      else if (a === 'save') saveCrop();
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeCrop(); closeMenu(); hide(viewer); }
+  });
+  document.querySelectorAll('.cropper').forEach(function (c) {
+    var fileIn = c.querySelector('.crop-file');
+    var camIn = c.querySelector('.crop-cam');
+    var pick = function (input) {
+      input.addEventListener('change', function () {
+        var f = input.files && input.files[0];
+        input.value = '';
+        if (f) loadFile(f);
+      });
+    };
+    pick(fileIn); pick(camIn);
+    c.querySelector('.crop-avatar').addEventListener('click', function () { openMenu(c); });
+    var form = c.closest('form');
+    if (form) form.addEventListener('submit', function () {
+      var fi = c.querySelector('.crop-file');
+      if (fi && fi.files && fi.files.length) {
+        var btn = form.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.textContent = 'সংরক্ষণ হচ্ছে…'; }
+      }
+    });
+  });
+})();
+"""
+
+CROP_OVERLAYS = """
+<div class="crop-scrim" id="cropMenu" style="display:none">
+  <div class="crop-sheet" role="dialog" aria-label="প্রোফাইল ছবি">
+    <div class="crop-grabber"></div>
+    <p class="crop-sheet-title">প্রোফাইল ছবি</p>
+    <button type="button" class="crop-act" data-act="view">ছবি দেখুন</button>
+    <button type="button" class="crop-act" data-act="gallery">গ্যালারি থেকে আপলোড করুন</button>
+    <button type="button" class="crop-act" data-act="camera">ক্যামেরা দিয়ে তুলুন</button>
+    <button type="button" class="crop-act danger" data-act="remove">ছবি সরান</button>
+    <button type="button" class="crop-cancel">বাতিল</button>
+  </div>
+</div>
+<div class="crop-viewer" id="cropViewer" style="display:none">
+  <button type="button" class="crop-view-close" aria-label="বন্ধ করুন">×</button>
+  <img src="" alt="প্রোফাইল ছবি">
+  <button type="button" class="crop-view-change">ছবি পরিবর্তন</button>
+</div>
+<div class="crop-modal" id="cropModal" style="display:none">
+  <div class="crop-head">
+    <button type="button" class="crop-x" data-crop="close" aria-label="বন্ধ করুন">×</button>
+    <div class="crop-head-t"><b>ছবি ক্রপ করুন</b><span>ছবিটি টেনে ঠিকভাবে বসান</span></div>
+    <button type="button" class="crop-reset" data-crop="reset">রিসেট</button>
+  </div>
+  <div class="crop-body">
+    <div class="crop-wrap">
+      <div class="crop-stage" id="cropStage" tabindex="0" aria-label="ছবি ক্রপ করুন — টেনে বসান, জুম করুন"><img id="cropImg" alt=""><div class="crop-ring"></div></div>
+      <div class="crop-side">
+        <div class="crop-preview"><img id="cropPrevImg" alt=""></div>
+        <p class="crop-size" id="cropSize"></p>
+      </div>
+    </div>
+    <div class="crop-zoomrow"><span>জুম</span><span id="cropZoomPct">১০০%</span></div>
+    <div class="crop-zoomctl"><button type="button" data-zoom="-" aria-label="জুম কমান">−</button><input type="range" id="cropZoom" min="1" max="3" step="0.1" value="1" aria-label="জুম"><button type="button" data-zoom="+" aria-label="জুম বাড়ান">＋</button></div>
+  </div>
+  <div class="crop-foot"><button type="button" class="crop-cancelbtn" data-crop="close">বাতিল</button><button type="button" class="crop-savebtn" data-crop="save">ছবি ব্যবহার করুন</button></div>
+</div>
 """
 
 # গল্পের তালিকায় খোঁজা — টাইপ করলেই কার্ড ছাঁকা হয় (সার্ভারে যাওয়ার দরকার নেই)।
@@ -2299,6 +2682,30 @@ def _writer_photo_html(u):
     return avatar_cm(name)
 
 
+def _photo_field_html(photo_url, name):
+    """প্রোফাইল ছবির ক্ষেত্র — অ্যাভাটারে চাপ দিলে বটম-শিট মেনু,
+    সেখান থেকে গ্যালারি/ক্যামেরা → ক্রপ → Cloudinary। লিংক-ফিল্ড
+    বিকল্প হিসেবে থাকে; ক্রপ করা ছবি photo_file-এ জমা হয়।"""
+    photo = (photo_url or "").strip()
+    initial = (name or "লেখক").strip()[:1] or "লেখক"
+    img_style = "" if photo else ' style="display:none"'
+    init_style = ' style="display:none"' if photo else ""
+    return f"""
+<div class="cropper" data-cropper data-photo="{escape(photo)}" data-initial="{escape(initial)}">
+  <button type="button" class="crop-avatar" aria-label="প্রোফাইল ছবি বদলান">
+    <img class="crop-avatar-img" src="{escape(photo)}" alt=""{img_style}>
+    <span class="crop-avatar-initial"{init_style}>{escape(initial)}</span>
+    <span class="crop-badge"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="13.5" r="1.4"/></svg></span>
+  </button>
+  <input type="hidden" name="remove_photo" value="">
+  <input type="file" class="crop-file" name="photo_file" accept="image/*,.heic,.heif" hidden>
+  <input type="file" class="crop-cam" accept="image/*,.heic,.heif" capture="environment" hidden>
+  <label>ছবির লিংক (Cloudinary)</label>
+  <input type="text" name="photo" value="{escape(photo)}" placeholder="https://res.cloudinary.com/…">
+</div>
+"""
+
+
 def _writer_stats(data, name):
     """একজন লেখকের গল্প/পর্ব/ভিউ/লাইক/কমেন্ট — শুধু নিজের গল্প থেকে।"""
     mine = [s for s in data.get("stories", [])
@@ -2342,9 +2749,11 @@ def writers_page():
                 samples = [s.strip() for s in (
                     (request.form.get("sample1") or ""),
                     (request.form.get("sample2") or "")) if s.strip()]
+                up = upload_to_cloudinary(request.files.get("photo_file"))
+                photo = up or (request.form.get("photo") or "").strip()
                 data.setdefault("users", []).append({
                     "id": uid, "username": username, "name": name,
-                    "photo": (request.form.get("photo") or "").strip(),
+                    "photo": photo,
                     "password_hash": generate_password_hash(password),
                     "mobile": (request.form.get("mobile") or "").strip(),
                     "nid": (request.form.get("nid") or "").strip(),
@@ -2397,7 +2806,7 @@ def writers_page():
 {rows}
 <div class="sec"><span>নতুন লেখক</span></div>
 <div class="card" style="padding:8px 20px 24px">
-  <form method="post">
+  <form method="post" enctype="multipart/form-data">
     <input type="hidden" name="form" value="add">
     <label>নাম</label>
     <input type="text" name="name" placeholder="লেখকের নাম" required>
@@ -2405,8 +2814,7 @@ def writers_page():
     <input type="email" name="username" placeholder="ইমেইল" required>
     <label>পাসওয়ার্ড</label>
     <input type="password" name="password" placeholder="পাসওয়ার্ড" required>
-    <label>ছবির লিংক (Cloudinary)</label>
-    <input type="text" name="photo" placeholder="https://res.cloudinary.com/…">
+    {_photo_field_html("", "")}
     <label>ঠিকানা (শুধু অ্যাডমিন দেখেন)</label>
     <input type="text" name="address" placeholder="ঠিকানা">
     <label>মোবাইল (শুধু অ্যাডমিন দেখেন)</label>
@@ -2456,6 +2864,8 @@ def edit_writer(user_id):
             u["photo"] = up
         elif photo:
             u["photo"] = photo
+        elif (request.form.get("remove_photo") or "") == "1":
+            u["photo"] = ""
         u["mobile"] = (request.form.get("mobile") or "").strip()
         u["nid"] = (request.form.get("nid") or "").strip()
         u["address"] = (request.form.get("address") or "").strip()
@@ -2478,10 +2888,7 @@ def edit_writer(user_id):
     <input type="text" name="name" value="{escape(u.get("name", ""))}" required>
     <label>ইমেইল (লগইন — বদলানো যায় না)</label>
     <input type="email" value="{escape(u.get("username", ""))}" disabled>
-    <label>ছবির লিংক (Cloudinary)</label>
-    <input type="text" name="photo" value="{escape(u.get("photo", ""))}" placeholder="https://res.cloudinary.com/…">
-    <label>অথবা ছবি যোগ করুন (Cloudinary-তে যাবে)</label>
-    <input type="file" name="photo_file" accept="image/*">
+    {_photo_field_html(u.get("photo", ""), u.get("name", ""))}
     <label>ঠিকানা (শুধু অ্যাডমিন দেখেন)</label>
     <input type="text" name="address" value="{escape(u.get("address", ""))}">
     <label>মোবাইল (শুধু অ্যাডমিন দেখেন)</label>
@@ -2565,6 +2972,8 @@ def my_profile():
             u["photo"] = up
         elif photo:
             u["photo"] = photo
+        elif (request.form.get("remove_photo") or "") == "1":
+            u["photo"] = ""
         save_data(data)
         session["writer_photo"] = u["photo"]
         flash("ছবি বদলানো হয়েছে")
@@ -2582,10 +2991,7 @@ def my_profile():
 <span class="er-meta">{escape(u.get("username", ""))} • {bn_num(st["stories"])} গল্প • {bn_num(st["chapters"])} পর্ব • {bn_num(st["views"])} ভিউ • {bn_num(st["likes"])} লাইক</span></span></div>
 <div class="card" style="padding:8px 20px 24px">
   <form method="post" enctype="multipart/form-data">
-    <label>ছবির লিংক (Cloudinary)</label>
-    <input type="text" name="photo" value="{escape(u.get("photo", ""))}" placeholder="https://res.cloudinary.com/…">
-    <label>অথবা ছবি যোগ করুন (Cloudinary-তে যাবে)</label>
-    <input type="file" name="photo_file" accept="image/*">
+    {_photo_field_html(u.get("photo", ""), u.get("name", ""))}
     <button type="submit" class="btn-solid">ছবি বদলান</button>
   </form>
 </div>
