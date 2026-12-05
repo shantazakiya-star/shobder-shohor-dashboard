@@ -1078,13 +1078,96 @@ def get_story(data, story_id):
     return None
 
 
-def excerpt_of(story, n=120):
-    """প্রথম পর্বের প্রথম ১২০ অক্ষর — তালিকায় ছোট পরিচয় হিসেবে।"""
-    for ch in story.get("chapters", []):
-        text = (ch.get("text") or "").strip().replace("\n", " ")
-        if text:
-            return text if len(text) <= n else text[:n].rstrip() + "…"
-    return ""
+def _is_byline_line(s):
+    """বাইলাইনের একটা লাইন কি না — লেখা: / পর্ব-N: / ❌কপি…।
+    শুধু গল্পের শুরুর মেটা লাইনগুলোই ধরা হয়।"""
+    if s.startswith("লেখা:"):
+        return True
+    if s.startswith("❌") or s.startswith("⛔"):
+        return True
+    if s.startswith("পর্ব") and ":" in s:
+        rest = s[len("পর্ব"):].lstrip(" -")
+        if rest and rest[0] in "০১২৩৪৫৬৭৮৯0123456789":
+            return True
+    return False
+
+
+def _byline_lines(text):
+    """গল্পের শুরুর বাইলাইন লাইনগুলো আলাদা করো — এগুলো গল্পের
+    লেখা নয়, শুধু মেটা। শুরুর ফাঁকা লাইন পেরিয়ে পরপর আসা
+    বাইলাইন লাইনগুলোই নেওয়া হয়, প্রথম আসল লাইনে থামে।"""
+    lines = (text or "").split("\n")
+    byline = []
+    i = 0
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    while i < len(lines) and len(byline) < 6:
+        s = lines[i].strip()
+        if not s or not _is_byline_line(s):
+            break
+        byline.append(s)
+        i += 1
+    return byline, lines[i:]
+
+
+def _story_paragraphs(text):
+    """গল্পের লেখা অনুচ্ছেদে ভাঙো — পাশাপাশি লাইনগুলো জুড়ে দাও
+    (এক লাইন ভরে পরের লাইনে যাবে), ফাঁকা লাইন অনুচ্ছেদের বিরতি।
+    বাইলাইন বাদ থাকে। সংরক্ষিত লেখা অপরিবর্তিত।"""
+    _, rest = _byline_lines(text)
+    paras, cur = [], []
+    for line in rest:
+        s = line.strip()
+        if s:
+            cur.append(s)
+        elif cur:
+            paras.append(" ".join(cur))
+            cur = []
+    if cur:
+        paras.append(" ".join(cur))
+    return paras
+
+
+def _story_html(text):
+    """গল্পের লেখা ফেসবুক-পোস্টের মতো বহমান অনুচ্ছেদে দেখাও —
+    বাইলাইন ছোট মেটা হিসেবে লেখার ওপরে, লেখা <p> অনুচ্ছেদে।"""
+    byline, _ = _byline_lines(text)
+    paras = _story_paragraphs(text)
+    out = ""
+    if byline:
+        out += f'<p class="story-byline">{str(escape(" • ".join(byline)))}</p>'
+    out += '<div class="chapter">' + "".join(
+        f"<p>{str(escape(p))}</p>" for p in paras) + "</div>"
+    return out
+
+
+def _first_lines(story):
+    """প্রথম পর্বের লেখার লাইনগুলো (বাইলাইন বাদ, ফাঁকা লাইন বাদ)
+    আর দুই লাইনের বেশি আছে কি না — ঝলকের হিসাব এক জায়গায়।"""
+    chapters = story.get("chapters", []) or []
+    for ch in chapters:
+        _, rest = _byline_lines(ch.get("text") or "")
+        lines = [s.strip() for s in rest if s.strip()]
+        if lines:
+            return lines, len(lines) > 2 or len(chapters) > 1
+    return [], False
+
+
+def excerpt_of(story):
+    """প্রথম পর্বের প্রথম দুই লাইন — তালিকায় ছোট পরিচয় হিসেবে।
+    বাইলাইন বাদ দিয়ে গল্পের লেখা থেকেই নেওয়া হয়; লেখকের
+    এন্টারের ভাঙন থাকে।"""
+    lines, _ = _first_lines(story)
+    return "\n".join(lines[:2])
+
+
+def excerpt_html(story):
+    """ঝলকের HTML — দুই লাইন, এন্টারের ভাঙন <br> দিয়ে।"""
+    lines, _ = _first_lines(story)
+    if not lines:
+        return ""
+    return "<br>".join(str(escape(l)) for l in lines[:2])
+
 
 
 # ---------------------------------------------------------------------------
@@ -1338,11 +1421,11 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
   background: transparent; border: none; border-bottom: 1px solid var(--line);
   border-radius: 0; box-shadow: none; padding: 6px 2px 22px;
 }
-.chapter { white-space: pre-wrap; font-size: 1.05rem; line-height: 2; }
-.chapter::first-letter {
-  font-size: 2.7em; float: left; line-height: .92; padding: 5px 10px 0 0;
-  color: var(--rose); font-weight: 700;
-}
+.chapter { font-size: 1.05rem; line-height: 1.9; font-family: 'Noto Serif Bengali', serif; text-align: left; }
+.chapter p { margin: 0 0 14px; }
+.chapter p:last-child { margin-bottom: 0; }
+/* ——— গল্পের বাইলাইন: ছোট, হালকা মেটা — লেখার অংশ নয় ——— */
+.story-byline { font-size: .82rem; color: var(--muted); margin: 0 0 12px; line-height: 1.7; text-align: left; }
 
 /* ——— কমেন্ট: একটাই তালিকা, রেখা দিয়ে আলাদা সারি ——— */
 .list { padding: 4px 20px; }
@@ -1368,10 +1451,10 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 .react-btn:hover, .react-btn:active { color: var(--purple); transform: none; box-shadow: none; }
 .react-btn .react-ic { display: inline-flex; }
 .react-btn .react-ic svg { width: 20px; height: 20px; display: block; }
-.react-wrap.reacted-like .react-btn { color: #c9a0ab; }
+.react-wrap.reacted-like .react-btn { color: #8e2a46; }
 .react-wrap.reacted-love .react-btn { color: var(--rose); }
 .react-wrap.reacted-care .react-btn { color: #d98a9e; }
-.react-picker { position: absolute; left: 0; bottom: calc(100% + 6px); display: none; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 8px; box-shadow: 0 8px 24px rgba(74,44,53,.18); z-index: 20; }
+.react-picker { position: absolute; left: 0; bottom: calc(100% - 2px); display: none; gap: 4px; background: none; border: none; border-radius: 0; padding: 2px; box-shadow: none; z-index: 20; }
 .react-wrap:hover .react-picker, .react-wrap.open .react-picker { display: flex; }
 .react-picker form { display: inline; }
 .react-picker button { background: none; border: none; box-shadow: none; padding: 4px; margin: 0; min-height: 0; cursor: pointer; border-radius: 50%; line-height: 0; }
@@ -1384,6 +1467,7 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 .react-counts .rc-total { font-size: .85rem; color: var(--muted); font-weight: 600; }
 .act-btn { background: none; border: none; box-shadow: none; padding: 6px 10px; margin: 0; min-height: 0; font-size: .92rem; font-weight: 600; color: var(--muted); cursor: pointer; font-family: 'Noto Serif Bengali', serif; }
 .act-btn:hover, .act-btn:active { color: var(--purple); transform: none; box-shadow: none; }
+.act-btn svg { width: 20px; height: 20px; display: inline-block; vertical-align: -4px; color: var(--rose); }
 .comment .cbody { flex: 1; min-width: 0; }
 .comment .cbody p { margin: 2px 0 0; }
 
@@ -1902,7 +1986,9 @@ button:active, .btn:active { transform: translateY(0); }
 .cv-preview .cv-title { font-size: 1.22rem; font-weight: 700; color: var(--ink); line-height: 1.5; }
 .cv-preview .cv-title.cv-ph { color: var(--muted); font-weight: 400; }
 .cv-preview .cv-meta { font-size: .84rem; color: var(--muted); margin-top: 2px; }
-.cv-preview .cv-text { font-size: .95rem; color: var(--ink); line-height: 1.8; margin-top: 8px; white-space: pre-wrap; }
+.cv-preview .cv-text { font-size: .95rem; color: var(--ink); line-height: 1.9; margin-top: 8px; font-family: 'Noto Serif Bengali', serif; text-align: left; }
+.cv-preview .cv-text p { margin: 0 0 10px; }
+.cv-preview .cv-text p:last-child { margin-bottom: 0; }
 .cv-preview .cv-empty { color: var(--muted); font-size: .9rem; margin-top: 8px; }
 .cv-preview .cv-more { background: none; border: none; padding: 0; color: var(--rose); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; margin-top: 6px; }
 .cv-preview .cv-more:hover, .cv-preview .cv-more:active { background: none; color: var(--purple); transform: none; box-shadow: none; }
@@ -2160,7 +2246,7 @@ button:active, .btn:active { transform: translateY(0); }
 .sc-meta { display: block; font-size: .85rem; color: var(--muted); margin-top: 4px; padding-left: 10px; padding-right: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-cap { margin: 8px 0 0; padding-left: 10px; padding-right: 10px; font-size: .92rem; color: var(--ink); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sc-cap.open { display: block; }
-.sc-more { background: none; border: none; padding: 4px 10px 0; font: inherit; font-size: .88rem; font-weight: 700; color: var(--rose); cursor: pointer; }
+.sc-more { background: none; border: none; padding: 4px 10px 0; font: inherit; font-size: .88rem; font-weight: 400; color: var(--rose); cursor: pointer; }
 .sc-more:hover, .sc-more:active { color: var(--purple); }
 .sc-stats { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; padding-left: 10px; padding-right: 10px; color: var(--muted); font-size: .85rem; }
 .sc-stats b { font-weight: 400; color: var(--ink); }
@@ -2422,11 +2508,17 @@ ICON_IMG = _icon('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8
 MEGAPHONE = ('<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">'
              '<path fill-rule="evenodd" d="M16.66 0.93 L16.35 1.15 L15.49 2.43 L15.49 2.84 L15.79 3.10 L16.11 3.08 L16.35 2.86 L17.17 1.65 L17.26 1.22 L16.98 0.96 L16.68 0.93 Z M11.97 2.67 L11.51 2.85 L11.11 3.32 L11.02 3.64 L11.04 4.87 L10.81 5.80 L10.22 6.96 L9.13 8.38 L7.91 9.46 L6.88 10.12 L2.32 12.44 L1.72 13.00 L1.36 13.50 L1.11 14.03 L0.92 14.80 L0.92 15.51 L1.08 16.24 L1.45 16.99 L1.83 17.47 L2.48 18.01 L3.28 18.37 L4.01 18.51 L5.45 18.39 L8.19 22.60 L8.55 22.93 L9.05 23.11 L9.62 23.07 L10.03 22.88 L10.36 22.53 L10.52 22.07 L10.36 21.05 L8.99 18.15 L10.06 17.31 L10.15 17.06 L10.10 16.27 L11.19 15.95 L12.42 15.77 L14.75 15.84 L15.61 16.07 L16.30 16.39 L17.44 17.28 L17.98 17.48 L18.39 17.44 L18.78 17.23 L19.18 16.60 L19.11 15.87 L16.81 10.97 L17.29 10.54 L17.63 9.95 L17.68 9.42 L17.49 8.85 L17.12 8.39 L16.75 8.18 L16.36 8.09 L15.46 8.13 L13.12 3.16 L12.65 2.76 L11.99 2.67 Z M12.10 3.46 L11.84 3.68 L11.79 5.14 L11.52 6.19 L10.63 7.85 L9.95 8.67 L8.96 9.60 L6.02 11.65 L6.05 11.91 L8.07 16.16 L9.28 15.68 L11.01 15.18 L12.28 14.97 L13.68 14.93 L15.07 15.09 L16.02 15.36 L17.03 15.89 L17.78 16.50 L18.26 16.59 L18.38 16.31 L18.22 15.87 L12.64 4.00 L12.41 3.57 L12.13 3.46 Z M20.90 6.45 L19.34 7.40 L19.23 7.74 L19.42 8.09 L19.85 8.16 L21.37 7.19 L21.50 6.99 L21.41 6.67 L21.15 6.47 L20.92 6.45 Z M16.14 8.89 L15.87 9.01 L16.46 10.19 L16.79 9.86 L16.85 9.42 L16.64 9.05 L16.16 8.89 Z M5.15 11.92 L2.69 13.17 L2.22 13.64 L1.83 14.37 L1.72 15.40 L2.11 16.54 L2.69 17.19 L3.46 17.60 L3.87 17.69 L4.74 17.64 L7.35 16.56 L5.16 11.93 Z M21.15 13.86 L20.92 13.95 L20.73 14.23 L20.73 14.48 L20.95 14.75 L22.50 15.18 L23.03 15.05 L23.12 14.64 L22.93 14.34 L21.17 13.86 Z M9.19 16.57 L8.42 16.92 L8.62 17.30 L9.29 17.01 L9.20 16.58 Z M7.66 17.28 L6.19 17.99 L8.76 22.01 L9.07 22.27 L9.48 22.25 L9.74 21.94 L9.70 21.55 L7.67 17.29 Z"/></svg>')
 
-# প্রতিক্রিয়া — ফেসবুকের আকৃতি, গোলাপি প্যালেটে তিন রঙ।
-# Like = ফিকে গোলাপি, Love = গাঢ় গোলাপি #8e2a46, Care = নরম গোলাপি।
-ICON_REACT_LIKE = ('<svg viewBox="0 0 24 24" fill="#c9a0ab" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>')
-ICON_REACT_LOVE = ('<svg viewBox="0 0 24 24" fill="#8e2a46" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>')
-ICON_REACT_CARE = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#d98a9e"/><path d="M8.2 10.2 Q9.3 9.2 10.4 10.2" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/><path d="M13.6 10.2 Q14.7 9.2 15.8 10.2" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/><path d="M9.8 13 Q12 14.8 14.2 13" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/><path d="M3.6 13.5 Q2.2 16.8 5.4 18.8 Q8 20.4 10.6 19.4" fill="none" stroke="#a8435f" stroke-width="1.6" stroke-linecap="round"/><path d="M20.4 13.5 Q21.8 16.8 18.6 18.8 Q16 20.4 13.4 19.4" fill="none" stroke="#a8435f" stroke-width="1.6" stroke-linecap="round"/></svg>')
+# প্রতিক্রিয়া — ফেসবুকের আকৃতি, গোলাপি প্যালেটে ব্যাজ।
+# Like = গাঢ় গোলাপি বৃত্ত #8e2a46 + সাদা থাম্ব, Love = একই বৃত্ত + সাদা হার্ট,
+# Care = ব্লাশ বৃত্ত + গোলাপি হার্ট/চোখ/বাহু (দুই থিমেই একই)।
+# LIKE_OFF = চাপা-না-হওয়া অবস্থার আউটলাইন থাম্ব; applySaved পছন্দের ব্যাজ
+# বোতামে বসিয়ে দেয়। COMMENT/SHARE = currentColor, CSS থেকে রং নেয়।
+ICON_REACT_LIKE = ('<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#8e2a46"/><g transform="translate(14,14) scale(0.0703125)"><path fill="#fff" d="M313.4 32.9c26 5.2 42.9 30.5 37.7 56.5l-2.3 11.4c-5.3 26.7-15.1 52.1-28.8 75.2H464c26.5 0 48 21.5 48 48c0 18.5-10.5 34.4-25.9 42.6C497 275.4 504 288.9 504 304c0 23.4-16.8 42.9-38.9 47.1c4.4 7.3 6.9 15.8 6.9 24.9c0 21.3-13.9 39.4-33.1 45.6c.7 3.3 1.1 6.8 1.1 10.4c0 26.5-21.5 48-48 48H294.5c-19 0-37.5-5.6-53.3-16.1l-38.5-25.7C176 420.4 160 390.4 160 358.3V320 272 247.1c0-29.2 13.3-56.7 36-75l7.4-5.9c26.5-21.2 44.6-51 51.2-84.2l2.3-11.4c5.2-26 30.5-42.9 56.5-37.7zM32 192H96c17.7 0 32 14.3 32 32V448c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32V224c0-17.7 14.3-32 32-32z"/></g></svg>')
+ICON_REACT_LOVE = ('<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#8e2a46"/><g transform="translate(14,14) scale(1.5)"><path fill="#fff" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></g></svg>')
+ICON_REACT_CARE = ('<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#f2c4cf"/><path d="M19 28q4.5-5 9 0M36 28q4.5-5 9 0" fill="none" stroke="#8e2a46" stroke-width="2.6" stroke-linecap="round"/><g transform="translate(21,33) scale(0.9167)"><path fill="#8e2a46" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></g><path d="M7 41q9 11 20 9M57 41q-9 11-20 9" fill="none" stroke="#a8435f" stroke-width="4" stroke-linecap="round"/></svg>')
+ICON_REACT_LIKE_OFF = ('<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#8a6a72" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>')
+COMMENT_SVG = ('<svg viewBox="0 0 512 512" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M123.6 391.3c12.9-9.4 29.6-11.8 44.6-6.4c26.5 9.6 56.2 15.1 87.8 15.1c124.7 0 208-80.5 208-160S380.7 80 256 80S48 160.5 48 240c0 32 12.4 62.8 35.7 89.2c8.6 9.7 12.8 22.5 11.8 35.5c-1.4 18.1-5.7 34.7-11.3 49.4c17-7.9 31.1-16.7 39.4-22.7zM21.2 431.9q2.7-4.05 5.1-8.1c10-16.6 19.5-38.4 21.4-62.9C17.7 326.8 0 285.1 0 240C0 125.1 114.6 32 256 32s256 93.1 256 208s-114.6 208-256 208c-37.1 0-72.3-6.4-104.1-17.9c-11.9 8.7-31.3 20.6-54.3 30.6c-15.1 6.6-32.3 12.6-50.1 16.1c-.8.2-1.6.3-2.4.5c-4.4.8-8.7 1.5-13.2 1.9c-.2 0-.5.1-.7.1c-5.1.5-10.2.8-15.3.8c-6.5 0-12.3-3.9-14.8-9.9S0 457.4 4.5 452.8c4.1-4.2 7.8-8.7 11.3-13.5q2.55-3.45 4.8-6.9l.3-.5z"/></svg>')
+SHARE_SVG = ('<svg viewBox="6333.42 1151.87 512.02 511.99" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M6835.17,1162.13c-8.94-8.93-21.56-12.31-33.76-9.04l-439.33,117.72c-13.49,3.61-23.7,13.82-27.31,27.31-3.62,13.49.12,27.44,10,37.31l113.89,113.89c4.13,4.13,9.61,6.41,15.42,6.41,4.62,0,9.05-1.44,12.82-4.17l213.63-154.79-154.79,213.63c-6.33,8.73-5.39,20.61,2.24,28.23l113.89,113.89c5.79,5.79,13.04,9.52,20.87,10.82v.52h6.3c3.4,0,6.82-.45,10.14-1.35,13.49-3.61,23.7-13.82,27.32-27.31l117.72-439.33c3.27-12.2-.11-24.82-9.04-33.76v.02h-.01ZM6677.56,1636.86l-113.68-113.68,167.65-231.37c5.49-7.58,4.7-17.49-1.91-24.1-3.56-3.56-8.22-5.52-13.13-5.52h0c-3.92,0-7.71,1.25-10.97,3.61l-231.37,167.65-113.68-113.68c-4.21-4.21-5.8-10.15-4.26-15.89,1.54-5.75,5.89-10.1,11.63-11.63l439.33-117.72c4.46-1.19,9.07.04,12.33,3.31,3.26,3.27,4.5,7.88,3.31,12.33l-117.72,439.33c-1.54,5.74-5.89,10.09-11.63,11.63-5.75,1.54-11.69-.05-15.89-4.26h0Z"/></svg>')
 
 # পাঠকের পরিচয় — নাম দেওয়া পাঠক = মানুষ-আইকন (গোলাপি), বেনামে
 # পাঠক = একই মানুষ-আইকন + মুখের জায়গায় প্রশ্নবোধক চিহ্ন।
@@ -3402,14 +3494,46 @@ document.addEventListener('DOMContentLoaded', studioInit);
 """
 
 # কভার প্রিভিউ — ফিডের গল্প যেমন দেখাবে, ঠিক তেমন: কভার, নাম, লেখক,
-# তারপর শুধু প্রথম লাইন; "আরও পড়ুন"-এ চাপ দিলে পুরো লেখা খোলে।
+# তারপর গল্পের লেখার শুরু (বাইলাইন বাদে, বহমান অনুচ্ছেদে);
+# "আরও পড়ুন"-এ চাপ দিলে পুরো লেখা খোলে।
 # টাইপ করলেই লাইভ আপডেট হয়; ছবি বদলানো/সরানোও সঙ্গে সঙ্গে দেখা যায়।
 COVER_JS = r"""
+function cvBylineSplit(text) {
+  var lines = (text || '').split(/\n/);
+  var i = 0;
+  while (i < lines.length && !lines[i].trim()) i++;
+  function isByline(s) {
+    if (s.indexOf('লেখা:') === 0) return true;
+    if (s.indexOf('❌') === 0 || s.indexOf('⛔') === 0) return true;
+    if (s.indexOf('পর্ব') === 0 && s.indexOf(':') !== -1) {
+      var rest = s.slice(4).replace(/^[\s-]*/, '');
+      if (rest && '০১২৩৪৫৬৭৮৯0123456789'.indexOf(rest[0]) !== -1) return true;
+    }
+    return false;
+  }
+  var by = [];
+  while (i < lines.length && by.length < 6) {
+    var s = lines[i].trim();
+    if (!s || !isByline(s)) break;
+    by.push(s); i++;
+  }
+  return { byline: by, rest: lines.slice(i) };
+}
+function cvParagraphs(text) {
+  var rest = cvBylineSplit(text).rest;
+  var paras = [], cur = [];
+  rest.forEach(function(l) {
+    var s = l.trim();
+    if (s) cur.push(s);
+    else if (cur.length) { paras.push(cur.join(' ')); cur = []; }
+  });
+  if (cur.length) paras.push(cur.join(' '));
+  return paras;
+}
 function cvExcerpt(text) {
-  var lines = text.split(/\n/).map(function(l) { return l.trim(); }).filter(Boolean);
-  var first = lines[0] || '';
-  if (first.length > 180) first = first.slice(0, 180).rstrip() + '…';
-  return first;
+  var body = cvParagraphs(text).join(' ');
+  if (body.length > 180) body = body.slice(0, 180).rstrip() + '…';
+  return body;
 }
 function coverPreviewInit() {
   var pv = document.getElementById('cvPreview');
@@ -3461,11 +3585,20 @@ function coverPreviewInit() {
     }
     if (metaEl) metaEl.textContent = [author, genre].filter(Boolean).join(' • ') || 'লেখক';
     var text = fullText();
+    var bodyText = cvParagraphs(text).join(' ');
     var ex = cvExcerpt(text);
     var hasText = !!ex;
     if (textEl) { textEl.textContent = ex; textEl.style.display = (hasText && !expanded) ? '' : 'none'; }
-    if (fullEl) { fullEl.textContent = text; fullEl.style.display = (hasText && expanded) ? '' : 'none'; }
-    var longer = text.trim().length > ex.length;
+    if (fullEl) {
+      fullEl.innerHTML = '';
+      cvParagraphs(text).forEach(function(p) {
+        var pel = document.createElement('p');
+        pel.textContent = p;
+        fullEl.appendChild(pel);
+      });
+      fullEl.style.display = (hasText && expanded) ? '' : 'none';
+    }
+    var longer = bodyText.length > ex.length;
     if (moreBtn) {
       moreBtn.style.display = (hasText && longer) ? '' : 'none';
       moreBtn.textContent = expanded ? 'কম দেখুন' : 'আরও পড়ুন';
@@ -4365,22 +4498,22 @@ def _adm_story_card_html(s, prefix):
     """অ্যাডমিন হোমের গল্প-কার্ড — লেখক মিনি-কার্ডেরই ভাষা: ওপরে
     চওড়া (১২০০×৬২৮) কভার, নিচে নাম, ক্যাপশন, সংখ্যা। কভার না
     থাকলে ওই জায়গা ফাঁকাই থাকে — কোনো ছবি বা বাক্স বসে না।
-    ক্যাপশন ২ লাইনে কাটা, বাকিটা "See more"-এ খোলে।"""
+    ক্যাপশন প্রথম দুই লাইন, বাকিটা "আরও পড়ুন"-এ খোলে।"""
     cv = story_cover(s)
     cover_html = ""
     if cv:
         cover_html = (
             f'<a class="sc-cover" href="/story/{s["id"]}">'
             f'<img src="{escape(cv)}" alt="" loading="lazy"></a>')
-    cap = excerpt_of(s, 500)
+    cap = excerpt_of(s)
     cap_html = ""
     more_html = ""
     if cap:
         cap_id = f"{prefix}-cap-{s['id']}"
-        cap_html = f'<p class="sc-cap" id="{cap_id}">{escape(cap)}</p>'
+        cap_html = f'<p class="sc-cap" id="{cap_id}">{excerpt_html(s)}</p>'
         if len(cap) > 90:
             more_html = (f'<button type="button" class="sc-more" data-cap="{cap_id}">'
-                         'See more</button>')
+                         'আরও পড়ুন</button>')
     r = _reactions_of(s)
     react_total = r["like"] + r["love"] + r["care"]
     meta_bits = [p for p in ((s.get("author") or "").strip(),
@@ -4580,8 +4713,7 @@ def writer_profile(user_id):
     feed = ""
     for s2 in mine:
         chapters = s2.get("chapters", []) or []
-        first_text = (chapters[0].get("text", "") or "").strip() if chapters else ""
-        excerpt = first_text[:300] + ("…" if len(first_text) > 300 else "")
+        excerpt = excerpt_html(s2)
         cover = (f'<img class="story-cover" src="{escape(story_cover(s2))}" alt="">'
                  if story_cover(s2) else "")
         cmts = sorted(s2.get("comments", []) or [],
@@ -4610,7 +4742,7 @@ def writer_profile(user_id):
             f'<span class="meta">পর্ব {bn_num(len(chapters))} • '
             f'ভিউ {bn_num(s2.get("views", 0))} • লাইক {bn_num(s2.get("likes", 0))} • '
             f'কমেন্ট {bn_num(len(cmts))}</span></p>'
-            + (f'<p class="row-excerpt">{escape(excerpt)}</p>' if excerpt else "")
+            + (f'<p class="row-excerpt">{excerpt}</p>' if excerpt else "")
             + reaction_row(s2, show_comment=False)
             + f'<div class="btn-row">'
             f'<a class="btn-quiet" href="/story/{s2["id"]}">💬 কমেন্ট ({bn_num(len(cmts))})</a>'
@@ -4649,7 +4781,7 @@ def writer_profile(user_id):
 {feed}
 <script>{REACT_JS}</script>
 """
-    return page(name, "/writers", body)
+    return page(name, "/writers", body, wide=True)
 
 
 def _writer_edit_form_html(u, user_id):
@@ -5099,7 +5231,7 @@ def admin_home(data):
         "".join(_adm_ad_card_html(a) for a in ads[:3]),
         "এখনো কোনো চালু বিজ্ঞাপন নেই।", "সব বিজ্ঞাপন দেখুন", "/ads")
 
-    # ক্যাপশনের "See more" — ক্লিকে বাকি লেখাটা খোলে/বন্ধ হয়।
+    # ক্যাপশনের "আরও পড়ুন" — ক্লিকে বাকি লেখাটা খোলে/বন্ধ হয়।
     see_more_js = (
         '<script>'
         "document.querySelectorAll('.sc-more').forEach(function (b) {"
@@ -5107,7 +5239,7 @@ def admin_home(data):
         "var cap = document.getElementById(b.getAttribute('data-cap'));"
         "if (!cap) return;"
         "var open = cap.classList.toggle('open');"
-        "b.textContent = open ? 'See less' : 'See more';"
+        "b.textContent = open ? 'কম দেখুন' : 'আরও পড়ুন';"
         '});});</script>'
     )
     # গল্প না থাকলে KPI সারি (গল্প/পর্ব/ভিউ/লাইক/কমেন্ট) সব ০ হয় — অসমাপ্ত
@@ -5157,8 +5289,7 @@ def home():
             '</div>'
         )
     else:
-        ex = excerpt_of(featured)
-        ex_html = f'<p class="hero-excerpt">{escape(ex)}</p>' if ex else ""
+        ex_html = f'<p class="hero-excerpt">{excerpt_html(featured)}</p>' if excerpt_of(featured) else ""
         kicker = (featured.get("genre") or "").strip() or "ফিচার গল্প"
         byline = " • ".join(p for p in (
             (featured.get("author") or "").strip(),
@@ -5187,8 +5318,7 @@ def home():
 
     rows = ""
     for i, s in enumerate(rest):
-        ex = excerpt_of(s)
-        ex_html = f'<span class="row-excerpt">{escape(ex)}</span>' if ex else ""
+        ex_html = f'<span class="row-excerpt">{excerpt_html(s)}</span>' if excerpt_of(s) else ""
         feat = '<span class="feat-pill">ফিচার</span>' if s.get("pinned") else ""
         rows += (
             f'<a class="story-row" href="/story/{s["id"]}">'
@@ -5297,7 +5427,7 @@ def home():
 {more_html}
 {earn_html}
 """
-    return page("হোম", "/", body)
+    return page("হোম", "/", body, wide=True)
 
 
 # খোঁজার বারের ম্যাগনিফায়ার — _icon() দিয়েই বানানো, করিমের নকশার মতো।
@@ -5347,8 +5477,7 @@ def manage_stories():
                  f'<span><b>{bn_num(total_cmts)}</b>কমেন্ট</span></div>')
         items = ""
         for s in stories:
-            ex = excerpt_of(s)
-            ex_html = f'<span class="row-excerpt">{escape(ex)}</span>' if ex else ""
+            ex_html = f'<span class="row-excerpt">{excerpt_html(s)}</span>' if excerpt_of(s) else ""
             row_cover = (
                 f'<img class="list-cover" src="{escape(story_cover(s))}" alt="">'
                 if story_cover(s) else "")
@@ -5434,19 +5563,19 @@ def reaction_row(s, show_comment=True):
         for _k, _t, _ic in (("like", "Like", ICON_REACT_LIKE),
                             ("love", "Love", ICON_REACT_LOVE),
                             ("care", "Care", ICON_REACT_CARE)))
-    _cm = (f'<button type="button" class="act-btn" data-comment-focus>কমেন্ট</button>'
+    _cm = (f'<button type="button" class="act-btn" data-comment-focus>{COMMENT_SVG}কমেন্ট</button>'
            if show_comment else "")
     return (
         f'<div class="post-actions"><div class="react-wrap" data-react-wrap data-story="{s["id"]}">'
         f'<form method="post" action="/story/{s["id"]}/react" class="react-main">'
         f'<input type="hidden" name="kind" value="like">'
         f'<button type="submit" class="react-btn" data-react-btn>'
-        f'<span class="react-ic" data-react-ic>{ICON_REACT_LIKE}</span>'
+        f'<span class="react-ic" data-react-ic>{ICON_REACT_LIKE_OFF}</span>'
         f'<span data-react-label>Like</span></button></form>'
         f'<div class="react-picker" data-react-picker>{_pick}</div>'
         f'<span class="react-counts">{counts}</span></div>'
         f'{_cm}'
-        f'<button type="button" class="act-btn" data-share-link>শেয়ার</button></div>'
+        f'<button type="button" class="act-btn" data-share-link>{SHARE_SVG}শেয়ার</button></div>'
     )
 
 
@@ -5465,7 +5594,7 @@ def story_detail(story_id):
     for ch in s.get("chapters", []):
         chapters_html += (
             f'<div class="card read"><h3>{escape(ch["title"])}</h3>'
-            f'<div class="chapter">{escape(ch["text"])}</div>'
+            f'{_story_html(ch["text"])}'
             f'<p class="meta">{escape(ch.get("created", ""))}</p></div>'
         )
     if not chapters_html:
@@ -5594,7 +5723,7 @@ def story_detail(story_id):
 <script>{COMMENT_JS}</script>
 <script>{REACT_JS}</script>
 """
-    return page(s["title"], "/manage/stories", body)
+    return page(s["title"], "/manage/stories", body, wide=True)
 
 
 @app.route("/story/<int:story_id>/letter/<int:letter_id>/reply", methods=["POST"])
