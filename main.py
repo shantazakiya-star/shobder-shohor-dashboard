@@ -1135,9 +1135,6 @@ nav a.active {
 }
 nav a:hover, nav a:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; }
 nav a .lbl-short { display: none; }
-/* ডার্ক মোডে নেভ আইকন আরও জোরালো — খাঁটি কালো পটভূমিতে গাঢ় গোলাপি
-   মিশে যায়, তাই উজ্জ্বল গোলাপি; সক্রিয় পিল সাদাই থাকে। */
-html[data-theme="dark"] nav a, html[data-theme="dark"] .nav-profile-btn { color: #e0789a; }
 
 main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
 @media (min-width: 1000px) {
