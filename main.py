@@ -1135,6 +1135,9 @@ nav a.active {
 }
 nav a:hover, nav a:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; }
 nav a .lbl-short { display: none; }
+/* ডার্ক মোডে নেভ আইকন আরও জোরালো — খাঁটি কালো পটভূমিতে গাঢ় গোলাপি
+   মিশে যায়, তাই উজ্জ্বল গোলাপি; সক্রিয় পিল সাদাই থাকে। */
+html[data-theme="dark"] nav a, html[data-theme="dark"] .nav-profile-btn { color: #e0789a; }
 
 main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
 @media (min-width: 1000px) {
@@ -1963,8 +1966,7 @@ button:active, .btn:active { transform: translateY(0); }
    সেরা ১০ পত্রিকা + ১০ ম্যাগাজিন + ১০ গল্পের সাইটের *ড্যাশবোর্ড* থেকে
    নেওয়া ধারণা, আমাদের মতো করে (নকল নয়):
    - NYT Stela (সম্পাদকীয় অ্যানালিটিকস): এক জায়গায় সব — কোন গল্প
-     চলছে, সেরা মন্তব্য, সেরা সোশ্যাল — তাই সেরা গল্প + নতুন মন্তব্য
-     একসঙ্গে, ওপরে।
+     চলছে, সেরা সোশ্যাল — তাই সেরা গল্প ওপরে।
    - NYT Scoop / WaPo Arc: কাজের ধাপ (অপেক্ষা → অনুমোদন → প্রকাশ)
      — তাই অনুমোদনের অপেক্ষা পুরো পাতার লিড, বাকি সব তার পরে।
    - Substack হোম: ওভারভিউ কার্ড (সাবস্ক্রাইবার/ভিউ/আয়) + সাম্প্রতিক
@@ -1981,10 +1983,60 @@ button:active, .btn:active { transform: translateY(0); }
    ১৮px গোল কোণ, ১px লাইন বর্ডার, কার্ড-সাদা, গোলাপি সংখ্যা। */
 .adm-home { display: flex; flex-direction: column; gap: 14px; }
 .adm-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
-/* ——— অ্যাডমিন হোম: সব লেখক — পুরো চওড়া সেকশন, মিনি কার্ড ৩টা ——— */
-.adm-writers-wide .writer-grid { margin-top: 14px; }
-.adm-writers-btn { display: block; width: fit-content; margin: 20px auto 0; text-align: center; }
-@media (max-width: 640px) { .adm-writers-btn { width: 100%; } }
+/* ——— অ্যাডমিন হোম: ইউনিফাইড কার্ড সেকশন ———
+   সাম্প্রতিক গল্প / সেরা গল্প / সব লেখক / চলমান বিজ্ঞাপন — একই
+   ব্যবস্থা, শুধু সেকশনের নাম আলাদা। ৩ কার্ড সরাসরি পাতার জমিনে
+   (আলাদা ব্যাকগ্রাউন্ড কার্ড নেই — সেকশনের নিজের জমিনই পটভূমি),
+   নিচে ছোট "সব দেখুন" লেখা + ছোট তীর। মোবাইলে এক কলাম। */
+.adm-sec { margin-top: 6px; }
+.adm-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; margin-bottom: 4px; flex-wrap: wrap; }
+.adm-sec-head h3 { margin: 0; font-size: 1.05rem; color: var(--ink); white-space: nowrap; }
+.adm-sec .writer-grid { margin-top: 14px; }
+.adm-sec-more { display: block; width: fit-content; margin: 16px auto 0; font-size: .92rem; font-weight: 700; color: var(--rose); }
+.adm-sec-more:hover, .adm-sec-more:active { color: var(--purple); }
+/* গল্প/বিজ্ঞাপন কার্ড — লেখক মিনি-কার্ডেরই জ্যামিতি (২৮px গোল কোণা,
+   ১২px প্যাডিং), শুধু ছবিটা চওড়া (১২০০×৬২৮ অনুপাত)। */
+.story-card { min-width: 0; background: var(--card); border-radius: 28px; padding: 12px 12px 18px; }
+.sc-cover { display: block; aspect-ratio: 1200 / 628; border-radius: 10%; overflow: hidden; background: var(--blush-2); border: 1px solid rgba(142,42,70,.28); }
+.sc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-cover:hover img, .sc-cover:active img { opacity: .92; }
+.sc-cover + .sc-name-row { margin-top: 16px; }
+.sc-name-row { margin-top: 4px; padding-left: 10px; padding-right: 10px; min-width: 0; }
+.sc-name { font-weight: 700; color: var(--ink); font-size: 1.02rem; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.sc-name:hover, .sc-name:active { color: var(--purple); }
+.sc-meta { display: block; font-size: .85rem; color: var(--muted); margin-top: 4px; padding-left: 10px; padding-right: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-cap { margin: 8px 0 0; padding-left: 10px; padding-right: 10px; font-size: .92rem; color: var(--ink); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-cap.open { display: block; }
+.sc-more { background: none; border: none; padding: 4px 10px 0; font: inherit; font-size: .88rem; font-weight: 700; color: var(--rose); cursor: pointer; }
+.sc-more:hover, .sc-more:active { color: var(--purple); }
+.sc-stats { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; padding-left: 10px; padding-right: 10px; color: var(--muted); font-size: .85rem; }
+.sc-stats b { font-weight: 400; color: var(--ink); }
+/* ——— অ্যাডমিন হোম: আয়ের হিসাব ———
+   হিরো সংখ্যা + ৩ চিপ + মাসের হিসাব + লেখকভিত্তিক আয়। সব সংখ্যা
+   আসল (মোট ভিউ × হার); হার ঠিক না হলে সব ৳০, কিছু বানানো নয়। */
+.earn-hero { text-align: center; padding: 16px 0 4px; }
+.earn-hero .eh-lbl { font-size: .92rem; color: var(--muted); }
+.earn-hero .eh-amt { display: block; font-size: 2.4rem; font-weight: 700; color: var(--rose); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.earn-hero .eh-sub { display: block; font-size: .85rem; color: var(--muted); margin-top: 2px; }
+.earn-zero { text-align: center; color: var(--muted); font-size: .92rem; margin: 8px 0 0; }
+.earn-chips { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; margin-top: 18px; }
+.earn-chip { background: var(--blush-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 10px; text-align: center; min-width: 0; }
+.earn-chip span { display: block; font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.earn-chip b { display: block; font-size: 1.15rem; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.earn-chip i { display: block; height: 4px; border-radius: 99px; background: var(--rose); margin-top: 8px; }
+.earn-arrow { align-self: center; color: var(--muted); font-size: 1rem; }
+.earn-month { margin-top: 8px; }
+.earn-av { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; }
+.earn-policy { color: var(--muted); font-size: .88rem; margin: 14px 2px 0; text-align: center; }
+@media (max-width: 640px) {
+  .earn-chips { grid-template-columns: 1fr; }
+  .earn-arrow { display: none; }
+}
+/* ছবির সাইজের নীতিমালা — এক লাইন, আর কিছু নয়। */
+.ad-size-note { font-size: .85rem; color: var(--muted); margin: 6px 2px 0; }
+/* চওড়া ক্রপের বোতাম — ছবি বাছলেই দেখা যায় (প্রিভিউ JS দেখায়)। */
+.crop-wide-btn { margin: 10px auto 0; width: fit-content; }
+.file-picked + .crop-wide-btn { margin-top: 10px; }
 .adm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; margin-bottom: 4px; flex-wrap: wrap; }
 .adm-head h3 { margin: 0; font-size: 1.05rem; color: var(--ink); white-space: nowrap; }
 .adm-more { font-size: .88rem; font-weight: 700; color: var(--rose); white-space: nowrap; }
@@ -2026,20 +2078,9 @@ a.adm-count { color: inherit; text-decoration: none; }
 .adm-btn:hover, .adm-btn:active { background: var(--purple); color: #fff; }
 .adm-btn-ghost { display: block; text-align: center; padding: 14px 10px; border-radius: 14px; border: 1px solid var(--line); color: var(--rose); font-weight: 700; background: var(--card); }
 .adm-btn-ghost:hover, .adm-btn-ghost:active { border-color: var(--rose); color: var(--purple); }
-.adm-grid2 { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
-.adm-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .adm-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .95rem; }
 .adm-split:last-child { border-bottom: none; }
 .adm-split b { color: var(--ink); font-weight: 700; white-space: nowrap; }
-.adm-splitbar { display: flex; height: 6px; border-radius: 99px; overflow: hidden; background: var(--blush-2); margin: 12px 0 4px; }
-.adm-splitbar i { display: block; height: 100%; }
-.adm-splitbar .sb-site { background: var(--rose-soft); }
-.adm-splitbar .sb-vat { background: var(--purple); }
-.adm-splitbar .sb-rest { background: var(--rose); }
-.adm-topno { font-size: 1.6rem; font-weight: 700; color: var(--rose); width: 34px; flex: none; text-align: center; font-variant-numeric: tabular-nums; }
-@media (min-width: 1000px) {
-  .adm-grid2 { grid-template-columns: 2fr 1fr; }
-}
 @media (max-width: 640px) {
   .adm-kpi { grid-template-columns: repeat(3, 1fr); }
   .adm-count .num { font-size: 1.6rem; }
@@ -2086,6 +2127,12 @@ a.adm-count { color: inherit; text-decoration: none; }
 .crop-stage:active { cursor: grabbing; }
 .crop-stage img { position: absolute; left: 50%; top: 50%; max-width: none; will-change: transform; }
 .crop-ring { position: absolute; inset: 0; border: 2px solid #fff; border-radius: 12px; box-shadow: 0 0 0 999px rgba(0,0,0,.55); pointer-events: none; }
+/* চওড়া ক্রপ (১২০০×৬২৮) — বিজ্ঞাপন আর ফিডের কভার। বর্গাকার
+   প্রোফাইল ক্রপের জানালা ছোঁয়া হয় না; শুধু চওড়া মোডে বদলায়। */
+.crop-modal.crop-wide { width: min(94vw, 560px); }
+.crop-modal.crop-wide .crop-stage { width: min(84vw, 480px); height: auto; aspect-ratio: 1200 / 628; }
+.crop-modal.crop-wide .crop-preview { width: 96px; height: 50px; }
+.crop-modal.crop-wide .crop-zoomrow, .crop-modal.crop-wide .crop-zoomctl { width: min(84vw, 480px); }
 .crop-side { display: flex; flex-direction: row; align-items: center; gap: 10px; padding-top: 0; }
 .crop-preview { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; position: relative; background: #252a26; border: 2px solid rgba(255,255,255,.35); }
 .crop-preview img { position: absolute; left: 50%; top: 50%; max-width: none; }
@@ -2129,7 +2176,7 @@ def _icon(paths, size=15):
 # করা হয়নি — দুটোই SVG শিট দিয়ে বদলানো হয়েছে।
 NAV_DEFS = ('<svg width="0" height="0" style="position:absolute" aria-hidden="true">'
             '<defs><linearGradient id="navGrad" x1="0" y1="0" x2="1" y2="1">'
-            '<stop offset="0" stop-color="#a8435f"/><stop offset="0.5" stop-color="#8e2a46"/>'
+            '<stop offset="0" stop-color="#8e2a46"/><stop offset="0.5" stop-color="#8e2a46"/>'
             '<stop offset="1" stop-color="#6e1e35"/></linearGradient>'
             '<filter id="navBlur" x="-40%" y="-40%" width="180%" height="180%">'
             '<feGaussianBlur stdDeviation="1.1"/></filter></defs></svg>')
@@ -2164,7 +2211,9 @@ def _heart(filled):
     return ('<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" '
             'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
             'aria-hidden="true">' + path + '</svg>')
-NAV_ADS = _nav_icon('M4 10.5 L16.8 4.6 Q18 4.2 18 5.8 L18 18.2 Q18 19.8 16.8 19.4 L4 13.5 Q2.6 13 2.6 12 Q2.6 11 4 10.5 Z M18.2 3.6 h1 a1.2 1.2 0 0 1 1.2 1.2 v14.4 a1.2 1.2 0 0 1 -1.2 1.2 h-1 a1.2 1.2 0 0 1 -1.2 -1.2 V4.8 A1.2 1.2 0 0 1 18.2 3.6 Z M7.8 14.4 h2.4 a0.9 0.9 0 0 1 .9 1 L10.6 19.6 a1.3 1.3 0 0 1 -1.3 1.3 H8 a1.3 1.3 0 0 1 -1.3 -1.3 L6.9 15.4 a0.9 0.9 0 0 1 .9 -1 Z M1.2 10.8 h1.6 a0.8 0.8 0 0 1 .8 .8 v.8 a0.8 0.8 0 0 1 -.8 .8 H1.2 a0.8 0.8 0 0 1 -.8 -.8 v-.8 a0.8 0.8 0 0 1 .8 -.8 Z', rule='nonzero')
+# বিজ্ঞাপন নেভ আইকন — ৫ নম্বর মিনিমাল লাইন মেগাফোন (MEGAPHONE-এর মতোই),
+# evenodd — ভেতরের ফাঁকা জায়গাগুলো (ঘণ্টার ভেতর, হাতল) ফাঁকাই থাকে।
+NAV_ADS = _nav_icon('M16.66 0.93 L16.35 1.15 L15.49 2.43 L15.49 2.84 L15.79 3.10 L16.11 3.08 L16.35 2.86 L17.17 1.65 L17.26 1.22 L16.98 0.96 L16.68 0.93 Z M11.97 2.67 L11.51 2.85 L11.11 3.32 L11.02 3.64 L11.04 4.87 L10.81 5.80 L10.22 6.96 L9.13 8.38 L7.91 9.46 L6.88 10.12 L2.32 12.44 L1.72 13.00 L1.36 13.50 L1.11 14.03 L0.92 14.80 L0.92 15.51 L1.08 16.24 L1.45 16.99 L1.83 17.47 L2.48 18.01 L3.28 18.37 L4.01 18.51 L5.45 18.39 L8.19 22.60 L8.55 22.93 L9.05 23.11 L9.62 23.07 L10.03 22.88 L10.36 22.53 L10.52 22.07 L10.36 21.05 L8.99 18.15 L10.06 17.31 L10.15 17.06 L10.10 16.27 L11.19 15.95 L12.42 15.77 L14.75 15.84 L15.61 16.07 L16.30 16.39 L17.44 17.28 L17.98 17.48 L18.39 17.44 L18.78 17.23 L19.18 16.60 L19.11 15.87 L16.81 10.97 L17.29 10.54 L17.63 9.95 L17.68 9.42 L17.49 8.85 L17.12 8.39 L16.75 8.18 L16.36 8.09 L15.46 8.13 L13.12 3.16 L12.65 2.76 L11.99 2.67 Z M12.10 3.46 L11.84 3.68 L11.79 5.14 L11.52 6.19 L10.63 7.85 L9.95 8.67 L8.96 9.60 L6.02 11.65 L6.05 11.91 L8.07 16.16 L9.28 15.68 L11.01 15.18 L12.28 14.97 L13.68 14.93 L15.07 15.09 L16.02 15.36 L17.03 15.89 L17.78 16.50 L18.26 16.59 L18.38 16.31 L18.22 15.87 L12.64 4.00 L12.41 3.57 L12.13 3.46 Z M20.90 6.45 L19.34 7.40 L19.23 7.74 L19.42 8.09 L19.85 8.16 L21.37 7.19 L21.50 6.99 L21.41 6.67 L21.15 6.47 L20.92 6.45 Z M16.14 8.89 L15.87 9.01 L16.46 10.19 L16.79 9.86 L16.85 9.42 L16.64 9.05 L16.16 8.89 Z M5.15 11.92 L2.69 13.17 L2.22 13.64 L1.83 14.37 L1.72 15.40 L2.11 16.54 L2.69 17.19 L3.46 17.60 L3.87 17.69 L4.74 17.64 L7.35 16.56 L5.16 11.93 Z M21.15 13.86 L20.92 13.95 L20.73 14.23 L20.73 14.48 L20.95 14.75 L22.50 15.18 L23.03 15.05 L23.12 14.64 L22.93 14.34 L21.17 13.86 Z M9.19 16.57 L8.42 16.92 L8.62 17.30 L9.29 17.01 L9.20 16.58 Z M7.66 17.28 L6.19 17.99 L8.76 22.01 L9.07 22.27 L9.48 22.25 L9.74 21.94 L9.70 21.55 L7.67 17.29 Z')
 
 # থিম টগল আইকন — ইউজারের custom-theme.svg (দ্বিতীয় আইকন: এক আইকনে
 # দুই রঙের সূর্য) — আকৃতি হুবহু, রং শুধু আমাদের প্যালেটে: বাম অর্ধেক
@@ -2214,13 +2263,11 @@ ICON_CHAT = _icon('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.
 ICON_TAG = _icon('<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.4"/>')
 ICON_IMG = _icon('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>', 20)
 # মেগাফোন — গেটওয়ের ব্যানার ফলব্যাকের মতোই; ছবি না থাকলে প্রিভিউতে এটাই দেখায়।
+# বিজ্ঞাপন আইকন — ব্যবহারকারীর বাছাই করা ৫ নম্বর: মিনিমাল লাইন মেগাফোন
+# (স্টক ছবি থেকে ট্রেস করা — ঘণ্টা + হাতল + ৩টি রেখা)। সাদা, গোলাপির ওপরে;
+# সাউন্ড/স্পিকার নয়, বিজ্ঞাপন বোঝায়।
 MEGAPHONE = ('<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">'
-             '<path d="M4 10.5 L16.8 4.6 Q18 4.2 18 5.8 L18 18.2 Q18 19.8 16.8 19.4 L4 13.5 Q2.6 13 2.6 12 Q2.6 11 4 10.5 Z '
-             'M18.2 3.6 h1 a1.2 1.2 0 0 1 1.2 1.2 v14.4 a1.2 1.2 0 0 1 -1.2 1.2 h-1 a1.2 1.2 0 0 1 -1.2 -1.2 V4.8 A1.2 1.2 0 0 1 18.2 3.6 Z '
-             'M7.8 14.4 h2.4 a0.9 0.9 0 0 1 .9 1 L10.6 19.6 a1.3 1.3 0 0 1 -1.3 1.3 H8 a1.3 1.3 0 0 1 -1.3 -1.3 L6.9 15.4 a0.9 0.9 0 0 1 .9 -1 Z '
-             'M1.2 10.8 h1.6 a0.8 0.8 0 0 1 .8 .8 v.8 a0.8 0.8 0 0 1 -.8 .8 H1.2 a0.8 0.8 0 0 1 -.8 -.8 v-.8 a0.8 0.8 0 0 1 .8 -.8 Z"/>'
-             '<path d="M11.5 9 h1.2 a0.6 0.6 0 0 1 .6 .6 v2.8 a0.6 0.6 0 0 1 -.6 .6 h-1.2 a0.6 0.6 0 0 1 -.6 -.6 V9.6 a0.6 0.6 0 0 1 .6 -.6 Z" fill="#8e2a46"/>'
-             '<circle cx="12.1" cy="14.3" r="0.75" fill="#8e2a46"/></svg>')
+             '<path fill-rule="evenodd" d="M16.66 0.93 L16.35 1.15 L15.49 2.43 L15.49 2.84 L15.79 3.10 L16.11 3.08 L16.35 2.86 L17.17 1.65 L17.26 1.22 L16.98 0.96 L16.68 0.93 Z M11.97 2.67 L11.51 2.85 L11.11 3.32 L11.02 3.64 L11.04 4.87 L10.81 5.80 L10.22 6.96 L9.13 8.38 L7.91 9.46 L6.88 10.12 L2.32 12.44 L1.72 13.00 L1.36 13.50 L1.11 14.03 L0.92 14.80 L0.92 15.51 L1.08 16.24 L1.45 16.99 L1.83 17.47 L2.48 18.01 L3.28 18.37 L4.01 18.51 L5.45 18.39 L8.19 22.60 L8.55 22.93 L9.05 23.11 L9.62 23.07 L10.03 22.88 L10.36 22.53 L10.52 22.07 L10.36 21.05 L8.99 18.15 L10.06 17.31 L10.15 17.06 L10.10 16.27 L11.19 15.95 L12.42 15.77 L14.75 15.84 L15.61 16.07 L16.30 16.39 L17.44 17.28 L17.98 17.48 L18.39 17.44 L18.78 17.23 L19.18 16.60 L19.11 15.87 L16.81 10.97 L17.29 10.54 L17.63 9.95 L17.68 9.42 L17.49 8.85 L17.12 8.39 L16.75 8.18 L16.36 8.09 L15.46 8.13 L13.12 3.16 L12.65 2.76 L11.99 2.67 Z M12.10 3.46 L11.84 3.68 L11.79 5.14 L11.52 6.19 L10.63 7.85 L9.95 8.67 L8.96 9.60 L6.02 11.65 L6.05 11.91 L8.07 16.16 L9.28 15.68 L11.01 15.18 L12.28 14.97 L13.68 14.93 L15.07 15.09 L16.02 15.36 L17.03 15.89 L17.78 16.50 L18.26 16.59 L18.38 16.31 L18.22 15.87 L12.64 4.00 L12.41 3.57 L12.13 3.46 Z M20.90 6.45 L19.34 7.40 L19.23 7.74 L19.42 8.09 L19.85 8.16 L21.37 7.19 L21.50 6.99 L21.41 6.67 L21.15 6.47 L20.92 6.45 Z M16.14 8.89 L15.87 9.01 L16.46 10.19 L16.79 9.86 L16.85 9.42 L16.64 9.05 L16.16 8.89 Z M5.15 11.92 L2.69 13.17 L2.22 13.64 L1.83 14.37 L1.72 15.40 L2.11 16.54 L2.69 17.19 L3.46 17.60 L3.87 17.69 L4.74 17.64 L7.35 16.56 L5.16 11.93 Z M21.15 13.86 L20.92 13.95 L20.73 14.23 L20.73 14.48 L20.95 14.75 L22.50 15.18 L23.03 15.05 L23.12 14.64 L22.93 14.34 L21.17 13.86 Z M9.19 16.57 L8.42 16.92 L8.62 17.30 L9.29 17.01 L9.20 16.58 Z M7.66 17.28 L6.19 17.99 L8.76 22.01 L9.07 22.27 L9.48 22.25 L9.74 21.94 L9.70 21.55 L7.67 17.29 Z"/></svg>')
 
 # প্রতিক্রিয়া — ফেসবুকের আকৃতি, গোলাপি প্যালেটে তিন রঙ।
 # Like = ফিকে গোলাপি, Love = গাঢ় গোলাপি #8e2a46, Care = নরম গোলাপি।
@@ -2552,6 +2599,24 @@ DD_JS = """
 })();
 """
 
+# চওড়া ক্রপ (১২০০×৬২৮) বোতাম — বিজ্ঞাপন আর ফিডের কভারের ছবির
+# বাক্সে। চাপলে window.__cropLib.cropBoxWide বাক্সের ছবিটা চওড়া করে
+# কাটে; ছবি বাছলেই প্রিভিউ JS বোতামটা দেখায়। আইকন /join-এর
+# "ক্রপ করুন" বোতামেরই (কাটার চিহ্ন), শুধু এই বোতামে বসানো।
+CROP_WIDE_BTN_SVG = ('<svg viewBox="0 0 24 24" width="15" height="15" fill="none" '
+                     'stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+                     'stroke-linejoin="round" aria-hidden="true">'
+                     '<path d="M6 2v14a2 2 0 0 0 2 2h14"/>'
+                     '<path d="M2 6h14a2 2 0 0 1 2 2v14"/></svg>')
+
+
+def _crop_wide_btn(btn_id):
+    """চওড়া ক্রপের বোতাম — বাক্সের file input-টাই কাটা ছবি পায়।"""
+    return ('<button type="button" class="crop-open-btn crop-wide-btn" id="' + btn_id + '" '
+            'style="display:none" onclick="window.__cropLib && window.__cropLib.cropBoxWide('
+            "this.closest('.field, .cover-field'))\">" + CROP_WIDE_BTN_SVG + 'ক্রপ করুন</button>')
+
+
 # প্রোফাইল ছবি ক্রপার — মোবাইল (Amar Khata) ফ্লোয়ের ওয়েব রূপ, আরও উন্নত:
 # গ্যালারি/ক্যামেরা → টেনে বসানো + জুম (পিঞ্চ/হুইল/কিবোর্ড) → 512×512 JPEG 0.86
 # → photo_file হিসেবে জমা হয়, তারপর আগের মতোই Cloudinary-তে যায়।
@@ -2610,7 +2675,7 @@ CROP_JS = """
   var active = null;          // বর্তমান .cropper
   var work = null;            // {cv, w, h} কাজের কপি (সর্বোচ্চ 1600px)
   var fileName = 'profile.jpg';
-  var zoom = 1, off = { x: 0, y: 0 }, stageSize = 0;
+  var zoom = 1, off = { x: 0, y: 0 }, stageW = 0, stageH = 0, cropRatio = 1;
   var pointers = new Map(), pinch = null, drag = null, lastTap = 0, sizeTimer = null;
 
   function show(el) { el.style.display = ''; }
@@ -2718,16 +2783,18 @@ CROP_JS = """
     var pf = active.closest('#profileDrop form');
     if (pf) { toast('ছবি সরানো হয়েছে'); pf.submit(); }
   }
-  function loadFile(file) {
+  function loadFile(file, ratio) {
     if (file.size > MAX) { toast('ছবিটি বড় — ১৫ MB-এর কম আকারের ছবি বেছে নিন।'); return; }
     fileName = (file.name || 'profile').replace(/\\.[^.]+$/, '') + '.jpg';
     var url = URL.createObjectURL(file);
     var im = new Image();
-    im.onload = function () { openCrop(im, url); };
+    im.onload = function () { openCrop(im, url, ratio); };
     im.onerror = function () { URL.revokeObjectURL(url); toast('এই ছবির ধরন চালু হয়নি — JPG বা PNG দিন।'); };
     im.src = url;
   }
-  function openCrop(im, url) {
+  function openCrop(im, url, ratio) {
+    cropRatio = ratio || 1;
+    modal.classList.toggle('crop-wide', cropRatio > 1);
     var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
     if (!W || !H) { URL.revokeObjectURL(url); toast('ছবিটি খোলা যায়নি — অন্য ছবি দিন।'); return; }
     var scale = Math.min(1, 1600 / Math.max(W, H));
@@ -2744,16 +2811,17 @@ CROP_JS = """
     prevImg.src = stageImg.src;
     show(modal);
     requestAnimationFrame(function () {
-      stageSize = stage.clientWidth || 272;
+      stageW = stage.clientWidth || 272;
+      stageH = stage.clientHeight || stageW;
       update();
       stage.focus();
     });
   }
-  function base() { return Math.max(stageSize / work.w, stageSize / work.h) * zoom; }
+  function base() { return Math.max(stageW / work.w, stageH / work.h) * zoom; }
   function clampOff() {
     var b = base();
-    var mx = Math.max(0, (work.w * b - stageSize) / 2);
-    var my = Math.max(0, (work.h * b - stageSize) / 2);
+    var mx = Math.max(0, (work.w * b - stageW) / 2);
+    var my = Math.max(0, (work.h * b - stageH) / 2);
     off.x = Math.max(-mx, Math.min(mx, off.x));
     off.y = Math.max(-my, Math.min(my, off.y));
   }
@@ -2767,7 +2835,8 @@ CROP_JS = """
       el.style.transform = 'translate(calc(-50% + ' + (off.x * k) + 'px), calc(-50% + ' + (off.y * k) + 'px))';
     };
     tf(stageImg, dw, dh, 1);
-    var k = 64 / stageSize;
+    var pw = (prevImg.parentElement && prevImg.parentElement.clientWidth) || 64;
+    var k = pw / stageW;
     tf(prevImg, dw * k, dh * k, k);
     zoomEl.value = String(zoom);
     zoomPct.textContent = bn(Math.round(zoom * 100)) + '%';
@@ -2776,7 +2845,7 @@ CROP_JS = """
   function setZoom(z) { zoom = Math.max(1, Math.min(3, z)); update(); }
   function cropRect() {
     var b = base();
-    var cw = Math.min(work.w, stageSize / b), ch = Math.min(work.h, stageSize / b);
+    var cw = Math.min(work.w, stageW / b), ch = Math.min(work.h, stageH / b);
     var ox = Math.max(0, Math.min(work.w - cw, (work.w - cw) / 2 - off.x / b));
     var oy = Math.max(0, Math.min(work.h - ch, (work.h - ch) / 2 - off.y / b));
     return { x: ox, y: oy, w: cw, h: ch };
@@ -2784,10 +2853,11 @@ CROP_JS = """
   function exportBlob(cb) {
     var r = cropRect();
     var cv = document.createElement('canvas');
-    cv.width = 512; cv.height = 512;
+    cv.width = cropRatio > 1 ? 1200 : 512;
+    cv.height = cropRatio > 1 ? 628 : 512;
     var ctx = cv.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(work.cv, r.x, r.y, r.w, r.h, 0, 0, 512, 512);
+    ctx.drawImage(work.cv, r.x, r.y, r.w, r.h, 0, 0, cv.width, cv.height);
     cv.toBlob(function (blob) { cb(blob); }, 'image/jpeg', 0.86);
   }
   function scheduleSize() {
@@ -2797,7 +2867,7 @@ CROP_JS = """
       exportBlob(function (blob) {
         if (!blob) return;
         var kb = Math.max(1, Math.round(blob.size / 1024));
-        sizeEl.textContent = '৫১২×৫১২ • ' + bn(kb) + ' KB';
+        sizeEl.textContent = (cropRatio > 1 ? '১২০০×৬২৮' : '৫১২×৫১২') + ' • ' + bn(kb) + ' KB';
       });
     }, 250);
   }
@@ -2866,6 +2936,8 @@ CROP_JS = """
   function closeCrop() {
     if (modal.style.display === 'none') return;
     hide(modal);
+    modal.classList.remove('crop-wide');
+    cropRatio = 1;
     work = null;
     pointers.clear(); pinch = null; drag = null;
   }
@@ -2879,10 +2951,16 @@ CROP_JS = """
       if (!window.DataTransfer) { toast('এই ব্রাউজারে ক্রপ চলে না — সরাসরি ছবি যোগ করুন।'); return; }
       var f = new File([blob], fileName, { type: 'image/jpeg' });
       var dt = new DataTransfer(); dt.items.add(f);
-      // প্রোফাইল ক্রপারের .crop-file, আর /join-এডিটের বাক্সের photo_file —
-      // যেটা আছে সেটাতেই কাটা ছবিটা বসে, ফর্ম জমা দিলে সেটাই আপলোড হয়।
-      var fi = active.querySelector('.crop-file') || active.querySelector('input[name="photo_file"]');
-      if (fi) fi.files = dt.files;
+      // প্রোফাইল ক্রপারের .crop-file, /join-এডিটের বাক্সের photo_file,
+      // আর বিজ্ঞাপন/কভারের বাক্সের file input — যেটা আছে সেটাতেই কাটা
+      // ছবিটা বসে; change ছড়িয়ে দিলে বাক্সের প্রিভিউটাও বদলে যায়।
+      var fi = active.querySelector('.crop-file')
+        || active.querySelector('input[name="photo_file"]')
+        || active.querySelector('input[type="file"]');
+      if (fi) {
+        fi.files = dt.files;
+        try { fi.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+      }
       var rem = active.querySelector('input[name="remove_photo"]');
       if (rem) rem.value = '';
       var url = URL.createObjectURL(blob);
@@ -2934,6 +3012,24 @@ CROP_JS = """
       var im = new Image();
       im.crossOrigin = 'anonymous';
       im.onload = function () { openCrop(im, url); };
+      im.onerror = function () { toast('এই ছবি ক্রপ করা যাচ্ছে না — নতুন ছবি বেছে নিন।'); };
+      im.src = url;
+    },
+    // চওড়া (১২০০×৬২৮) ক্রপ — বিজ্ঞাপন আর ফিডের কভারের জন্য। বর্গাকার
+    // প্রোফাইল ক্রপ (cropBox) ছোঁয়া হয় না; একই মোডাল, শুধু অনুপাত
+    // আর বেরোনো ছবির মাপ বদলায়। বাক্সে নতুন ফাইল থাকলে সেটা, না
+    // থাকলে বাক্সের data-photo-র ছবিটা কাটে।
+    cropBoxWide: function (box) {
+      if (!box) return;
+      active = box;
+      var fi = box.querySelector('input[type="file"]');
+      var f = fi && fi.files && fi.files[0];
+      if (f) { loadFile(f, 1200 / 628); return; }
+      var url = box.getAttribute('data-photo') || '';
+      if (!url) { toast('প্রথমে ছবি বেছে নিন।'); return; }
+      var im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = function () { openCrop(im, url, 1200 / 628); };
       im.onerror = function () { toast('এই ছবি ক্রপ করা যাচ্ছে না — নতুন ছবি বেছে নিন।'); };
       im.src = url;
     }
@@ -3214,6 +3310,8 @@ function coverPreviewInit() {
       moreBtn.textContent = expanded ? 'কম দেখুন' : 'আরও পড়ুন';
     }
     showMedia(currentSrc());
+    var cb = document.getElementById('coverCropBtn');
+    if (cb) cb.style.display = (window._cvFileSrc || baseCover) ? 'flex' : 'none';
   }
   function pickFile(f) {
     if (!f) {
@@ -3301,6 +3399,8 @@ function pvPickFile(f) {
   var picked = document.getElementById('mediaPicked');
   var thumb = document.getElementById('mediaThumb');
   var nameEl = document.getElementById('mediaName');
+  var cb = document.getElementById('adCropBtn');
+  if (cb) cb.style.display = f ? 'flex' : 'none';
   if (!f) {
     window._pvFileSrc = '';
     if (picked) picked.style.display = 'none';
@@ -3397,6 +3497,8 @@ function bkPickFile(f) {
   var picked = document.getElementById('bkPicked');
   var thumb = document.getElementById('bkThumb');
   var nameEl = document.getElementById('bkFileName');
+  var cb = document.getElementById('bkCropBtn');
+  if (cb) cb.style.display = f ? 'flex' : 'none';
   if (!f) {
     window._bkFileSrc = '';
     if (picked) picked.style.display = 'none';
@@ -4071,6 +4173,77 @@ def _writer_mini_card_html(u, data):
     )
 
 
+def _adm_story_card_html(s, prefix):
+    """অ্যাডমিন হোমের গল্প-কার্ড — লেখক মিনি-কার্ডেরই ভাষা: ওপরে
+    চওড়া (১২০০×৬২৮) কভার, নিচে নাম, ক্যাপশন, সংখ্যা। কভার না
+    থাকলে ওই জায়গা ফাঁকাই থাকে — কোনো ছবি বা বাক্স বসে না।
+    ক্যাপশন ২ লাইনে কাটা, বাকিটা "See more"-এ খোলে।"""
+    cv = story_cover(s)
+    cover_html = ""
+    if cv:
+        cover_html = (
+            f'<a class="sc-cover" href="/story/{s["id"]}">'
+            f'<img src="{escape(cv)}" alt="" loading="lazy"></a>')
+    cap = excerpt_of(s, 500)
+    cap_html = ""
+    more_html = ""
+    if cap:
+        cap_id = f"{prefix}-cap-{s['id']}"
+        cap_html = f'<p class="sc-cap" id="{cap_id}">{escape(cap)}</p>'
+        if len(cap) > 90:
+            more_html = (f'<button type="button" class="sc-more" data-cap="{cap_id}">'
+                         'See more</button>')
+    r = _reactions_of(s)
+    react_total = r["like"] + r["love"] + r["care"]
+    meta_bits = [p for p in ((s.get("author") or "").strip(),
+                             (s.get("genre") or "").strip()) if p]
+    meta_html = ('<span class="sc-meta">' + str(escape(" • ".join(meta_bits))) + '</span>'
+                 if meta_bits else "")
+    return (
+        '<article class="story-card">'
+        + cover_html
+        + f'<div class="sc-name-row"><a class="sc-name" href="/story/{s["id"]}">{escape(s["title"])}</a></div>'
+        + meta_html
+        + cap_html + more_html
+        + '<div class="sc-stats">'
+        + f'<span>♥ {bn_num(s.get("likes", 0))}</span>'
+        + f'<span>{bn_num(len(s.get("comments", [])))} কমেন্ট</span>'
+        + f'<span>{bn_num(react_total)} প্রতিক্রিয়া</span>'
+        + f'<span>{bn_num(s.get("views", 0))} ভিউ</span></div>'
+        + '</article>'
+    )
+
+
+def _adm_ad_card_html(a):
+    """অ্যাডমিন হোমের বিজ্ঞাপন-কার্ড — গল্প-কার্ডেরই কাঠামো: ওপরে
+    চওড়া ছবি, নিচে শিরোনাম, চালু + তারিখ। ছবি না থাকলে ফাঁকা।"""
+    img = (a.get("image_url") or "").strip()
+    media_html = ""
+    if img:
+        media_html = ('<a class="sc-cover" href="/ads">'
+                      f'<img src="{escape(img)}" alt="" loading="lazy"></a>')
+    return (
+        '<article class="story-card">'
+        + media_html
+        + '<div class="sc-name-row"><a class="sc-name" href="/ads">'
+        + str(escape(a.get("title", ""))) + '</a></div>'
+        + '<span class="sc-meta">চালু • ' + str(escape(a.get("created", ""))) + '</span>'
+        + '</article>'
+    )
+
+
+def _adm_sec_html(title, count, cards_html, empty_text, btn_label, btn_href):
+    """ইউনিফাইড সেকশন — ৩ কার্ড সরাসরি পাতার জমিনে, নিচে ছোট
+    "সব দেখুন" লেখা + তীর। আলাদা ব্যাকগ্রাউন্ড কার্ড নেই।"""
+    head = (f'<div class="adm-sec-head"><h3>{title}</h3>'
+            f'<span class="adm-count-pill">{bn_num(count)}</span></div>')
+    body = (f'<div class="writer-grid">{cards_html}</div>' if cards_html
+            else f'<p class="adm-empty">{empty_text}</p>')
+    btn = (f'<a class="adm-sec-more" href="{btn_href}">{btn_label} →</a>'
+           if cards_html and btn_label else "")
+    return f'<section class="adm-sec">{head}{body}{btn}</section>'
+
+
 # লেখক-তালিকার খোঁজা — নাম লিখলেই সারি ছেঁকে যায় (গেটওয়ের মতো)।
 WRITERS_SEARCH_JS = """
 (function () {
@@ -4530,12 +4703,12 @@ def uploaded_file(filename):
 
 def admin_home(data):
     """অ্যাডমিনের হোম — প্রথম পাতা (ড্যাশবোর্ড-গবেষণা থেকে)।
-    ক্রম: আজকের লাইন → অনুমোদনের লিড → ৬ সংখ্যার KPI → দ্রুত কাজ →
-    বড় কলামে সাম্প্রতিক + সেরা গল্প, সরু রেলে আয় + লেখক + বিজ্ঞাপন +
-    মন্তব্য। প্রতি ব্লকে ৩–৫ সারি (Royal Road-এর স্ন্যাপশট নিয়ম),
-    বাকিটা "সব দেখুন"। কোনো সংখ্যা বানানো হয় না: ০ হলে ০-ই দেখায়।
-    বিজ্ঞাপনের মেয়াদোত্তীর্ণের তারিখ ডেটায় নেই, তাই "শীঘ্রই শেষ"
-    দেখানো হয় না — শুধু চালু + শুরুর তারিখ।"""
+    ক্রম: অনুমোদনের লিড → ৬ সংখ্যার KPI → দ্রুত কাজ → পুরো চওড়া
+    সেকশন (সাম্প্রতিক গল্প, সেরা গল্প, আয়ের হিসাব, সব লেখক,
+    চলমান বিজ্ঞাপন)। কার্ড সেকশনগুলো একই ব্যবস্থা: ৩ কার্ড সরাসরি
+    পাতার জমিনে, নিচে ছোট "সব দেখুন"। কোনো সংখ্যা বানানো হয় না:
+    ০ হলে ০-ই দেখায়। বিজ্ঞাপনের মেয়াদোত্তীর্ণের তারিখ ডেটায় নেই,
+    তাই "শীঘ্রই শেষ" দেখানো হয় না — শুধু চালু + শুরুর তারিখ।"""
     today = datetime.now().strftime("%Y-%m-%d")
     stories = data.get("stories", [])
     apps = sorted(data.get("writer_applications", []),
@@ -4637,139 +4810,114 @@ def admin_home(data):
         '</div>'
     )
 
-    # ৪. সাম্প্রতিক গল্প — বড় কলামে, কভারসহ।
+    # ৪. সাম্প্রতিক গল্প — ইউনিফাইড কার্ড: নতুন ৩টা, চওড়া কভারসহ।
     newest = sorted(stories, key=lambda s: (s.get("created", ""), s.get("id", 0)),
-                    reverse=True)[:4]
-    s_rows = ""
-    for s in newest:
-        s_rows += (
-            f'<a class="story-row" href="/story/{s["id"]}">'
-            f'{cover_thumb(s)}'
-            '<span class="row-body">'
-            f'<span class="row-title">{escape(s["title"])}</span>'
-            f'<span class="row-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))}</span>'
-            f'<span class="row-counts">{bn_num(len(s.get("chapters", [])))} পর্ব • '
-            f'{bn_num(s.get("views", 0))} ভিউ • ♥ {bn_num(s.get("likes", 0))} • '
-            f'{bn_num(len(s.get("comments", [])))} কমেন্ট</span>'
-            '</span></a>'
-        )
-    recent = (
-        '<div class="adm-card"><div class="adm-head"><h3>সাম্প্রতিক গল্প</h3>'
-        '<a class="adm-more" href="/manage/stories">সব দেখুন →</a></div>'
-        + (s_rows or '<p class="adm-empty">এখনো কোনো গল্প নেই।</p>') + '</div>'
-    )
+                    reverse=True)[:3]
+    recent = _adm_sec_html(
+        "সাম্প্রতিক গল্প", len(stories),
+        "".join(_adm_story_card_html(s, "new") for s in newest),
+        "এখনো কোনো গল্প নেই।", "সব গল্প দেখুন", "/manage/stories")
 
-    # ৮. সেরা গল্প — NYT-এর most-read-এর মতো বড় নম্বর।
+    # ৮. সেরা গল্প — একই কার্ড, ভিউ অনুযায়ী সেরা ৩টা।
     top = sorted(stories,
                  key=lambda s: (s.get("views", 0), s.get("created", ""), s.get("id", 0)),
                  reverse=True)[:3]
-    t_rows = ""
-    for i, s in enumerate(top):
-        t_rows += (
-            f'<a class="adm-row" href="/story/{s["id"]}">'
-            f'<span class="adm-topno">{bn_num(i + 1)}</span>'
-            '<span class="er-body">'
-            f'<span class="er-name">{escape(s["title"])}</span>'
-            f'<span class="er-meta">{escape(s.get("author", ""))} • {escape(s.get("genre", ""))}</span>'
-            f'<span class="er-meta">{bn_num(s.get("views", 0))} ভিউ • '
-            f'♥ {bn_num(s.get("likes", 0))} • {bn_num(len(s.get("comments", [])))} কমেন্ট</span>'
-            '</span></a>'
-        )
-    top_html = (
-        '<div class="adm-card"><div class="adm-head"><h3>সেরা গল্প</h3>'
-        '<a class="adm-more" href="/manage/stories">সব দেখুন →</a></div>'
-        + (t_rows or '<p class="adm-empty">এখনো কোনো গল্প নেই।</p>') + '</div>'
-    )
+    top_html = _adm_sec_html(
+        "সেরা গল্প", len(stories),
+        "".join(_adm_story_card_html(s, "top") for s in top),
+        "এখনো কোনো গল্প নেই।", "সব গল্প দেখুন", "/manage/stories")
 
-    # ৩. আয়ের হিসাব — মোট আয় থেকে ভাগ, ভাগের অনুপাতের বারসহ।
-    # হার ঠিক না হলে ভাগের অঙ্ক বানানো হয় না; মোট ৳০-র ভাগও ৳০-ই।
+    # ৩. আয়ের হিসাব — পুরো চওড়া: হিরো সংখ্যা + ৩ চিপ + মাসের হিসাব
+    # + লেখকভিত্তিক আয়। হার ঠিক না হলে সব ৳০ — কিছু বানানো হয় না।
     total = er["total"]
-    if total > 0:
-        w_site = round(100 * er["site"] / total)
-        w_vat = round(100 * er["vat"] / total)
-        w_rest = max(0, 100 - w_site - w_vat)
-    else:
-        w_site = w_vat = w_rest = 0
-    earn_card = (
-        '<div class="adm-card"><div class="adm-head"><h3>আয়ের হিসাব</h3>' + rate_tag + '</div>'
-        '<div class="earn-total"><span>মোট বিজ্ঞাপন আয়</span>'
-        '<span class="et-amt">' + _taka(er["total"]) + '</span></div>'
-        f'<div class="adm-splitbar"><i class="sb-site" style="width:{w_site}%"></i>'
-        f'<i class="sb-vat" style="width:{w_vat}%"></i>'
-        f'<i class="sb-rest" style="width:{w_rest}%"></i></div>'
-        '<div class="adm-split"><span>ওয়েবসাইটের ভাগ</span><b>' + _taka(er["site"]) + '</b></div>'
-        '<div class="adm-split"><span>ভ্যাট</span><b>' + _taka(er["vat"]) + '</b></div>'
-        '<div class="adm-split"><span>লেখকদের ভাগ</span><b>' + _taka(er["rest"]) + '</b></div>'
-        '<div class="adm-split"><span>আজকের আয়</span><b>' + _taka(er["today_total"]) + '</b></div>'
+    fees = er["vat"] + er["site"]
+    end_bal = max(0.0, total - fees)
+    rate = er["cfg"]["ad_rate"]
+    rate_txt = (_taka(rate) + " / ১০০০ ভিউ") if rate > 0 else "৳—"
+    fees_txt = ("−" + _taka(fees)) if fees > 0 else _taka(0)
+    chips = (
+        '<div class="earn-chips">'
+        f'<div class="earn-chip"><span>ওয়েবসাইট ২০%</span><b>{_taka(er["site"])}</b><i style="width:20%"></i></div>'
+        '<span class="earn-arrow">→</span>'
+        f'<div class="earn-chip"><span>ভ্যাট ১৫%</span><b>{_taka(er["vat"])}</b><i style="width:15%"></i></div>'
+        '<span class="earn-arrow">→</span>'
+        f'<div class="earn-chip"><span>লেখিকাদের ৬৫%</span><b>{_taka(er["rest"])}</b><i style="width:65%"></i></div>'
         '</div>'
     )
-
-    # ২. সব লেখক — পুরো চওড়া সেকশন, SVG-নকশার মিনি কার্ড ঠিক
-    # তিনটা, নিচে /writers-এ যাওয়ার সুন্দর বোতাম।
-    w_cards = "".join(_writer_mini_card_html(u, data) for u in users[:3])
-    writers_card = (
-        '<div class="adm-card adm-writers-wide"><div class="adm-head"><h3>সব লেখক</h3>'
-        f'<span class="adm-count-pill">{bn_num(len(users))}</span></div>'
-        + (f'<div class="writer-grid adm-writers-grid">{w_cards}</div>'
-           if w_cards else '<p class="adm-empty">এখনো কোনো লেখক নেই।</p>')
-        + ('<a class="btn-solid adm-writers-btn" href="/writers">সবগুলো লেখক দেখুন</a>' if users else '')
-        + '</div>'
-    )
-
-    # ৭. চলমান বিজ্ঞাপন — শুধু চালুগুলো। মেয়াদের তারিখ ডেটায় নেই,
-    # তাই "শীঘ্রই শেষ হবে" দেখানো হয় না — শুধু চালু + শুরুর তারিখ।
-    ad_rows = ""
-    for a in ads:
-        media = (f'<img class="adm-thumb" src="{escape(a.get("image_url", ""))}" alt="">'
-                 if a.get("image_url") else avatar_cm(a.get("title", "")))
-        ad_rows += (
-            f'<div class="adm-row">{media}'
-            f'<a class="er-body" href="/ads">'
-            f'<span class="er-name">{escape(a.get("title", ""))}</span>'
-            f'<span class="er-meta">চালু • {escape(a.get("created", ""))}</span>'
-            '</a></div>'
-        )
-    ads_card = (
-        '<div class="adm-card"><div class="adm-head"><h3>চলমান বিজ্ঞাপন</h3>'
-        f'<span class="adm-count-pill">{bn_num(len(ads))}</span></div>'
-        + (ad_rows or '<p class="adm-empty">এখনো কোনো চালু বিজ্ঞাপন নেই।</p>')
-        + ('<a class="home-more" href="/ads">সব বিজ্ঞাপন দেখুন →</a>' if ads else '')
-        + '</div>'
-    )
-
-    # ৬. নতুন মন্তব্য — NYT Stela-র মতো সেরা মন্তব্য এক জায়গায়।
-    all_cm = []
+    zero_line = ('<p class="earn-zero">বিজ্ঞাপন চললে এখানে আয় দেখাবে</p>'
+                 if not rate_set else "")
+    by_author = {}
     for s in stories:
-        for c in s.get("comments", []):
-            all_cm.append((c.get("created", ""), s, c))
-    all_cm.sort(key=lambda t: t[0], reverse=True)
-    cm_rows = ""
-    for _, s, c in all_cm[:4]:
-        text = (c.get("text", "") or "").strip()
-        if len(text) > 120:
-            text = text[:120] + "…"
-        cm_rows += (
-            f'<div class="adm-row">{avatar_cm(c.get("name", ""))}'
-            f'<a class="er-body" href="/story/{s["id"]}">'
-            f'<span class="er-name">{escape(c.get("name", ""))}</span>'
-            f'<span class="er-meta">{escape(text)}</span>'
-            f'<span class="er-meta">{escape(s.get("title", ""))} · {escape(c.get("created", ""))}</span>'
-            '</a></div>'
+        a = (s.get("author") or "").strip() or "শব্দের শহর"
+        by_author[a] = by_author.get(a, 0) + int(s.get("views", 0) or 0)
+    total_views = sum(by_author.values())
+    earn_rows = ""
+    for a, v in sorted(by_author.items(), key=lambda kv: (-kv[1], kv[0])):
+        pct = round(100 * v / total_views) if total_views else 0
+        photo = ""
+        for u in users:
+            if (u.get("name") or "").strip() == a and (u.get("photo") or "").strip():
+                photo = (f'<img class="earn-av" src="{escape(u["photo"])}" alt="" loading="lazy">')
+                break
+        if not photo:
+            photo = avatar_cm(a)
+        earn_rows += (
+            f'<div class="earn-row">{photo}'
+            '<span class="er-body">'
+            f'<span class="er-name">{escape(a)}</span>'
+            f'<span class="er-meta">{bn_num(v)} ভিউ</span>'
+            f'<span class="earn-bar"><i style="width:{pct}%"></i></span>'
+            '</span>'
+            f'<span class="er-amt">{_taka(er["shares"].get(a, 0.0))}</span></div>'
         )
-    comments_card = (
-        '<div class="adm-card"><div class="adm-head"><h3>নতুন মন্তব্য</h3>'
-        f'<span class="adm-count-pill">{bn_num(len(all_cm))}</span></div>'
-        + (cm_rows or '<p class="adm-empty">এখনো কোনো মন্তব্য নেই।</p>') + '</div>'
+    earn_card = (
+        '<section class="adm-sec"><div class="adm-sec-head"><h3>আয়ের হিসাব</h3>'
+        '<span class="adm-count-pill">এই মাস</span>' + rate_tag + '</div>'
+        '<div class="earn-hero"><span class="eh-lbl">মোট আয় · আনুমানিক</span>'
+        f'<b class="eh-amt">{_taka(total)}</b>'
+        f'<span class="eh-sub">প্রতি ১০০০ ভিউ {rate_txt}</span></div>'
+        + zero_line + chips
+        + '<div class="earn-month">'
+        f'<div class="adm-split"><span>শুরুর ব্যালেন্স</span><b>{_taka(0)}</b></div>'
+        f'<div class="adm-split"><span>মোট আয়</span><b>{_taka(total)}</b></div>'
+        f'<div class="adm-split"><span>ফি ও ভ্যাট</span><b>{fees_txt}</b></div>'
+        f'<div class="adm-split"><span>শেষ ব্যালেন্স</span><b>{_taka(end_bal)}</b></div>'
+        '</div>'
+        + earn_rows
+        + '<p class="earn-policy">মোট আয় → ওয়েবসাইট ২০% → ভ্যাট ১৫% → বাকি ৬৫% লেখিকাদের, ভিউ অনুযায়ী।</p>'
+        + '</section>'
     )
 
+    # ২. সব লেখক — একই ব্যবস্থা: মিনি কার্ড ৩টা সরাসরি জমিনে,
+    # নিচে ছোট "সবগুলো লেখক দেখুন" লেখা + তীর। কার্ডগুলো আগের মতোই।
+    w_cards = "".join(_writer_mini_card_html(u, data) for u in users[:3])
+    writers_card = _adm_sec_html(
+        "সব লেখক", len(users), w_cards,
+        "এখনো কোনো লেখক নেই।", "সবগুলো লেখক দেখুন", "/writers")
+
+    # ৭. চলমান বিজ্ঞাপন — একই কার্ড, চালু ৩টা। মেয়াদের তারিখ ডেটায়
+    # নেই, তাই "শীঘ্রই শেষ হবে" দেখানো হয় না — শুধু চালু + শুরুর তারিখ।
+    ads_card = _adm_sec_html(
+        "চলমান বিজ্ঞাপন", len(ads),
+        "".join(_adm_ad_card_html(a) for a in ads[:3]),
+        "এখনো কোনো চালু বিজ্ঞাপন নেই।", "সব বিজ্ঞাপন দেখুন", "/ads")
+
+    # ক্যাপশনের "See more" — ক্লিকে বাকি লেখাটা খোলে/বন্ধ হয়।
+    see_more_js = (
+        '<script>'
+        "document.querySelectorAll('.sc-more').forEach(function (b) {"
+        "b.addEventListener('click', function () {"
+        "var cap = document.getElementById(b.getAttribute('data-cap'));"
+        "if (!cap) return;"
+        "var open = cap.classList.toggle('open');"
+        "b.textContent = open ? 'See less' : 'See more';"
+        '});});</script>'
+    )
     return (
         '<div class="adm-home">'
         + lead + kpi + quick
-        + '<div class="adm-grid2">'
-        + '<div class="adm-col">' + recent + top_html + '</div>'
-        + '<div class="adm-col">' + earn_card + ads_card + comments_card + '</div>'
-        + '</div>'
-        + writers_card
+        + recent + top_html + earn_card + writers_card + ads_card
+        + see_more_js
         + '</div>'
     )
 
@@ -5430,12 +5578,12 @@ def edit_story(story_id):
         {''.join(f'<option{" selected" if g == s.get("genre") else ""}>{g}</option>' for g in ["রোমান্টিক", "রোমাঞ্চ", "থ্রিলার", "সামাজিক", "হাস্যরস", "অন্যান্য"])}
       </select></div>
     </div>
-    <div class="cover-field">
+    <div class="cover-field" data-photo="{escape(s.get("cover", ""))}">
       <label>কভার ছবি</label>
       <label class="file-drop" for="coverFile">
         <div class="fd-ic">{ICON_IMG}</div>
         <div class="fd-t">ছবি যোগ করুন</div>
-        <div class="fd-s">সর্বোচ্চ ১৬ MB</div>
+        <div class="fd-s">১২০০ × ৬২৮ • সর্বোচ্চ ১৬ MB</div>
         <input type="file" id="coverFile" name="cover_file" accept="image/*">
       </label>
       <div class="file-picked" id="coverPicked" style="display:none">
@@ -5443,6 +5591,7 @@ def edit_story(story_id):
         <span id="coverName"></span>
         <button type="button" id="coverRemoveBtn">সরান</button>
       </div>
+      {_crop_wide_btn("coverCropBtn")}
       <input type="hidden" id="coverRemove" name="cover_remove" value="0">
     </div>
     <div id="cvFullText" style="display:none">{escape(ex1)}</div>
@@ -5640,7 +5789,7 @@ def write():
       <label class="file-drop" for="coverFile">
         <div class="fd-ic">{ICON_IMG}</div>
         <div class="fd-t">ছবি যোগ করুন</div>
-        <div class="fd-s">সর্বোচ্চ ১৬ MB</div>
+        <div class="fd-s">১২০০ × ৬২৮ • সর্বোচ্চ ১৬ MB</div>
         <input type="file" id="coverFile" name="cover_file" accept="image/*">
       </label>
       <div class="file-picked" id="coverPicked" style="display:none">
@@ -5648,6 +5797,7 @@ def write():
         <span id="coverName"></span>
         <button type="button" id="coverRemoveBtn">সরান</button>
       </div>
+      {_crop_wide_btn("coverCropBtn")}
       <input type="hidden" id="coverRemove" name="cover_remove" value="0">
     </div>
     <div class="cv-preview" id="cvPreview">
@@ -5727,6 +5877,9 @@ function bannerDropInit() {
   var rm = document.getElementById('bannerRemove');
   if (!media) return;
   function pick(f) {
+    var cb = document.getElementById('bannerCropBtn');
+    var field = drop ? drop.closest('.field') : null;
+    if (cb) cb.style.display = (f || (field && field.getAttribute('data-photo'))) ? 'flex' : 'none';
     if (!f) { if (picked) picked.style.display = 'none'; return; }
     if (nameEl) nameEl.textContent = f.name;
     if (picked) picked.style.display = 'flex';
@@ -5743,7 +5896,17 @@ function bannerDropInit() {
       if (f) { media.files = e.dataTransfer.files; pick(f); }
     });
   }
-  if (rm) rm.addEventListener('click', function () { media.value = ''; pick(null); });
+  if (rm) rm.addEventListener('click', function () {
+    media.value = '';
+    var field = drop ? drop.closest('.field') : null;
+    if (field) field.removeAttribute('data-photo');
+    pick(null);
+  });
+  (function () {
+    var cb = document.getElementById('bannerCropBtn');
+    var field = drop ? drop.closest('.field') : null;
+    if (cb) cb.style.display = (field && field.getAttribute('data-photo')) ? 'flex' : 'none';
+  })();
 }
 document.addEventListener('DOMContentLoaded', bannerDropInit);
 """
@@ -5898,7 +6061,7 @@ def ads_page():
 <div class="card ads-house-form">
   <form method="post" enctype="multipart/form-data">
     <input type="hidden" name="form" value="banner">
-    <div class="field">
+    <div class="field" data-photo="{escape(house_img)}">
       <label class="file-drop" for="bannerMedia" id="bannerDrop">
         <div class="fd-ic">{ICON_IMG}</div>
         <div class="fd-t">ছবি যোগ করুন</div>
@@ -5910,6 +6073,8 @@ def ads_page():
         <span id="bannerName"></span>
         <button type="button" id="bannerRemove">সরান</button>
       </div>
+      {_crop_wide_btn("bannerCropBtn")}
+      <p class="ad-size-note">১২০০ × ৬২৮ ছবি দিলে ক্রপ লাগবে না।</p>
     </div>
     <label>চাপ দিলে যাবে</label>
     <input type="text" name="banner_link" value="{escape(house.get("link", ""))}" placeholder="https://shobder-shohor-dashboard.onrender.com/advertise">
@@ -5966,6 +6131,8 @@ def ads_page():
         <span id="mediaName"></span>
         <button type="button" id="mediaRemove">সরান</button>
       </div>
+      {_crop_wide_btn("adCropBtn")}
+      <p class="ad-size-note">১২০০ × ৬২৮ ছবি দিলে ক্রপ লাগবে না।</p>
     </div>
     <div class="field">
       <label for="adTitle">শিরোনাম <span class="char-count" id="titleCount"></span></label>
@@ -6110,6 +6277,8 @@ def advertise():
         <span id="bkFileName"></span>
         <button type="button" id="bkRemove">সরান</button>
       </div>
+      {_crop_wide_btn("bkCropBtn")}
+      <p class="ad-size-note">১২০০ × ৬২৮ ছবি দিলে ক্রপ লাগবে না।</p>
     </div>
     <div class="field">
       <label for="bkTitle">শিরোনাম</label>
