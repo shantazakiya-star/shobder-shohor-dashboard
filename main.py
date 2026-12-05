@@ -4906,9 +4906,10 @@ def admin_home(data):
     earn_card = (
         '<section class="adm-sec"><div class="adm-sec-head"><h3>আয়ের হিসাব</h3>'
         '<span class="adm-count-pill">এই মাস</span>' + rate_tag + '</div>'
-        '<div class="earn-hero"><span class="eh-lbl">মোট আয় · আনুমানিক</span>'
+        '<div class="earn-hero"><span class="eh-lbl">মোট আয়</span>'
         f'<b class="eh-amt">{_taka(total)}</b>'
-        f'<span class="eh-sub">প্রতি ১০০০ ভিউ {rate_txt}</span></div>'
+        + (f'<span class="eh-sub">প্রতি ১০০০ ভিউ {rate_txt}</span>' if rate > 0 else '')
+        + '</div>'
         + zero_line + chips
         + '<div class="earn-month">'
         f'<div class="adm-split"><span>শুরুর ব্যালেন্স</span><b>{_taka(0)}</b></div>'
