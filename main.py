@@ -1136,7 +1136,10 @@ nav a.active {
 nav a:hover, nav a:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; }
 nav a .lbl-short { display: none; }
 
-main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+/* নিচের স্থির নেভিগেশন পিল ৫৬px উঁচু, ভিউপোর্টের নিচ থেকে ১৬px উপরে
+   বসে — তাই পাতার নিচে ৯৬px + safe-area ফাঁকা না থাকলে শেষ বোতামটা
+   নেভিগেশনের নিচে চাপা পড়ে (বিজ্ঞাপন পাতার নিচে যেমন হচ্ছিল)। */
+main { max-width: 720px; margin: 0 auto; padding: 24px 16px calc(96px + env(safe-area-inset-bottom)); }
 @media (min-width: 1000px) {
   main.wide { max-width: 960px; }
 }
@@ -3615,6 +3618,7 @@ def handle_preflight():
 # ছাড়াই বুক করেন), আর লেখক হওয়ার আবেদন (/join — লেখক নিজে ফর্ম
 # পূরণ করেন, অ্যাডমিন অনুমোদন দিলে অ্যাকাউন্ট হয়)।
 _PUBLIC_ENDPOINTS = {"health", "api_ads", "api_stories", "api_story_view",
+                    "api_writers",
                     "api_letters", "uploaded_file", "advertise",
                     "join", "login", "logout", "static"}
 
