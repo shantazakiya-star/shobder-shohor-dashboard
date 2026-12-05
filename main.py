@@ -1293,8 +1293,8 @@ input[type=text]:focus, input[type=password]:focus, input[type=email]:focus, sel
   box-shadow: 0 0 0 3px rgba(142, 42, 70, .12);
 }
 /* ভুল ঘর — লাল বর্ডার আর লাল নির্দেশনা (NID/মোবাইল যাচাই)। */
-.field-err { border-color: #d32f2f !important; box-shadow: 0 0 0 3px rgba(211, 47, 47, .12); }
-.err-msg { color: #c62828; font-size: .85rem; margin: 4px 0 0; }
+.field-err { border-color: var(--rose) !important; box-shadow: 0 0 0 3px rgba(142, 42, 70, .12); }
+.err-msg { color: var(--rose); font-size: .85rem; margin: 4px 0 0; }
 textarea { min-height: 180px; line-height: 1.9; resize: vertical; }
 input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--rose); vertical-align: -3px; }
 button, .btn {
@@ -2000,7 +2000,7 @@ button:active, .btn:active { transform: translateY(0); }
 /* সেকশনের "আরও দেখুন" — কোনো লেখা নেই, শুধু ব্যবহারকারীর ছোট্ট
    ডাবল-শেভরন তীর, গোলাপি; কার্ডগুলোর ডান পাশে। */
 .adm-sec-more { display: block; width: fit-content; margin: 16px 0 0 auto; color: var(--rose); }
-.adm-sec-more svg { display: block; width: 20px; height: 20px; }
+.adm-sec-more svg { display: block; width: 14px; height: 14px; }
 .adm-sec-more:hover, .adm-sec-more:active { color: var(--purple); }
 /* গল্প/বিজ্ঞাপন কার্ড — লেখক মিনি-কার্ডেরই জ্যামিতি (২৮px গোল কোণা,
    ১২px প্যাডিং), শুধু ছবিটা চওড়া (১২০০×৬২৮ অনুপাত)। */
@@ -2290,10 +2290,10 @@ ICON_REACT_CARE = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.
 ICON_PERSON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#8e2a46"/><path d="M4.5 20.5 C4.5 15.5 8 13.5 12 13.5 C16 13.5 19.5 15.5 19.5 20.5 Z" fill="#8e2a46"/></svg>')
 ICON_ANON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#a8435f"/><path d="M4.5 20.5 C4.5 15.5 8 13.5 12 13.5 C16 13.5 19.5 15.5 19.5 20.5 Z" fill="#a8435f"/><text x="12" y="11" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">?</text></svg>')
 # ব্যবহারকারীর দেওয়া ডাবল-শেভরন (») — সেকশনের "আরও দেখুন" তীর।
-# তার ছবি থেকে মাপা জ্যামিতি (দুটো ">" আকৃতি, মোটা স্ট্রোক), রং currentColor
+# তার ছবি থেকে মাপা জ্যামিতি (দুটো ">" আকৃতি, খুবই চিকন স্ট্রোক), রং currentColor
 # যাতে সাইটের গোলাপি/পার্পেল হোভার নিজে থেকেই লাগে।
 ICON_SEE_MORE = ('<svg viewBox="-2.5 -2.5 29 29" fill="none" stroke="currentColor" '
-                 'stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                 'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
                  '<path d="M2.1 0 L11.5 12 L2.1 24"/>'
                  '<path d="M12.5 0 L21.9 12 L12.5 24"/></svg>')
 
@@ -3829,7 +3829,8 @@ def _join_form_html(values=None, errors=None):
   <h2>লেখক হোন</h2>
   <form method="post" enctype="multipart/form-data" id="joinForm">
     <label>নাম</label>
-    <input type="text" name="name" placeholder="আপনার নাম" value="{v("name")}" required>
+    <input type="text" name="name" placeholder="আপনার নাম" value="{v("name")}" required{err_cls("name")}>
+    {err_msg("name")}
     <label>লিঙ্গ</label>
     <select name="gender">
       <option value="">লিঙ্গ</option>
@@ -3840,7 +3841,8 @@ def _join_form_html(values=None, errors=None):
     <label>ছবি</label>
     {_join_photo_field_html(errors.get("photo", ""))}
     <label>ঠিকানা</label>
-    <input type="text" name="address" placeholder="ঠিকানা" value="{v("address")}" required>
+    <input type="text" name="address" placeholder="ঠিকানা" value="{v("address")}" required{err_cls("address")}>
+    {err_msg("address")}
     <label>মোবাইল</label>
     <input type="text" name="mobile" placeholder="মোবাইল নম্বর" value="{v("mobile")}" required{err_cls("mobile")}>
     {err_msg("mobile")}
@@ -3848,13 +3850,16 @@ def _join_form_html(values=None, errors=None):
     <input type="text" name="nid" placeholder="NID নম্বর" value="{v("nid")}"{err_cls("nid")}>
     {err_msg("nid")}
     <label>নমুনা লেখা ১</label>
-    <textarea name="sample1" placeholder="লেখার নমুনা…" required>{v("sample1")}</textarea>
+    <textarea name="sample1" placeholder="লেখার নমুনা…" required{err_cls("sample1")}>{v("sample1")}</textarea>
+    {err_msg("sample1")}
     <label>নমুনা লেখা ২</label>
     <textarea name="sample2" placeholder="লেখার নমুনা…">{v("sample2")}</textarea>
     <label>ইমেইল (লগইন)</label>
-    <input type="email" name="username" placeholder="ইমেইল" value="{v("username")}" required>
+    <input type="email" name="username" placeholder="ইমেইল" value="{v("username")}" required{err_cls("username")}>
+    {err_msg("username")}
     <label>পাসওয়ার্ড</label>
-    <input type="password" name="password" placeholder="নিজের পাসওয়ার্ড দিন" required autocomplete="new-password">
+    <input type="password" name="password" placeholder="নিজের পাসওয়ার্ড দিন" required autocomplete="new-password"{err_cls("password")}>
+    {err_msg("password")}
     <div class="join-submit"><button type="submit" class="btn-solid" style="width:100%">আবেদন পাঠান</button></div>
   </form>
 </div>
@@ -3908,24 +3913,35 @@ def join():
                           for a in data.get("writer_applications", []))):
             ok = False
         if not ok:
-            # কোন ঘরটা খালি, সেটাই পরিষ্কার করে বলা — "সব ঘর পূরণ
-            # করুন" নয়, যাতে সব ভরা মনে হলেও কোনটা বাকি তা বোঝা যায়।
-            missing = []
+            # ভুলটা ফর্মের ভেতরেই, ঠিক সেই ঘরের নিচে দেখানো হয় —
+            # ওপরে টোস্ট হিসেবে নয়, আর মানগুলোও হারায় না (রিডাইরেক্ট নেই)।
+            values = {"name": name, "gender": gender, "username": username,
+                      "mobile": request.form.get("mobile") or "",
+                      "nid": request.form.get("nid") or "",
+                      "address": address, "sample1": sample1,
+                      "sample2": sample2}
+            errors = {}
             if not name:
-                missing.append("নাম")
+                errors["name"] = "নাম লিখুন"
             if not address:
-                missing.append("ঠিকানা")
+                errors["address"] = "ঠিকানা লিখুন"
             if not sample1:
-                missing.append("নমুনা লেখা ১")
+                errors["sample1"] = "নমুনা লেখা ১ লিখুন"
             if "@" not in username:
-                missing.append("ইমেইল")
+                errors["username"] = "সঠিক ইমেইল দিন"
             if not password:
-                missing.append("পাসওয়ার্ড")
-            if missing:
-                flash("এই ঘরগুলো পূরণ করুন: " + " · ".join(missing))
-            else:
-                flash("এই ইমেইলে already আবেদন আছে — অন্য ইমেইল দিন")
-            return redirect(url_for("join"))
+                errors["password"] = "পাসওয়ার্ড দিন"
+            if not errors:
+                # সব ঘর ভরা, তবু জমা হয়নি — ইমেইলটা আগেই নেওয়া।
+                # কোন কারণে নেওয়া, সেটাই ইমেইল ঘরের নিচে বলা হয়।
+                if find_user(data, username):
+                    errors["username"] = "এই ইমেইলের লেখক ইতিমধ্যে আছেন — নতুন আবেদন লাগবে না"
+                elif any((a.get("username") or "").lower() == username
+                         for a in data.get("writer_applications", [])):
+                    errors["username"] = "এই ইমেইলে আবেদন ইতিমধ্যে জমা আছে — অনুমোদনের অপেক্ষায় আছে"
+                else:
+                    errors["username"] = "এই ইমেইলটি ব্যবহার করা যাবে না — অন্য ইমেইল দিন"
+            return page("লেখক হোন", "", _join_form_html(values, errors), bare=True)
         up, up_err = upload_to_cloudinary(request.files.get("photo_file"))
         # /join-এ ছবির লিংক ঘর নেই — শুধু আপলোড করা ছবিই নেওয়া হয়।
         # ছবি দিয়েও আপলোড না হলে কারণটা জানিয়ে মানগুলো রেখে ফর্মেই
