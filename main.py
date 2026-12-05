@@ -11,9 +11,12 @@
 চালানো:  python main.py
 Render:  Build: pip install -r requirements.txt | Start: python main.py
 """
+import hashlib
 import json
 import os
 import secrets
+import threading
+import time
 from datetime import datetime
 from functools import wraps
 
@@ -241,6 +244,12 @@ def normalize_ad_link(link, btype):
 # দুটো env var-ই দেওয়া থাকলে Turso চলবে; না থাকলে আগের মতো stories.json
 # চলবে (লোকালে চালানো + Render — যতদিন env var না বসে)। টোকেন/URL কোডে
 # কখনো লেখা হয় না; শুধু env var থেকে পড়া হয়।
+# ব্যাকআপ — তিন স্তর (মালিকের সিদ্ধান্ত ২০২৬-১২-০৫): (১) প্রতিবার জমা
+# দেওয়ার সময় stories.json আর Turso — দুটোতেই একসাথে লেখা হয়
+# (save_data); (২) ৫ মিনিট পর পর ব্যাকগ্রাউন্ড থ্রেড stories.json-এর
+# কপি Turso-তে ঠেলে দেয় (backup_sync_to_turso); (৩) ডিপ্লয়ের আগে
+# /admin/backup-now ডেকে একই সিংক হাতে চালানো হয়। সিংক কখনো খালি JSON
+# দিয়ে Turso মোছে না, আর Turso-তে বেশি ডেটা থাকলে ঠেলেও না।
 TURSO_DATABASE_URL = os.environ.get("TURSO_DATABASE_URL", "").strip()
 TURSO_AUTH_TOKEN = os.environ.get("TURSO_AUTH_TOKEN", "").strip()
 USE_TURSO = bool(TURSO_DATABASE_URL and TURSO_AUTH_TOKEN)
@@ -813,19 +822,150 @@ def load_data():
 
 
 def save_data(data):
-    """জমা দেওয়া — ব্যর্থ হলে Render লগে লেখা হয়, তারপর ভুলটা আবার
-    ওপরে তোলা হয়, যাতে কোনো রুট 'জমা হয়েছে' বলে ভুল সাফল্য না দেখায়।"""
+    """জমা দেওয়া — দুই জায়গায় একসাথে: লোকাল stories.json-এ আগে,
+    তারপর Turso-তেও (চালু থাকলে)। ব্যর্থ হলে Render লগে লেখা হয়,
+    তারপর ভুলটা আবার ওপরে তোলা হয়, যাতে কোনো রুট 'জমা হয়েছে' বলে
+    ভুল সাফল্য না দেখায়। JSON জমা হয়ে Turso ব্যর্থ হলে ভুল তোলাই হয় —
+    JSON কপি ডিস্কে নিরাপদ থাকে, ৫ মিনিটের সিংক সেটা Turso-তে তুলবে।"""
     for s in data.get("stories", []):
         s.pop("author_photo", None)  # জোড়া লাগানো ছবি জমা হয় না
     try:
+        _save_json(data)
         if USE_TURSO:
-            _turso_save(data)
-        else:
-            _save_json(data)
+            with _BACKUP_LOCK:
+                _turso_save(data)
     except Exception as exc:
         app.logger.error("save_data ব্যর্থ (%s): %s",
-                         "Turso" if USE_TURSO else "stories.json", exc)
+                         "JSON + Turso" if USE_TURSO else "stories.json", exc)
         raise
+
+
+# --- ব্যাকআপ সিংক: লোকাল JSON → Turso (তিন স্তরের ২ ও ৩ নম্বর) ------------
+# ৫ মিনিট পর পর থ্রেড থেকে, আর ডিপ্লয়ের আগে /admin/backup-now থেকে —
+# দুটোই এই একই ফাংশন ডাকে। সিংকের নিয়ম: খালি JSON দিয়ে Turso মোছা
+# হয় না; JSON-এ কোনো সংগ্রহ Turso-র চেয়ে ছোট হলে ঠেলা হয় না; বদল
+# না হলে (হ্যাশ একই থাকলে) আবার লেখা হয় না। একাধিক gunicorn ওয়ার্কার
+# থাকলেও সিংক নিরাপদ — পুরো লেখাটা এক ট্রানজাকশনে বদলে যায়, তাই
+# একই ডেটা দুবার ঠেললেও ফল একই থাকে।
+_BACKUP_COLLECTIONS = ("stories", "users", "writer_applications", "ads",
+                       "ad_bookings", "letters", "writer_notices")
+_BACKUP_INTERVAL_SECONDS = 300  # ৫ মিনিট পর পর
+_BACKUP_LOCK = threading.Lock()
+_BACKUP_LAST_SYNC_HASH = None
+_BACKUP_THREAD_STARTED = False
+
+
+def _backup_counts(data):
+    """ডেটার প্রতিটি সংগ্রহে কটা করে আছে — সিংকের তুলনার জন্য।"""
+    return {k: len(data.get(k) or []) for k in _BACKUP_COLLECTIONS}
+
+
+def _backup_data_hash(data):
+    """ডেটার হ্যাশ — শেষ সিংকের পর বদল হয়েছে কি না বোঝার জন্য।"""
+    raw = json.dumps(data, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _backup_turso_counts():
+    """Turso-র প্রতিটি টেবিলে কটা সারি আছে (COUNT(*) দিয়ে, হালকা করে)।"""
+    counts = {}
+    for table in _BACKUP_COLLECTIONS:
+        rows = _turso_query("SELECT COUNT(*) AS n FROM %s" % table)
+        counts[table] = int(rows[0]["n"]) if rows else 0
+    return counts
+
+
+def backup_sync_to_turso():
+    """লোকাল stories.json-এর কপি Turso-তে ঠেলে দেয়।
+    ফেরত: {"ok", "synced", "skipped_reason", "counts"} — counts হলো
+    JSON-এর সংগ্রহ-সংখ্যা। Turso বন্ধ থাকলে, JSON খালি থাকলে, Turso-তে
+    বেশি ডেটা থাকলে, বা বদল না হলে ঠেলা হয় না — কারণসহ ফেরত যায়।"""
+    global _BACKUP_LAST_SYNC_HASH
+    if not USE_TURSO:
+        return {"ok": False, "synced": False,
+                "skipped_reason": "turso_off", "counts": {}}
+    with _BACKUP_LOCK:
+        try:
+            data = _load_json()
+        except Exception as exc:
+            app.logger.error("ব্যাকআপ সিংক: stories.json পড়া যায়নি (%s)", exc)
+            return {"ok": False, "synced": False,
+                    "skipped_reason": "json_read_failed", "counts": {}}
+        counts = _backup_counts(data)
+        # খালি JSON দিয়ে Turso মোছা যাবে না — কিছু না থাকলে থামো।
+        if not any(counts.values()):
+            app.logger.warning(
+                "ব্যাকআপ সিংক বাদ: stories.json খালি — Turso ছোঁয়া হয়নি")
+            return {"ok": False, "synced": False,
+                    "skipped_reason": "json_empty", "counts": counts}
+        digest = _backup_data_hash(data)
+        if digest == _BACKUP_LAST_SYNC_HASH:
+            return {"ok": True, "synced": False,
+                    "skipped_reason": "unchanged", "counts": counts}
+        try:
+            _turso_ensure_ready()
+            turso_counts = _backup_turso_counts()
+        except Exception as exc:
+            app.logger.error("ব্যাকআপ সিংক: Turso গোনা যায়নি (%s)", exc)
+            return {"ok": False, "synced": False,
+                    "skipped_reason": "turso_unavailable", "counts": counts}
+        # JSON-এ কোনো সংগ্রহ Turso-র চেয়ে ছোট হলে ঠেলো না — Turso-র
+        # ডেটা হারানো যাবে না (যেমন JSON মুছে গেলে বা পুরনো হলে)।
+        behind = [k for k in _BACKUP_COLLECTIONS
+                  if counts[k] < turso_counts.get(k, 0)]
+        if behind:
+            app.logger.warning(
+                "ব্যাকআপ সিংক বাদ: Turso-তে বেশি ডেটা আছে (%s) — "
+                "JSON ঠেলে Turso মোছা হয়নি",
+                ", ".join("%s: json %d < turso %d"
+                          % (k, counts[k], turso_counts[k]) for k in behind))
+            return {"ok": False, "synced": False,
+                    "skipped_reason": "turso_ahead", "counts": counts}
+        try:
+            _turso_save(data)
+        except Exception as exc:
+            app.logger.error("ব্যাকআপ সিংক: Turso-তে লেখা যায়নি (%s)", exc)
+            return {"ok": False, "synced": False,
+                    "skipped_reason": "turso_save_failed", "counts": counts}
+        _BACKUP_LAST_SYNC_HASH = digest
+        app.logger.info("ব্যাকআপ সিংক হয়েছে: %s", counts)
+        return {"ok": True, "synced": True,
+                "skipped_reason": None, "counts": counts}
+
+
+def _backup_sync_loop():
+    """৫ মিনিট পর পর ব্যাকআপ সিংক চালায় — ভুল হলেও থ্রেড মরে না।"""
+    while True:
+        time.sleep(_BACKUP_INTERVAL_SECONDS)
+        try:
+            result = backup_sync_to_turso()
+            if result.get("synced"):
+                app.logger.info("৫ মিনিটের ব্যাকআপ সিংক হয়েছে: %s",
+                                result.get("counts"))
+            elif result.get("skipped_reason") not in ("unchanged", "turso_off"):
+                app.logger.warning("৫ মিনিটের ব্যাকআপ সিংক বাদ: %s",
+                                   result.get("skipped_reason"))
+        except Exception as exc:  # থ্রেড কখনো মরবে না
+            try:
+                app.logger.error("৫ মিনিটের ব্যাকআপ সিংকে ভুল (%s)", exc)
+            except Exception:
+                pass
+
+
+def start_backup_sync_thread():
+    """ব্যাকআপ থ্রেড একবারই চালু হয় (প্রতি প্রসেসে একবার)।"""
+    global _BACKUP_THREAD_STARTED
+    if _BACKUP_THREAD_STARTED:
+        return
+    _BACKUP_THREAD_STARTED = True
+    t = threading.Thread(target=_backup_sync_loop,
+                         name="backup-sync", daemon=True)
+    t.start()
+
+
+# gunicorn-এ __main__ চলে না, তাই থ্রেড এখানেই (ইমপোর্টের সময়) চালু হয় —
+# python main.py-তেও একইভাবে চলে। daemon থ্রেড, অ্যাপ বন্ধে আটকায় না।
+start_backup_sync_thread()
 
 
 def now_str():
@@ -2004,9 +2144,9 @@ button:active, .btn:active { transform: translateY(0); }
 .adm-sec .writer-grid { margin-top: 14px; }
 /* সেকশনের "আরও দেখুন" — কোনো লেখা নেই, শুধু ব্যবহারকারীর ছোট্ট
    ডাবল-শেভরন তীর, গোলাপি; কার্ডগুলোর ডান পাশে। */
-.adm-sec-more { display: block; width: fit-content; margin: 16px 0 0 auto; color: var(--rose); }
+.adm-sec-more { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 12px 0 0 auto; border-radius: 10px; background: var(--rose); color: #fff; }
 .adm-sec-more svg { display: block; width: 12px; height: 12px; }
-.adm-sec-more:hover, .adm-sec-more:active { color: var(--purple); }
+.adm-sec-more:hover, .adm-sec-more:active { background: var(--purple); color: #fff; }
 /* গল্প/বিজ্ঞাপন কার্ড — লেখক মিনি-কার্ডেরই জ্যামিতি (২৮px গোল কোণা,
    ১২px প্যাডিং), শুধু ছবিটা চওড়া (১২০০×৬২৮ অনুপাত)। */
 .story-card { min-width: 0; background: var(--card); border-radius: 28px; padding: 12px 12px 18px; }
@@ -3661,6 +3801,14 @@ def require_login():
 @app.route("/health")
 def health():
     return jsonify({"status": "ok"})
+
+
+@app.route("/admin/backup-now", methods=["POST"])
+@admin_required
+def admin_backup_now():
+    """ডিপ্লয়ের আগে হাতে ব্যাকআপ সিংক চালানো — Luna প্রতিবার GitHub-এ
+    ওঠানোর আগে এটা ডাকে। ফেরত: ok / synced / skipped_reason / counts।"""
+    return jsonify(backup_sync_to_turso())
 
 
 @app.route("/login", methods=["GET", "POST"])
