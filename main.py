@@ -42,9 +42,9 @@ _DEFAULT_ADMIN_PASSWORD = "admin2024"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "stories.json")
 
-# বিজ্ঞাপনের ছবি/ভিডিও আপলোড — সার্ভারের uploads/ ফোল্ডারে থাকে।
-# সতর্কতা: Render ফ্রি প্ল্যানে স্থায়ী ডিস্ক নেই, তাই রিস্টার্ট/রিডিপ্লয়ে
-# আপলোড করা ফাইল মুছে যেতে পারে। দীর্ঘমেয়াদে রাখতে Cloudinary লিংক ব্যবহার করুন।
+# ছবি আপলোড — সব ছবি সরাসরি Cloudinary-তে যায় (upload_to_cloudinary)।
+# UPLOAD_DIR শুধু আগের /uploads/ লিংকগুলো পড়ার জন্য থাকে — নতুন ছবি
+# এখানে আর রাখা হয় না (Render ফ্রি প্ল্যানে রিস্টার্টে মুছে যেত)।
 UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
 ALLOWED_EXT = {"png", "jpg", "jpeg", "gif", "webp", "mp4", "webm", "mov"}
 VIDEO_EXT = {"mp4", "webm", "mov"}
@@ -66,7 +66,7 @@ ADVERTISE_URL = "https://shobder-shohor-dashboard.onrender.com/advertise"
 # প্রোফাইলের ছবি — সরাসরি Cloudinary-তে যায় (cloud brvurzjg), ডেটাবেজে
 # শুধু Cloudinary URL-টাই জমা থাকে। সাইন করা আপলোডের জন্য Render-এ
 # CLOUDINARY_API_KEY আর CLOUDINARY_API_SECRET env var বসাতে হয়; না
-# বসালে ফাইল আপলোড কাজ করবে না — তখন শুধু Cloudinary লিংক বসানো যায়।
+# বসালে কোনো ছবি আপলোড কাজ করবে না (চাবি ছাড়া Cloudinary নেয় না)।
 CLOUDINARY_CLOUD = os.environ.get("CLOUDINARY_CLOUD_NAME", "brvurzjg").strip() or "brvurzjg"
 CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY", "").strip()
 CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET", "").strip()
@@ -111,50 +111,49 @@ def upload_to_cloudinary(file_storage):
 
 
 def _upload_error_message(err):
-    """Cloudinary আপলোড ব্যর্থ হলে ব্যবহারকারীকে দেখানোর পরিষ্কার বার্তা —
-    কারণসহ, যাতে কী করতে হবে বোঝা যায়।"""
+    """ছবি আপলোড ব্যর্থ হলে ব্যবহারকারীকে দেখানোর বার্তা — ছোট, নরম,
+    ভদ্র বাংলা। সার্ভার / চাবি / Render / Cloudinary / API — এসব কথা
+    এখানে কখনো আসে না; ভেতরের কারণ-কোড ('no_credentials' ইত্যাদি)
+    শুধু কোডের ভেতরে থাকে, পর্দায় যায় না।"""
     if err == "no_credentials":
-        return ("ছবি আপলোড হয়নি — সার্ভারে Cloudinary-র তথ্য বসানো হয়নি। "
-                "Render-এ CLOUDINARY_API_KEY ও CLOUDINARY_API_SECRET বসাতে হবে।")
+        return "ছবিটি ওঠেনি, আবার চেষ্টা করো"
     if err == "network":
-        return "ছবি আপলোড হয়নি — যোগাযোগের সমস্যা, একটু পরে আবার চেষ্টা করুন।"
-    return "ছবি আপলোড হয়নি — Cloudinary ছবিটি নেয়নি, অন্য ছবি দিয়ে চেষ্টা করুন।"
+        return "ছবিটি ওঠেনি, একটু পরে আবার চেষ্টা করো"
+    return "ছবিটি ওঠেনি, অন্য ছবি দিয়ে চেষ্টা করো"
 
 
 def save_media(file_storage, ad_id):
-    """বিজ্ঞাপনের ছবি/ভিডিও ফাইল সার্ভারে রাখে। (image_url, video_url) ফেরত দেয়।"""
+    """বিজ্ঞাপনের ছবি সরাসরি Cloudinary-তে তোলে। (image_url, video_url, err)
+    ফেরত দেয়। ভিডিও নয় — বিজ্ঞাপন ছবি-মাত্র, তাই ভিডিও এলে কিছুই জমা
+    হয় না। Render-এর uploads/ ফোল্ডারে আর কিছু রাখা হয় না (রিস্টার্টে
+    মুছে যেত); পুরনো /uploads/ লিংক শুধু পড়ার জন্য থাকে।"""
     if not file_storage or not file_storage.filename:
-        return None, None
+        return None, None, None
     name = secure_filename(file_storage.filename)
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in ALLOWED_EXT:
-        return None, None
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
-    fname = f"ad_{ad_id}_{name}"
-    file_storage.save(os.path.join(UPLOAD_DIR, fname))
-    url = f"/uploads/{fname}"
+        return None, None, None
     if ext in VIDEO_EXT:
-        return None, url
-    return url, None
+        return None, None, None
+    url, err = upload_to_cloudinary(file_storage)
+    return (url, None, err) if url else (None, None, err)
 
 
 COVER_IMG_EXT = {"png", "jpg", "jpeg", "gif", "webp"}
 
 
 def save_cover(file_storage, story_id):
-    """গল্পের কভার ছবি সার্ভারের uploads/ ফোল্ডারে রাখে। ছবির URL ফেরত দেয়,
-    ছবি না থাকলে বা ছবি না হলে None। (Render ফ্রি প্ল্যানে রিস্টার্টে মুছে
-    যেতে পারে — দীর্ঘমেয়াদে Cloudinary লিংক ব্যবহার করুন।)"""
+    """গল্পের কভার ছবি সরাসরি Cloudinary-তে তোলে। (ছবির URL, err) ফেরত
+    দেয়; ছবি না থাকলে (None, None)। Render-এর uploads/ ফোল্ডারে আর
+    কিছু রাখা হয় না (রিস্টার্টে মুছে যেত)।"""
     if not file_storage or not file_storage.filename:
-        return None
+        return None, None
     name = secure_filename(file_storage.filename)
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in COVER_IMG_EXT:
-        return None
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
-    fname = f"cover_{story_id}_{name}"
-    file_storage.save(os.path.join(UPLOAD_DIR, fname))
-    return f"/uploads/{fname}"
+        return None, None
+    url, err = upload_to_cloudinary(file_storage)
+    return (url, err) if url else (None, err)
 
 
 def resolve_cover_url(url):
@@ -1022,6 +1021,12 @@ html[data-theme="dark"] #mediaName, html[data-theme="dark"] .empty-hero .eh-ic,
 html[data-theme="dark"] .cbox-body input[type=text], html[data-theme="dark"] .dd-opt:hover,
 html[data-theme="dark"] .dd-opt.sel:hover, html[data-theme="dark"] select option:hover,
 html[data-theme="dark"] .story-row:hover .row-title, html[data-theme="dark"] .home-more:hover { color: #e8a7b8; }
+/* ডার্ক মোডে নেভের সক্রিয় আর হোভার অবস্থা — সাদাই থাকে, যাতে কোন
+   ট্যাব বাছা হয়েছে বোঝা যায়। ওপরের হালকা-গোলাপি নিয়ম (0,2,3) হোভারকে
+   ঢেকে দিত, তাই এদের নির্দিষ্টতা আরও বেশি রাখা হলো। */
+html[data-theme="dark"] nav a.active, html[data-theme="dark"] nav a.active:hover,
+html[data-theme="dark"] nav a:not(.active):hover, html[data-theme="dark"] nav a:not(.active):active,
+html[data-theme="dark"] .nav-profile-btn:hover, html[data-theme="dark"] .nav-profile-btn:active { color: #fff; }
 html[data-theme="dark"] .pd-opt.danger, html[data-theme="dark"] .pd-opt svg,
 html[data-theme="dark"] .crop-act svg, html[data-theme="dark"] .dd-btn .dd-chev,
 html[data-theme="dark"] .genre-chip { color: #d98aa0; }
@@ -1509,9 +1514,9 @@ button:active, .btn:active { transform: translateY(0); }
 /* ——— টোস্ট ফিডব্যাক ———
    নরম পিল (বোতামের মতো): হালকা ব্লাশ পটভূমি + গোলাপি লেখা — হঠাৎ
    গাঢ় লাল/গোলাপি পপ-আপ নয়, ধীরে ফুটে ওঠে, ধীরে মিলিয়ে যায়। */
-@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .toasts {
-  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 60;
+  position: fixed; bottom: calc(96px + env(safe-area-inset-bottom)); top: auto; left: 50%; transform: translateX(-50%); z-index: 60;
   display: flex; flex-direction: column; gap: 8px; align-items: center;
   width: max-content; max-width: calc(100vw - 32px); pointer-events: none;
 }
@@ -1623,7 +1628,7 @@ button:active, .btn:active { transform: translateY(0); }
   nav a { padding: 8px 10px; font-size: .86rem; gap: 6px; }
   .nav-profile-btn { padding: 8px 10px; font-size: .86rem; gap: 6px; }
   header h1 { font-size: 1.4rem; }
-  main { padding: 26px 14px 32px; }
+  main { padding: 26px 14px calc(96px + env(safe-area-inset-bottom)); }
   .stat .num { font-size: 1.5rem; }
 }
 @media (max-width: 520px) {
@@ -1992,7 +1997,7 @@ button:active, .btn:active { transform: translateY(0); }
    সাম্প্রতিক গল্প / সেরা গল্প / সব লেখক / চলমান বিজ্ঞাপন — একই
    ব্যবস্থা, শুধু সেকশনের নাম আলাদা। ৩ কার্ড সরাসরি পাতার জমিনে
    (আলাদা ব্যাকগ্রাউন্ড কার্ড নেই — সেকশনের নিজের জমিনই পটভূমি),
-   নিচে ছোট "সব দেখুন" লেখা + ছোট তীর। মোবাইলে এক কলাম। */
+   নিচে ডান পাশে শুধু ছোট্ট চিকন তীর (কোনো লেখা নেই)। মোবাইলে এক কলাম। */
 .adm-sec { margin-top: 6px; }
 .adm-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; margin-bottom: 4px; flex-wrap: wrap; }
 .adm-sec-head h3 { margin: 0; font-size: 1.05rem; color: var(--ink); white-space: nowrap; }
@@ -2000,7 +2005,7 @@ button:active, .btn:active { transform: translateY(0); }
 /* সেকশনের "আরও দেখুন" — কোনো লেখা নেই, শুধু ব্যবহারকারীর ছোট্ট
    ডাবল-শেভরন তীর, গোলাপি; কার্ডগুলোর ডান পাশে। */
 .adm-sec-more { display: block; width: fit-content; margin: 16px 0 0 auto; color: var(--rose); }
-.adm-sec-more svg { display: block; width: 14px; height: 14px; }
+.adm-sec-more svg { display: block; width: 12px; height: 12px; }
 .adm-sec-more:hover, .adm-sec-more:active { color: var(--purple); }
 /* গল্প/বিজ্ঞাপন কার্ড — লেখক মিনি-কার্ডেরই জ্যামিতি (২৮px গোল কোণা,
    ১২px প্যাডিং), শুধু ছবিটা চওড়া (১২০০×৬২৮ অনুপাত)। */
@@ -2290,12 +2295,13 @@ ICON_REACT_CARE = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.
 ICON_PERSON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#8e2a46"/><path d="M4.5 20.5 C4.5 15.5 8 13.5 12 13.5 C16 13.5 19.5 15.5 19.5 20.5 Z" fill="#8e2a46"/></svg>')
 ICON_ANON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#a8435f"/><path d="M4.5 20.5 C4.5 15.5 8 13.5 12 13.5 C16 13.5 19.5 15.5 19.5 20.5 Z" fill="#a8435f"/><text x="12" y="11" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">?</text></svg>')
 # ব্যবহারকারীর দেওয়া ডাবল-শেভরন (») — সেকশনের "আরও দেখুন" তীর।
-# তার ছবি থেকে মাপা জ্যামিতি (দুটো ">" আকৃতি, খুবই চিকন স্ট্রোক), রং currentColor
-# যাতে সাইটের গোলাপি/পার্পেল হোভার নিজে থেকেই লাগে।
-ICON_SEE_MORE = ('<svg viewBox="-2.5 -2.5 29 29" fill="none" stroke="currentColor" '
-                 'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-                 '<path d="M2.1 0 L11.5 12 L2.1 24"/>'
-                 '<path d="M12.5 0 L21.9 12 L12.5 24"/></svg>')
+# তার ছবি থেকে মাপা জ্যামিতি (দুটো ">" আকৃতি), রং currentColor যাতে
+# সাইটের গোলাপি/পার্পেল হোভার নিজে থেকেই লাগে। খুবই চিকন (stroke 1.2)
+# আর ছোট — মোটা দেখালে ব্যবহারকারী আপত্তি করেছেন, তাই আর পাতলা করা হলো।
+ICON_SEE_MORE = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                 'stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                 '<path d="M4 4 L10 12 L4 20"/>'
+                 '<path d="M11.5 4 L17.5 12 L11.5 20"/></svg>')
 
 # গল্পের তালিকা আর ড্যাশবোর্ডের নেভে নেই — পাঠকের তালিকা এখন গেটওয়েতে
 # (গেটওয়ের নিচের পিলে "গল্পের তালিকা")। গল্প পরিচালনা (সম্পাদনা/মোছা/
@@ -2555,7 +2561,7 @@ def page(title, active, body, bare=False, wide=False):
 TOAST_JS = """
 setTimeout(function() {
   var ts = document.querySelectorAll('.toast');
-  ts.forEach(function(t) { t.style.opacity = '0'; t.style.transform = 'translateY(-8px)'; });
+  ts.forEach(function(t) { t.style.opacity = '0'; t.style.transform = 'translateY(8px)'; });
   setTimeout(function() {
     ts.forEach(function(t) { t.remove(); });
   }, 400);
@@ -2804,7 +2810,7 @@ CROP_JS = """
     var url = URL.createObjectURL(file);
     var im = new Image();
     im.onload = function () { openCrop(im, url, ratio); };
-    im.onerror = function () { URL.revokeObjectURL(url); toast('এই ছবির ধরন চালু হয়নি — JPG বা PNG দিন।'); };
+    im.onerror = function () { URL.revokeObjectURL(url); toast('এই ধরনের ছবি চলবে না — JPG বা PNG দিন।'); };
     im.src = url;
   }
   function openCrop(im, url, ratio) {
@@ -3878,7 +3884,7 @@ def join():
         try:
             data = load_data()
         except Exception:
-            flash("সার্ভারে সমস্যা — আবেদন জমা হয়নি, একটু পরে আবার চেষ্টা করুন")
+            flash("আবেদন জমা হয়নি, একটু পরে আবার চেষ্টা করো")
             return redirect(url_for("join"))
         name = (request.form.get("name") or "").strip()
         gender = (request.form.get("gender") or "").strip()
@@ -3892,63 +3898,49 @@ def join():
         address = (request.form.get("address") or "").strip()
         sample1 = (request.form.get("sample1") or "").strip()
         sample2 = (request.form.get("sample2") or "").strip()
+        # সব যাচাই একবারে — ভুলটা ফর্মের ভেতরেই, ঠিক সেই ঘরের নিচে
+        # দেখানো হয় (ওপরে টোস্ট হিসেবে নয়), আর মানগুলোও হারায় না
+        # (রিডাইরেক্ট নেই)। এক ঘর করে নয় — সব ভুল একসঙ্গে দেখায়, যাতে
+        # সব ঘর ভরা থাকলেও বারবার ফেরত আসতে না হয়।
+        values = {"name": name, "gender": gender, "username": username,
+                  "mobile": request.form.get("mobile") or "",
+                  "nid": request.form.get("nid") or "",
+                  "address": address, "sample1": sample1,
+                  "sample2": sample2}
         errors = {}
         if nid_raw and not nid:
             errors["nid"] = "NID ১০, ১৩ বা ১৭ সংখ্যার হতে হবে"
         if not mobile:
             errors["mobile"] = "মোবাইল ১১ সংখ্যার হতে হবে, ০১ দিয়ে শুরু"
+        if not name:
+            errors["name"] = "নাম লিখুন"
+        if not address:
+            errors["address"] = "ঠিকানা লিখুন"
+        if not sample1:
+            errors["sample1"] = "নমুনা লেখা ১ লিখুন"
+        if "@" not in username:
+            errors["username"] = "সঠিক ইমেইল দিন"
+        if not password:
+            errors["password"] = "পাসওয়ার্ড দিন"
+        if not errors:
+            # সব ঘর ভরা, তবু জমা হয়নি — ইমেইলটা আগেই নেওয়া।
+            # কোন কারণে নেওয়া, সেটাই ইমেইল ঘরের নিচে বলা হয়।
+            if find_user(data, username):
+                errors["username"] = "এই ইমেইলের লেখক ইতিমধ্যে আছেন — নতুন আবেদন লাগবে না"
+            elif username == admin_email().lower():
+                errors["username"] = "এই ইমেইলটি ব্যবহার করা যাবে না — অন্য ইমেইল দিন"
+            elif any((a.get("username") or "").lower() == username
+                     for a in data.get("writer_applications", [])):
+                errors["username"] = "এই ইমেইলে আবেদন ইতিমধ্যে জমা আছে — অনুমোদনের অপেক্ষায় আছে"
         if errors:
-            # ভুল হলে ফর্মেই লাল নির্দেশনা — মানগুলো রেখে আবার দেখানো হয়।
-            values = {"name": name, "gender": gender, "username": username,
-                      "mobile": request.form.get("mobile") or "",
-                      "nid": request.form.get("nid") or "",
-                      "address": address, "sample1": sample1,
-                      "sample2": sample2}
-            return page("লেখক হোন", "", _join_form_html(values, errors), bare=True)
-        ok = bool(name and mobile and address and sample1
-                  and "@" in username and password)
-        if ok and (find_user(data, username)
-                   or username == admin_email().lower()
-                   or any((a.get("username") or "").lower() == username
-                          for a in data.get("writer_applications", []))):
-            ok = False
-        if not ok:
-            # ভুলটা ফর্মের ভেতরেই, ঠিক সেই ঘরের নিচে দেখানো হয় —
-            # ওপরে টোস্ট হিসেবে নয়, আর মানগুলোও হারায় না (রিডাইরেক্ট নেই)।
-            values = {"name": name, "gender": gender, "username": username,
-                      "mobile": request.form.get("mobile") or "",
-                      "nid": request.form.get("nid") or "",
-                      "address": address, "sample1": sample1,
-                      "sample2": sample2}
-            errors = {}
-            if not name:
-                errors["name"] = "নাম লিখুন"
-            if not address:
-                errors["address"] = "ঠিকানা লিখুন"
-            if not sample1:
-                errors["sample1"] = "নমুনা লেখা ১ লিখুন"
-            if "@" not in username:
-                errors["username"] = "সঠিক ইমেইল দিন"
-            if not password:
-                errors["password"] = "পাসওয়ার্ড দিন"
-            if not errors:
-                # সব ঘর ভরা, তবু জমা হয়নি — ইমেইলটা আগেই নেওয়া।
-                # কোন কারণে নেওয়া, সেটাই ইমেইল ঘরের নিচে বলা হয়।
-                if find_user(data, username):
-                    errors["username"] = "এই ইমেইলের লেখক ইতিমধ্যে আছেন — নতুন আবেদন লাগবে না"
-                elif any((a.get("username") or "").lower() == username
-                         for a in data.get("writer_applications", [])):
-                    errors["username"] = "এই ইমেইলে আবেদন ইতিমধ্যে জমা আছে — অনুমোদনের অপেক্ষায় আছে"
-                else:
-                    errors["username"] = "এই ইমেইলটি ব্যবহার করা যাবে না — অন্য ইমেইল দিন"
             return page("লেখক হোন", "", _join_form_html(values, errors), bare=True)
         up, up_err = upload_to_cloudinary(request.files.get("photo_file"))
         # /join-এ ছবির লিংক ঘর নেই — শুধু আপলোড করা ছবিই নেওয়া হয়।
         # ছবি দিয়েও আপলোড না হলে কারণটা জানিয়ে মানগুলো রেখে ফর্মেই
         # ফেরত যাওয়া হয় — চুপচাপ খালি ছবিতে আবেদন জমা হয় না।
         if up_err and up_err != "no_file":
+            # ছবির ভুল শুধু ছবির বাক্সের নিচে — ওপরে টোস্ট নয়।
             msg = _upload_error_message(up_err)
-            flash(msg)
             values = {"name": name, "gender": gender, "username": username,
                       "mobile": request.form.get("mobile") or "",
                       "nid": request.form.get("nid") or "",
@@ -3968,7 +3960,7 @@ def join():
         try:
             save_data(data)
         except Exception:
-            flash("আবেদন জমা হয়নি — সার্ভারে সমস্যা, একটু পরে আবার চেষ্টা করুন")
+            flash("আবেদন জমা হয়নি, একটু পরে আবার চেষ্টা করো")
             return redirect(url_for("join"))
         body = """
 <div class="empty-hero confirm">
@@ -4283,8 +4275,9 @@ def _adm_ad_card_html(a):
 def _adm_sec_html(title, count, cards_html, empty_text, btn_label, btn_href):
     """ইউনিফাইড সেকশন — ৩ কার্ড সরাসরি পাতার জমিনে, নিচে ডান পাশে শুধু
     ছোট্ট তীর (কোনো লেখা নেই)। আলাদা ব্যাকগ্রাউন্ড কার্ড নেই।"""
-    head = (f'<div class="adm-sec-head"><h3>{title}</h3>'
-            f'<span class="adm-count-pill">{bn_num(count)}</span></div>')
+    # গুনতি ০ হলে পিল দেখানো হয় না — খালি সেকশনে "০" ব্যাজ অসমাপ্ত দেখায়।
+    pill = (f'<span class="adm-count-pill">{bn_num(count)}</span>' if count else "")
+    head = (f'<div class="adm-sec-head"><h3>{title}</h3>{pill}</div>')
     body = (f'<div class="writer-grid">{cards_html}</div>' if cards_html
             else f'<p class="adm-empty">{empty_text}</p>')
     btn = (f'<a class="adm-sec-more" href="{btn_href}" aria-label="{btn_label}">{ICON_SEE_MORE}</a>'
@@ -4745,7 +4738,8 @@ def admin_settings():
 
 @app.route("/uploads/<path:filename>")
 def uploaded_file(filename):
-    """সার্ভারে আপলোড করা বিজ্ঞাপনের ছবি/ভিডিও পরিবেশন করে।"""
+    """আগে সার্ভারে রাখা ছবি পরিবেশন করে (পুরনো /uploads/ লিংক)।
+    নতুন ছবি এখানে আর রাখা হয় না — সব Cloudinary-তে যায়।"""
     return send_from_directory(UPLOAD_DIR, filename)
 
 
@@ -4821,15 +4815,20 @@ def admin_home(data):
     pend_rows = app_rows + bk_rows
     if not pend_rows:
         pend_rows = '<p class="adm-empty">অনুমোদনের অপেক্ষায় কিছু নেই।</p>'
-    lead = (
-        '<div class="adm-card adm-lead"><div class="adm-head"><h3>অনুমোদনের অপেক্ষায়</h3>'
-        f'<span class="adm-count-pill">{bn_num(len(apps) + len(bookings))}</span></div>'
+    # অপেক্ষায় কিছু না থাকলে ০/০ গুনতি দেখানো হয় না — শুধু খালি বার্তা।
+    pend_total = len(apps) + len(bookings)
+    lead_head = ('<div class="adm-head"><h3>অনুমোদনের অপেক্ষায়</h3>'
+                 + (f'<span class="adm-count-pill">{bn_num(pend_total)}</span>'
+                    if pend_total else "") + '</div>')
+    lead_counts = (
         '<div class="adm-counts">'
         f'<div class="adm-count"><div class="num">{bn_num(len(apps))}</div>'
         '<div class="lbl">লেখক আবেদন</div></div>'
         f'<a class="adm-count" href="/ads"><div class="num">{bn_num(len(bookings))}</div>'
         '<div class="lbl">বিজ্ঞাপন বুকিং</div></a>'
-        '</div>' + pend_rows + '</div>'
+        '</div>') if pend_total else ""
+    lead = (
+        '<div class="adm-card adm-lead">' + lead_head + lead_counts + pend_rows + '</div>'
     )
 
     # KPI সারি — Substack হোমের ওভারভিউ কার্ড, Plausible-এর ৬ সংখ্যা।
@@ -4939,7 +4938,7 @@ def admin_home(data):
     )
 
     # ২. সব লেখক — একই ব্যবস্থা: মিনি কার্ড ৩টা সরাসরি জমিনে,
-    # নিচে ছোট "সবগুলো লেখক দেখুন" লেখা + তীর। কার্ডগুলো আগের মতোই।
+    # নিচে ডান পাশে শুধু ছোট্ট চিকন তীর (কোনো লেখা নেই)। কার্ডগুলো আগের মতোই।
     w_cards = "".join(_writer_mini_card_html(u, data) for u in users[:3])
     writers_card = _adm_sec_html(
         "সব লেখক", len(users), w_cards,
@@ -4963,9 +4962,11 @@ def admin_home(data):
         "b.textContent = open ? 'See less' : 'See more';"
         '});});</script>'
     )
+    # গল্প না থাকলে KPI সারি (গল্প/পর্ব/ভিউ/লাইক/কমেন্ট) সব ০ হয় — অসমাপ্ত
+    # ফিলারের মতো দেখায়, তাই লুকিয়ে রাখা হয়; গল্প এলে আসল সংখ্যায় ফেরে।
     return (
         '<div class="adm-home">'
-        + earn_card + lead + kpi + quick
+        + earn_card + lead + (kpi if stories else "") + quick
         + writers_card + recent + top_html + ads_card
         + see_more_js
         + '</div>'
@@ -5608,11 +5609,11 @@ def edit_story(story_id):
             if (request.form.get("cover_remove") or "") == "1":
                 s["cover"] = ""
             else:
-                up = save_cover(request.files.get("cover_file"), story_id)
+                up, up_err = save_cover(request.files.get("cover_file"), story_id)
                 if up:
                     s["cover"] = up
             save_data(data)
-            flash("গল্প আপডেট হয়েছে")
+            flash(_upload_error_message(up_err) if up_err else "গল্প আপডেট হয়েছে")
             return redirect(url_for("story_detail", story_id=story_id))
     ch1 = (s.get("chapters") or [{}])[0]
     ex1 = (ch1.get("text") or "").strip()[:3000]
@@ -5793,7 +5794,8 @@ def write():
                     "created": now_str(),
                 })
             story_id = data["next_id"]
-            cover = save_cover(request.files.get("cover_file"), story_id) or ""
+            cover, cover_err = save_cover(request.files.get("cover_file"), story_id)
+            cover = cover or ""
             story = {
                 "id": story_id,
                 "title": title,
@@ -5808,7 +5810,7 @@ def write():
             data["stories"].append(story)
             data["next_id"] += 1
             save_data(data)
-            flash("গল্প তৈরি হয়েছে")
+            flash(_upload_error_message(cover_err) if cover_err else "গল্প তৈরি হয়েছে")
             return redirect(url_for("story_detail", story_id=story["id"]))
     author_val = "অ্যাডমিন" if is_admin() else writer_name()
     author_ro = " readonly" if is_admin() else ""
@@ -5998,11 +6000,16 @@ def ads_page():
             # ছবিই শুধু — ভিডিও ফাইল এলেও জমা হয় না।
             media_file = request.files.get("media")
             up_img = None
+            up_err = None
             if media_file and getattr(media_file, "filename", ""):
                 _mn = secure_filename(media_file.filename)
                 _ext = _mn.rsplit(".", 1)[-1].lower() if "." in _mn else ""
                 if _ext in COVER_IMG_EXT:
-                    up_img, _up_vid = save_media(media_file, ad_id)
+                    up_img, _up_vid, up_err = save_media(media_file, ad_id)
+            if up_err:
+                # ছবি না উঠলে ছবি ছাড়া বিজ্ঞাপন বানানো হয় না।
+                flash(_upload_error_message(up_err))
+                return redirect(url_for("ads_page"))
             if up_img:
                 image_url = up_img
             data.setdefault("ads", []).append({
@@ -6262,11 +6269,16 @@ def advertise():
         # ছবিই শুধু — ভিডিও ফাইল এলেও জমা হয় না, লিংক থেকে ছবিও নয়।
         media_file = request.files.get("media")
         up_img = None
+        up_err = None
         if media_file and getattr(media_file, "filename", ""):
             _mn = secure_filename(media_file.filename)
             _ext = _mn.rsplit(".", 1)[-1].lower() if "." in _mn else ""
             if _ext in COVER_IMG_EXT:
-                up_img, _up_vid = save_media(media_file, bid)
+                up_img, _up_vid, up_err = save_media(media_file, bid)
+        if up_err:
+            # ছবি না উঠলে ছবি ছাড়া বুকিং নেওয়া হয় না।
+            flash(_upload_error_message(up_err))
+            return redirect(url_for("advertise"))
         image_url = up_img or ""
         data.setdefault("ad_bookings", []).append({
             "id": bid, "name": name, "mobile": mobile, "title": title,
@@ -6277,7 +6289,7 @@ def advertise():
         try:
             save_data(data)
         except Exception:
-            flash("বুকিং জমা হয়নি — সার্ভারে সমস্যা, একটু পরে আবার চেষ্টা করুন")
+            flash("বুকিং জমা হয়নি, একটু পরে আবার চেষ্টা করো")
             return redirect(url_for("advertise"))
         body = """
 <div class="empty-hero">
