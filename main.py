@@ -1506,16 +1506,21 @@ button:active, .btn:active { transform: translateY(0); }
 .w-pill.on { background: #f6e3e8; color: var(--rose); border: 1px solid #eccdd6; }
 .w-pill.off { background: #f0e6e8; color: var(--muted); border: 1px solid #e0cdd2; }
 
-/* ——— টোস্ট ফিডব্যাক ——— */
+/* ——— টোস্ট ফিডব্যাক ———
+   নরম পিল (বোতামের মতো): হালকা ব্লাশ পটভূমি + গোলাপি লেখা — হঠাৎ
+   গাঢ় লাল/গোলাপি পপ-আপ নয়, ধীরে ফুটে ওঠে, ধীরে মিলিয়ে যায়। */
+@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 .toasts {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 60;
   display: flex; flex-direction: column; gap: 8px; align-items: center;
   width: max-content; max-width: calc(100vw - 32px); pointer-events: none;
 }
 .toast {
-  background: var(--rose); color: #fff; border-radius: 999px; padding: 10px 20px;
-  font-size: .95rem; box-shadow: 0 10px 24px rgba(142, 42, 70, .35);
-  transition: opacity .4s ease, transform .4s ease;
+  background: var(--blush-2); color: var(--rose); border: 1px solid var(--line);
+  border-radius: 999px; padding: 10px 20px;
+  font-size: .95rem; box-shadow: 0 6px 18px rgba(142, 42, 70, .12);
+  transition: opacity .6s ease, transform .6s ease;
+  animation: toast-in .6s ease;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
@@ -1992,7 +1997,10 @@ button:active, .btn:active { transform: translateY(0); }
 .adm-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; margin-bottom: 4px; flex-wrap: wrap; }
 .adm-sec-head h3 { margin: 0; font-size: 1.05rem; color: var(--ink); white-space: nowrap; }
 .adm-sec .writer-grid { margin-top: 14px; }
-.adm-sec-more { display: block; width: fit-content; margin: 16px auto 0; font-size: .92rem; font-weight: 700; color: var(--rose); }
+/* সেকশনের "আরও দেখুন" — কোনো লেখা নেই, শুধু ব্যবহারকারীর ছোট্ট
+   ডাবল-শেভরন তীর, গোলাপি; কার্ডগুলোর ডান পাশে। */
+.adm-sec-more { display: block; width: fit-content; margin: 16px 0 0 auto; color: var(--rose); }
+.adm-sec-more svg { display: block; width: 20px; height: 20px; }
 .adm-sec-more:hover, .adm-sec-more:active { color: var(--purple); }
 /* গল্প/বিজ্ঞাপন কার্ড — লেখক মিনি-কার্ডেরই জ্যামিতি (২৮px গোল কোণা,
    ১২px প্যাডিং), শুধু ছবিটা চওড়া (১২০০×৬২৮ অনুপাত)। */
@@ -2281,6 +2289,13 @@ ICON_REACT_CARE = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.
 # বাছাইয়ের পর এখানেই বদলানো যাবে।
 ICON_PERSON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#8e2a46"/><path d="M4.5 20.5 C4.5 15.5 8 13.5 12 13.5 C16 13.5 19.5 15.5 19.5 20.5 Z" fill="#8e2a46"/></svg>')
 ICON_ANON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#a8435f"/><path d="M4.5 20.5 C4.5 15.5 8 13.5 12 13.5 C16 13.5 19.5 15.5 19.5 20.5 Z" fill="#a8435f"/><text x="12" y="11" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">?</text></svg>')
+# ব্যবহারকারীর দেওয়া ডাবল-শেভরন (») — সেকশনের "আরও দেখুন" তীর।
+# তার ছবি থেকে মাপা জ্যামিতি (দুটো ">" আকৃতি, মোটা স্ট্রোক), রং currentColor
+# যাতে সাইটের গোলাপি/পার্পেল হোভার নিজে থেকেই লাগে।
+ICON_SEE_MORE = ('<svg viewBox="-2.5 -2.5 29 29" fill="none" stroke="currentColor" '
+                 'stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                 '<path d="M2.1 0 L11.5 12 L2.1 24"/>'
+                 '<path d="M12.5 0 L21.9 12 L12.5 24"/></svg>')
 
 # গল্পের তালিকা আর ড্যাশবোর্ডের নেভে নেই — পাঠকের তালিকা এখন গেটওয়েতে
 # (গেটওয়ের নিচের পিলে "গল্পের তালিকা")। গল্প পরিচালনা (সম্পাদনা/মোছা/
@@ -3893,7 +3908,23 @@ def join():
                           for a in data.get("writer_applications", []))):
             ok = False
         if not ok:
-            flash("সব ঘর পূরণ করুন — ইমেইলটি আগে থেকে থাকলে চলবে না")
+            # কোন ঘরটা খালি, সেটাই পরিষ্কার করে বলা — "সব ঘর পূরণ
+            # করুন" নয়, যাতে সব ভরা মনে হলেও কোনটা বাকি তা বোঝা যায়।
+            missing = []
+            if not name:
+                missing.append("নাম")
+            if not address:
+                missing.append("ঠিকানা")
+            if not sample1:
+                missing.append("নমুনা লেখা ১")
+            if "@" not in username:
+                missing.append("ইমেইল")
+            if not password:
+                missing.append("পাসওয়ার্ড")
+            if missing:
+                flash("এই ঘরগুলো পূরণ করুন: " + " · ".join(missing))
+            else:
+                flash("এই ইমেইলে already আবেদন আছে — অন্য ইমেইল দিন")
             return redirect(url_for("join"))
         up, up_err = upload_to_cloudinary(request.files.get("photo_file"))
         # /join-এ ছবির লিংক ঘর নেই — শুধু আপলোড করা ছবিই নেওয়া হয়।
@@ -4234,13 +4265,13 @@ def _adm_ad_card_html(a):
 
 
 def _adm_sec_html(title, count, cards_html, empty_text, btn_label, btn_href):
-    """ইউনিফাইড সেকশন — ৩ কার্ড সরাসরি পাতার জমিনে, নিচে ছোট
-    "সব দেখুন" লেখা + তীর। আলাদা ব্যাকগ্রাউন্ড কার্ড নেই।"""
+    """ইউনিফাইড সেকশন — ৩ কার্ড সরাসরি পাতার জমিনে, নিচে ডান পাশে শুধু
+    ছোট্ট তীর (কোনো লেখা নেই)। আলাদা ব্যাকগ্রাউন্ড কার্ড নেই।"""
     head = (f'<div class="adm-sec-head"><h3>{title}</h3>'
             f'<span class="adm-count-pill">{bn_num(count)}</span></div>')
     body = (f'<div class="writer-grid">{cards_html}</div>' if cards_html
             else f'<p class="adm-empty">{empty_text}</p>')
-    btn = (f'<a class="adm-sec-more" href="{btn_href}">{btn_label} →</a>'
+    btn = (f'<a class="adm-sec-more" href="{btn_href}" aria-label="{btn_label}">{ICON_SEE_MORE}</a>'
            if cards_html and btn_label else "")
     return f'<section class="adm-sec">{head}{body}{btn}</section>'
 
@@ -4704,12 +4735,13 @@ def uploaded_file(filename):
 
 def admin_home(data):
     """অ্যাডমিনের হোম — প্রথম পাতা (ড্যাশবোর্ড-গবেষণা থেকে)।
-    ক্রম: অনুমোদনের লিড → ৬ সংখ্যার KPI → দ্রুত কাজ → পুরো চওড়া
-    সেকশন (সাম্প্রতিক গল্প, সেরা গল্প, আয়ের হিসাব, সব লেখক,
-    চলমান বিজ্ঞাপন)। কার্ড সেকশনগুলো একই ব্যবস্থা: ৩ কার্ড সরাসরি
-    পাতার জমিনে, নিচে ছোট "সব দেখুন"। কোনো সংখ্যা বানানো হয় না:
-    ০ হলে ০-ই দেখায়। বিজ্ঞাপনের মেয়াদোত্তীর্ণের তারিখ ডেটায় নেই,
-    তাই "শীঘ্রই শেষ" দেখানো হয় না — শুধু চালু + শুরুর তারিখ।"""
+    ক্রম (মালিকের নির্দেশ ২০২৬-১২-০৫): আয়ের হিসাব → অনুমোদনের লিড →
+    গল্প/পর্ব KPI → দ্রুত কাজ (নতুন গল্প লিখুন / বিজ্ঞাপন দেখুন) →
+    এক জায়গায়: সব লেখক (প্রোফাইল), সাম্প্রতিক গল্প, সেরা গল্প,
+    চলমান বিজ্ঞাপন। কার্ড সেকশনগুলো একই ব্যবস্থা: ৩ কার্ড সরাসরি
+    পাতার জমিনে, নিচে ডান পাশে শুধু ছোট্ট তীর। কোনো সংখ্যা বানানো
+    হয় না: ০ হলে ০-ই দেখায়। বিজ্ঞাপনের মেয়াদোত্তীর্ণের তারিখ
+    ডেটায় নেই, তাই "শীঘ্রই শেষ" দেখানো হয় না — শুধু চালু + শুরুর তারিখ।"""
     today = datetime.now().strftime("%Y-%m-%d")
     stories = data.get("stories", [])
     apps = sorted(data.get("writer_applications", []),
@@ -4916,8 +4948,8 @@ def admin_home(data):
     )
     return (
         '<div class="adm-home">'
-        + lead + kpi + quick
-        + recent + top_html + earn_card + writers_card + ads_card
+        + earn_card + lead + kpi + quick
+        + writers_card + recent + top_html + ads_card
         + see_more_js
         + '</div>'
     )
