@@ -431,8 +431,8 @@ def _turso_query(sql, args=()):
 
 
 def _reactions_of(s):
-    """গল্পের প্রতিক্রিয়া — like/love/care সংখ্যা। পুরনো গল্পে শুধু likes
-    আছে, সেটাই like-এ ধরা হয়; মোট likes = তিনটের যোগফল।"""
+    """গল্পের প্রতিক্রিয়া — love/like/sad/haha সংখ্যা। পুরনো গল্পে শুধু likes
+    আছে, সেটাই like-এ ধরা হয়; মোট likes = সবগুলোর যোগফল।"""
     r = s.get("reactions") or {}
     if not isinstance(r, dict):
         r = {}
@@ -440,11 +440,13 @@ def _reactions_of(s):
         like = int(r.get("like", 0) or 0)
         love = int(r.get("love", 0) or 0)
         care = int(r.get("care", 0) or 0)
+        sad = int(r.get("sad", 0) or 0)
+        haha = int(r.get("haha", 0) or 0)
     except (TypeError, ValueError):
-        like, love, care = 0, 0, 0
-    if like == 0 and love == 0 and care == 0:
+        like, love, care, sad, haha = 0, 0, 0, 0, 0
+    if like == 0 and love == 0 and care == 0 and sad == 0 and haha == 0:
         like = int(s.get("likes", 0) or 0)
-    return {"like": like, "love": love, "care": care}
+    return {"like": like, "love": love, "care": care, "sad": sad, "haha": haha}
 
 
 def _turso_ensure_ready():
@@ -1128,6 +1130,60 @@ def _story_paragraphs(text):
     return paras
 
 
+# ঝলকের লাইন-নিয়ম — প্রতি লাইনে ~৩৯ বাংলা অক্ষর (অক্ষরই শুধু:
+# স্পেস, আকার-রসিকার আর বিরামচিহ্ন গোনায় ধরে না)। প্রথম লাইন
+# ৩৯ অক্ষরে ভরে, দ্বিতীয় লাইন ~দুই শব্দের ফাঁকা + "আরও পড়ুন"-এর
+# জায়গা রেখে ভরে। লেখকের অনুচ্ছেদ-ভাঙন (ফাঁকা লাইন) থাকে।
+_LINE_LETTERS = 39
+_MORE_RESERVE = 15  # ২য় লাইনে দুই শব্দের ফাঁকা + আরও পড়ুন
+_BN_STRIP = set(" \t\n\r।,.!?;:'\"“”‘’—–-()[]{}") | {
+    chr(c) for c in range(0x09BE, 0x09CD)} | {
+    chr(c) for c in (0x0981, 0x0982, 0x0983, 0x09BC, 0x09CD, 0x200C, 0x200D)}
+
+
+def _bn_letters(s):
+    """শুধু অক্ষর গোনো — স্পেস, আকার-রসিকার, বিরামচিহ্ন বাদ।"""
+    return sum(1 for ch in (s or "") if ch not in _BN_STRIP)
+
+
+def _two_line_preview(text):
+    """বহমান লেখা থেকে দুই লাইন + আরও লেখা আছে কি না।
+    অনুচ্ছেদ ভাঙলে লাইনও ভাঙে (লেখকের এন্টার থাকে)।"""
+    paras = _story_paragraphs(text)
+    lines, cur, cur_n, more = [], "", 0, False
+
+    def target(idx):
+        return _LINE_LETTERS if idx == 0 else _LINE_LETTERS - _MORE_RESERVE
+
+    for pi, para in enumerate(paras):
+        for w in para.split():
+            wl = _bn_letters(w)
+            if cur and cur_n + wl > target(len(lines)):
+                lines.append(cur)
+                cur, cur_n = "", 0
+                if len(lines) == 2:
+                    return lines, True
+            cur = f"{cur} {w}" if cur else w
+            cur_n += wl
+        if pi < len(paras) - 1 and cur:
+            lines.append(cur)
+            cur, cur_n = "", 0
+            if len(lines) == 2:
+                return lines, True
+    if cur:
+        lines.append(cur)
+    return lines[:2], False
+
+
+def _excerpt_parts(story):
+    """প্রথম পর্বের ঝলক — (দুই লাইন, আরও লেখা আছে কি না)।"""
+    for ch in story.get("chapters", []) or []:
+        lines, more = _two_line_preview(ch.get("text") or "")
+        if lines:
+            return lines, more
+    return [], False
+
+
 def _story_html(text):
     """গল্পের লেখা ফেসবুক-পোস্টের মতো বহমান অনুচ্ছেদে দেখাও —
     বাইলাইন ছোট মেটা হিসেবে লেখার ওপরে, লেখা <p> অনুচ্ছেদে।"""
@@ -1154,19 +1210,25 @@ def _first_lines(story):
 
 
 def excerpt_of(story):
-    """প্রথম পর্বের প্রথম দুই লাইন — তালিকায় ছোট পরিচয় হিসেবে।
-    বাইলাইন বাদ দিয়ে গল্পের লেখা থেকেই নেওয়া হয়; লেখকের
-    এন্টারের ভাঙন থাকে।"""
-    lines, _ = _first_lines(story)
-    return "\n".join(lines[:2])
+    """প্রথম পর্বের ঝলক — বহমান লেখা থেকে দুই লাইন (ছবির শুরু
+    থেকে শেষ মাথা পর্যন্ত ভরে); লেখকের অনুচ্ছেদ-ভাঙন থাকে।"""
+    lines, _ = _excerpt_parts(story)
+    return "\n".join(lines)
 
 
 def excerpt_html(story):
-    """ঝলকের HTML — দুই লাইন, এন্টারের ভাঙন <br> দিয়ে।"""
-    lines, _ = _first_lines(story)
+    """ঝলকের HTML — দুই লাইন, অনুচ্ছেদের ভাঙন <br> দিয়ে।"""
+    lines, _ = _excerpt_parts(story)
     if not lines:
         return ""
-    return "<br>".join(str(escape(l)) for l in lines[:2])
+    return "<br>".join(str(escape(l)) for l in lines)
+
+
+def excerpt_more(story):
+    """ঝলকে আরও লেখা বাকি আছে কি না — দুই লাইন পূর্ণ হলেই শুধু
+    "আরও পড়ুন" দেখায়; দুই লাইন না ভরলে নয়।"""
+    _, more = _excerpt_parts(story)
+    return more
 
 
 
@@ -1438,7 +1500,7 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
   color: #fff; font-weight: 700; font-size: 1.05rem;
   box-shadow: inset 0 0 0 2px rgba(255,255,255,.35);
 }
-/* ——— প্রতিক্রিয়া (Like/Love/Care) + কমেন্টের অবতার ——— */
+/* ——— প্রতিক্রিয়া (Love/Like/Sad/Haha) + কমেন্টের অবতার ——— */
 .avatar-ic { background: var(--blush-2); border: 1px solid var(--line); box-shadow: none; }
 .avatar-ic svg { width: 22px; height: 22px; display: block; }
 .avatar-photo { padding: 0; overflow: hidden; background: var(--blush-2); box-shadow: none; }
@@ -1453,8 +1515,10 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 .react-btn .react-ic svg { width: 20px; height: 20px; display: block; }
 .react-wrap.reacted-like .react-btn { color: #8e2a46; }
 .react-wrap.reacted-love .react-btn { color: var(--rose); }
-.react-wrap.reacted-care .react-btn { color: #d98a9e; }
+.react-wrap.reacted-sad .react-btn { color: #a8435f; }
+.react-wrap.reacted-haha .react-btn { color: #8e2a46; }
 .react-picker { position: absolute; left: 0; bottom: calc(100% - 2px); display: none; gap: 4px; background: none; border: none; border-radius: 0; padding: 2px; box-shadow: none; z-index: 20; }
+.react-picker::before { content: ""; position: absolute; left: -6px; right: -6px; top: 100%; height: 14px; }
 .react-wrap:hover .react-picker, .react-wrap.open .react-picker { display: flex; }
 .react-picker form { display: inline; }
 .react-picker button { background: none; border: none; box-shadow: none; padding: 4px; margin: 0; min-height: 0; cursor: pointer; border-radius: 50%; line-height: 0; }
@@ -2317,6 +2381,11 @@ a.adm-count { color: inherit; text-decoration: none; }
 .adm-btn:hover, .adm-btn:active { background: var(--purple); color: #fff; }
 .adm-btn-ghost { display: block; text-align: center; padding: 14px 10px; border-radius: 14px; border: 1px solid var(--line); color: var(--rose); font-weight: 700; background: var(--card); }
 .adm-btn-ghost:hover, .adm-btn-ghost:active { border-color: var(--rose); color: var(--purple); }
+.adm-backup { margin-top: 12px; text-align: center; }
+.adm-backup-btn { padding: 8px 20px; border-radius: 999px; border: none; background: var(--rose); color: #fff; font-weight: 600; font-size: .92rem; cursor: pointer; }
+.adm-backup-btn:hover, .adm-backup-btn:active { background: var(--purple); }
+.adm-backup-btn:disabled { opacity: .6; cursor: default; }
+.adm-backup-ok { display: block; margin-top: 6px; font-size: .85rem; color: var(--muted); }
 .adm-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .95rem; }
 .adm-split:last-child { border-bottom: none; }
 .adm-split b { color: var(--ink); font-weight: 700; white-space: nowrap; }
@@ -2510,15 +2579,260 @@ MEGAPHONE = ('<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">'
 
 # প্রতিক্রিয়া — ফেসবুকের আকৃতি, গোলাপি প্যালেটে ব্যাজ।
 # Like = গাঢ় গোলাপি বৃত্ত #8e2a46 + সাদা থাম্ব, Love = একই বৃত্ত + সাদা হার্ট,
-# Care = ব্লাশ বৃত্ত + গোলাপি হার্ট/চোখ/বাহু (দুই থিমেই একই)।
 # LIKE_OFF = চাপা-না-হওয়া অবস্থার আউটলাইন থাম্ব; applySaved পছন্দের ব্যাজ
 # বোতামে বসিয়ে দেয়। COMMENT/SHARE = currentColor, CSS থেকে রং নেয়।
-ICON_REACT_LIKE = ('<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#8e2a46"/><g transform="translate(14,14) scale(0.0703125)"><path fill="#fff" d="M313.4 32.9c26 5.2 42.9 30.5 37.7 56.5l-2.3 11.4c-5.3 26.7-15.1 52.1-28.8 75.2H464c26.5 0 48 21.5 48 48c0 18.5-10.5 34.4-25.9 42.6C497 275.4 504 288.9 504 304c0 23.4-16.8 42.9-38.9 47.1c4.4 7.3 6.9 15.8 6.9 24.9c0 21.3-13.9 39.4-33.1 45.6c.7 3.3 1.1 6.8 1.1 10.4c0 26.5-21.5 48-48 48H294.5c-19 0-37.5-5.6-53.3-16.1l-38.5-25.7C176 420.4 160 390.4 160 358.3V320 272 247.1c0-29.2 13.3-56.7 36-75l7.4-5.9c26.5-21.2 44.6-51 51.2-84.2l2.3-11.4c5.2-26 30.5-42.9 56.5-37.7zM32 192H96c17.7 0 32 14.3 32 32V448c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32V224c0-17.7 14.3-32 32-32z"/></g></svg>')
-ICON_REACT_LOVE = ('<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#8e2a46"/><g transform="translate(14,14) scale(1.5)"><path fill="#fff" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></g></svg>')
-ICON_REACT_CARE = ('<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#f2c4cf"/><path d="M19 28q4.5-5 9 0M36 28q4.5-5 9 0" fill="none" stroke="#8e2a46" stroke-width="2.6" stroke-linecap="round"/><g transform="translate(21,33) scale(0.9167)"><path fill="#8e2a46" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></g><path d="M7 41q9 11 20 9M57 41q-9 11-20 9" fill="none" stroke="#a8435f" stroke-width="4" stroke-linecap="round"/></svg>')
-ICON_REACT_LIKE_OFF = ('<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#8a6a72" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>')
-COMMENT_SVG = ('<svg viewBox="0 0 512 512" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M123.6 391.3c12.9-9.4 29.6-11.8 44.6-6.4c26.5 9.6 56.2 15.1 87.8 15.1c124.7 0 208-80.5 208-160S380.7 80 256 80S48 160.5 48 240c0 32 12.4 62.8 35.7 89.2c8.6 9.7 12.8 22.5 11.8 35.5c-1.4 18.1-5.7 34.7-11.3 49.4c17-7.9 31.1-16.7 39.4-22.7zM21.2 431.9q2.7-4.05 5.1-8.1c10-16.6 19.5-38.4 21.4-62.9C17.7 326.8 0 285.1 0 240C0 125.1 114.6 32 256 32s256 93.1 256 208s-114.6 208-256 208c-37.1 0-72.3-6.4-104.1-17.9c-11.9 8.7-31.3 20.6-54.3 30.6c-15.1 6.6-32.3 12.6-50.1 16.1c-.8.2-1.6.3-2.4.5c-4.4.8-8.7 1.5-13.2 1.9c-.2 0-.5.1-.7.1c-5.1.5-10.2.8-15.3.8c-6.5 0-12.3-3.9-14.8-9.9S0 457.4 4.5 452.8c4.1-4.2 7.8-8.7 11.3-13.5q2.55-3.45 4.8-6.9l.3-.5z"/></svg>')
-SHARE_SVG = ('<svg viewBox="6333.42 1151.87 512.02 511.99" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M6835.17,1162.13c-8.94-8.93-21.56-12.31-33.76-9.04l-439.33,117.72c-13.49,3.61-23.7,13.82-27.31,27.31-3.62,13.49.12,27.44,10,37.31l113.89,113.89c4.13,4.13,9.61,6.41,15.42,6.41,4.62,0,9.05-1.44,12.82-4.17l213.63-154.79-154.79,213.63c-6.33,8.73-5.39,20.61,2.24,28.23l113.89,113.89c5.79,5.79,13.04,9.52,20.87,10.82v.52h6.3c3.4,0,6.82-.45,10.14-1.35,13.49-3.61,23.7-13.82,27.32-27.31l117.72-439.33c3.27-12.2-.11-24.82-9.04-33.76v.02h-.01ZM6677.56,1636.86l-113.68-113.68,167.65-231.37c5.49-7.58,4.7-17.49-1.91-24.1-3.56-3.56-8.22-5.52-13.13-5.52h0c-3.92,0-7.71,1.25-10.97,3.61l-231.37,167.65-113.68-113.68c-4.21-4.21-5.8-10.15-4.26-15.89,1.54-5.75,5.89-10.1,11.63-11.63l439.33-117.72c4.46-1.19,9.07.04,12.33,3.31,3.26,3.27,4.5,7.88,3.31,12.33l-117.72,439.33c-1.54,5.74-5.89,10.09-11.63,11.63-5.75,1.54-11.69-.05-15.89-4.26h0Z"/></svg>')
+ICON_DEFS_SVG = """<svg id="shobder-icon-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><style xmlns="http://www.w3.org/2000/svg">
+      .st0 {
+        fill: #20023b;
+      }
+
+      .st1 {
+        fill: #f9f9fa;
+      }
+
+      .st2 {
+        fill: url(#linear-gradient2);
+      }
+
+      .st3 {
+        fill: url(#linear-gradient10);
+      }
+
+      .st4 {
+        fill: url(#linear-gradient21);
+      }
+
+      .st5 {
+        fill: url(#linear-gradient1);
+      }
+
+      .st6 {
+        fill: url(#linear-gradient9);
+      }
+
+      .st7 {
+        fill: #1f013a;
+      }
+
+      .st8 {
+        fill: url(#linear-gradient18);
+      }
+
+      .st9 {
+        fill: #f14194;
+      }
+
+      .st10 {
+        fill: url(#linear-gradient23);
+      }
+
+      .st11 {
+        fill: url(#linear-gradient8);
+      }
+
+      .st12 {
+        fill: #20023c;
+      }
+
+      .st13 {
+        fill: url(#linear-gradient11);
+      }
+
+      .st14 {
+        fill: url(#linear-gradient16);
+      }
+
+      .st15 {
+        fill: url(#linear-gradient22);
+      }
+
+      .st16 {
+        fill: url(#linear-gradient19);
+      }
+
+      .st17 {
+        fill: url(#linear-gradient12);
+      }
+
+      .st18 {
+        fill: #1f0139;
+      }
+
+      .st19 {
+        fill: url(#linear-gradient7);
+      }
+
+      .st20 {
+        fill: url(#linear-gradient20);
+      }
+
+      .st21 {
+        fill: url(#linear-gradient4);
+      }
+
+      .st22 {
+        fill: #333;
+      }
+
+      .st23 {
+        fill: #efefef;
+      }
+
+      .st24 {
+        fill: url(#linear-gradient14);
+      }
+
+      .st25 {
+        fill: url(#linear-gradient5);
+      }
+
+      .st26 {
+        fill: url(#linear-gradient3);
+      }
+
+      .st27 {
+        fill: #ebebeb;
+      }
+
+      .st28 {
+        fill: url(#linear-gradient15);
+      }
+
+      .st29 {
+        fill: #f9f8f9;
+      }
+
+      .st30 {
+        fill: #f24395;
+      }
+
+      .st31 {
+        fill: url(#linear-gradient17);
+      }
+
+      .st32 {
+        fill: url(#linear-gradient6);
+      }
+
+      .st33 {
+        fill: #ececec;
+      }
+
+      .st34 {
+        fill: #20023a;
+      }
+
+      .st35 {
+        fill: #fefefe;
+      }
+
+      .st36 {
+        fill: url(#linear-gradient13);
+      }
+
+      .st37 {
+        fill: url(#linear-gradient);
+      }
+
+      .st38 {
+        fill: #fdfefe;
+      }
+
+      .st39 {
+        fill: #fdfdfd;
+      }
+    </style>
+    <linearGradient xmlns="http://www.w3.org/2000/svg" id="linear-gradient" x1="8986.03" y1="988.94" x2="9788.3" y2="988.94" gradientUnits="userSpaceOnUse">
+      <stop offset=".01" stop-color="#fd358a" />
+      <stop offset="1" stop-color="#c11397" />
+    </linearGradient>
+    <linearGradient xmlns="http://www.w3.org/2000/svg" id="linear-gradient1" x1="5979.03" y1="530.13" x2="5543.02" y2="1418" gradientTransform="translate(2384.5087 -3778.8418) rotate(45)" gradientUnits="userSpaceOnUse">
+      <stop offset=".01" stop-color="#af1f8e" />
+      <stop offset="1" stop-color="#7e0f91" />
+    </linearGradient>
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient2" x1="5123.39" y1="-618.87" x2="4742.82" y2="41.04" gradientTransform="translate(-390.8315 1277.7103)" xlink:href="#linear-gradient1" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" id="linear-gradient3" x1="6563.73" y1="969.31" x2="7366" y2="969.31" gradientUnits="userSpaceOnUse">
+      <stop offset=".01" stop-color="#3d0153" />
+      <stop offset="1" stop-color="#992c70" />
+    </linearGradient>
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient4" x1="6852.79" y1="975.75" x2="7349.06" y2="975.75" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient5" x1="6579.58" y1="844.75" x2="7323.09" y2="844.75" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient6" x1="6765.81" y1="1133.44" x2="6884.97" y2="1133.44" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient7" x1="8039.77" y1="1082.2" x2="8577.15" y2="1082.2" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient8" x1="7774.88" y1="924.79" x2="8378.21" y2="924.79" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient9" x1="3003.52" y1="989.68" x2="3802.67" y2="989.68" gradientTransform="matrix(1,0,0,1,0,0)" xlink:href="#linear-gradient1" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient10" x1="1934.36" y1="985.81" x2="2730.46" y2="985.81" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient11" y1="2259.52" y2="2259.52" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient12" x1="780.27" y1="988.94" x2="1730.54" y2="988.94" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient13" x1="780.27" y1="2259.52" x2="1730.54" y2="2259.52" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient14" x1="5979.03" y1="1800.71" y2="2688.59" gradientTransform="translate(3282.9503 -3406.6951) rotate(45)" xlink:href="#linear-gradient1" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient15" x1="5123.39" y1="651.71" x2="4742.82" y2="1311.63" gradientTransform="translate(-390.8315 1277.7103)" xlink:href="#linear-gradient1" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient16" y1="2239.9" y2="2239.9" xlink:href="#linear-gradient3" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient17" x1="6852.79" y1="2246.34" x2="7349.06" y2="2246.34" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient18" x1="6579.58" y1="2115.33" x2="7323.09" y2="2115.33" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient19" x1="6765.81" y1="2404.03" x2="6884.97" y2="2404.03" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient20" x1="8039.77" y1="2352.79" x2="8577.15" y2="2352.79" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient21" x1="7774.88" y1="2195.38" x2="8378.21" y2="2195.38" xlink:href="#linear-gradient" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient22" x1="3003.52" y1="2260.27" x2="3802.67" y2="2260.27" gradientTransform="matrix(1,0,0,1,0,0)" xlink:href="#linear-gradient1" />
+    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient23" x1="1934.36" y1="2256.4" x2="2730.46" y2="2256.4" xlink:href="#linear-gradient" />
+  </defs></svg>"""
+# তার দেওয়া আইকন — হুবহু, কোনো রং বদল নয়; গ্রেডিয়েন্ট তার SVG-র নিজের।
+ICON_REACT_LOVE = """<svg viewBox="5321.75 553.97 863.96 867.96" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg">
+    <circle class="st5" cx="5753.72" cy="988.94" r="401.14" transform="translate(985.9423 4358.1469) rotate(-45)" />
+    <path class="st35" d="M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z" />
+  </g>
+  </svg>"""
+ICON_REACT_LIKE = """<svg viewBox="4109.81 561.97 863.96 855.96" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg">
+    <path class="st2" d="M4143.4,1025.03c-25.51-613.86,899.22-553.93,789.86,55.43-97.38,431.05-748.03,396.88-789.86-55.43Z" />
+    <path class="st39" d="M4741.98,1103.07c.38,17.14.6,32.07-8.71,44.27-6.89,9.03-19.95,17.07-35.95,18.41-69.96,5.87-218.77-2.69-221.69-34.97-5.88-65.25-5.05-128.85-1.98-193.44,35-29.39,68.62-58.08,87.14-99.55l17.17-77.47c3.69-16.65,20.32-19.16,36.29-16.56,37.03,6.03,28.17,94.99,12.32,157.1,36.39-2.4,67.33-.04,99.33,9.49,25.97,8.64,32.75,37.68,18.11,63.14,22.29,19.59,23.52,43.86,5.63,66.38,13.52,21.22,14.2,45.5-7.67,63.21Z" />
+    <path class="st38" d="M4460.44,1127.9c.03,15.3-9.13,25.87-22.44,25.61l-112.03-2.2-.82-238.7c43.43-5.58,82.43-4.24,123.96-.7,7.83.67,10.91,15.6,10.93,22.25l.4,193.74Z" />
+  </g>
+  </svg>"""
+ICON_REACT_SAD = """<svg viewBox="2969.86 557.97 863.96 863.96" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg">
+      <ellipse class="st6" cx="3403.09" cy="989.68" rx="399.57" ry="399.61" />
+      <path class="st9" d="M3698.71,1231.54c-15.59,23.73-43.68,32.99-70.76,27.67-24.42-4.8-45.07-23.37-52.68-49.94-5.55-19.35-2.54-39.57,5.87-58.43,14.22-31.9,33.44-60.29,53.94-88.43,1.77-2.43,5.56-3.92,7.51-3.85,11.95.42,48.53,65.56,59.48,89.95,12.14,27.05,13.63,57.17-3.36,83.03Z" />
+      <path class="st34" d="M3485,1193.07c-17.91-26.15-48.37-40.94-78.9-40.97-30.93-.03-61.28,14.24-79.26,40.56-7.44,10.88-17.63,16-30.93,11.35-8.66-3.03-19.82-16.22-13.53-28.42,22.7-44.04,67.83-73.49,118.36-75.04,53.64-1.65,102.76,27.84,128.06,74.05,6.37,11.63-3.23,24.62-11.41,28.53-13.6,6.5-24.7,1.14-32.38-10.07Z" />
+      <path class="st34" d="M3655.24,846.63c16.4.14,23.9,13.5,22.15,26.5-1.83,13.65-12.95,20.53-27.5,20.22-48.02-1-94.61-14.08-132.42-43.3-9.16-7.08-13.45-16.71-10.52-25.79,3.71-11.49,13.84-17.6,25.76-16.04,13.36,1.75,41.1,37.72,122.53,38.4Z" />
+      <path class="st34" d="M3163.42,893.57c-16.07.19-26.42-8.73-27.02-22.27-.56-12.73,9.23-24.89,23.5-24.65,42.09.71,81.32-11.76,114.9-35.55,10.27-7.28,24.91-1.18,29.73,7.22,6.22,10.84,3.59,22.5-6.6,30.6-37.86,30.07-84.69,44.05-134.51,44.65Z" />
+      <g>
+        <ellipse class="st18" cx="3578.38" cy="990.59" rx="82.44" ry="82.45" />
+        <circle class="st1" cx="3575.81" cy="953.03" r="22.77" />
+      </g>
+      <g>
+        <ellipse class="st18" cx="3235.87" cy="990.66" rx="82.4" ry="82.4" />
+        <circle class="st29" cx="3233.26" cy="953.19" r="22.87" />
+      </g>
+    </g>
+    </svg>"""
+ICON_REACT_HAHA = """<svg viewBox="1901.91 561.97 859.96 847.96" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg">
+      <path class="st3" d="M2477.09,1352.82c-456.59,155.87-756.85-417.39-353.86-692.7,491.75-296.51,884.39,462.87,353.86,692.7Z" />
+      <path class="st12" d="M2589.27,897.06c12.42,6.78,12.94,22.91,6.91,32.69-6.82,11.07-20.11,14.47-32.63,8.6-42.89-20.09-86.96-34.4-133.8-42.79-10.28-1.84-16.3-11.4-17.04-19.96-.87-10.16,4.35-18.12,13.75-23.14l128.87-68.71c13.24-7.06,28.25-3.14,34.66,9.74,5.91,11.85,2.23,25.99-10.83,33.13l-69.73,38.1c27.46,8.84,53.66,18.05,79.83,32.35Z" />
+      <path class="st0" d="M2115.52,941.05c-15.77,8.09-32.41,3.66-37.97-11.59-5.64-15.47,3.26-28.67,18.29-34.73l72.06-29.05-66.04-32.11c-13.75-6.69-22.37-17.63-17.77-32.7,3.81-12.49,19.63-21.78,33.42-14.64l133.04,68.86c9.38,4.85,12.76,14.96,10.73,24.51-1.8,8.51-8.53,15.41-18.79,17.36-44.22,8.43-86.09,23.11-126.98,44.09Z" />
+      <g>
+        <path class="st7" d="M2222.86,1229.45c-24.19-13.89-43.52-28.47-61.67-48.58-38.25-42.39-62.14-95.39-68.98-152.47-1.51-12.62,5.94-24.35,17.74-27.73,149.77-42.86,304.02-48.74,454.49-8.06,11.9,3.22,18.82,12.67,17.89,24.92-7.53,98.44-67.57,183.89-158.18,222.89-65.32,28.12-138.87,24.88-201.29-10.97Z" />
+        <path class="st30" d="M2491.49,1174.04c-85.9,84.16-209.02,92.83-300.38,9.63,46.54-79.96,148.34-105.18,231.15-67.63,28.12,12.75,51.6,31.32,69.23,58Z" />
+      </g>
+    </g>
+  </svg>"""
+ICON_REACT_LIKE_OFF = ICON_REACT_LIKE
+COMMENT_SVG = """<svg viewBox="7741.64 637.97 867.96 703.97" width="20" height="20" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg">
+    <path class="st19" d="M8499.05,1261l-392.06-2.71c-46.06-.32-74.18-46.54-65.74-85.63l270.82-2.62c59.01-.57,116.39-56.93,116.98-115.54l2-198.15,60.3-1.67c44.59-1.24,85.3,28.88,85.36,75.15l.44,379.95c-33.55-13.38-50.68-28.93-78.1-48.77Z" />
+    <g>
+      <path class="st11" d="M8298.25,1118.38l-423.03,2.78c-34.35,7.44-60.5,41.92-99.47,60.32l-.87-424.03c-.08-40.1,27.01-87.84,70.23-87.98l448.55-1.38c39.77-.12,82.78,29.49,82.99,70.77l1.56,297.03c.23,44.48-30.61,82.16-79.96,82.48Z" />
+      <circle class="st27" cx="8219.96" cy="894.61" r="36.36" />
+      <circle class="st33" cx="7942.33" cy="894.59" r="36.04" />
+      <path class="st23" d="M8070.1,861.02c21.66-8.53,42.26,8.27,46.49,26.26,3.82,16.23-5.18,36.72-27.27,44.72-12.82,4.65-30.88-5.31-40.73-23.97-7.11-13.47-3.41-37.19,21.51-47.01Z" />
+    </g>
+  </g>
+  </svg>"""
+SHARE_SVG = """<svg viewBox="6533.69 653.97 863.96 631.97" width="20" height="20" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg">
+    <path d="M6720.18,1293.55h-9.17c1.81-4.93,6.61-12.3,10.22-16.22.96-1.05,5.66-.64,6.04.62.31,1.02.29,3.74-.34,4.76l-6.75,10.84Z" />
+    <path class="st26" d="M6738.91,1090.39l-1.39-18.55-1.17-15.39-1.42-20.49-1.04-15.53-2.43-22.46-21.75-20.99-26.9-25.61-25.61-24.35-24.42-23.06-31.98-30.75-28.75-27.74c-3.26-3.14-9.79-5.72-8.01-12.01,2.88-2.82,9.7-3.37,14.68-4.29l239.86-44.48,179.48-33.32,193.54-35.8,167.68-31.24,5.39.93c1.37.24,1.69,4.01.94,5.86l-153.38,380.67-57.65,143.58-15.46,37.39c-3.36,3.65-9.07-.05-12.06-1.98l-18.34-11.79-208.89-135.18c-4.71-3.05-7.39-3.2-11.72.56l-108.11,93.88-21.93,19.41c-1.71,1.52-4.55,3.44-6.47,2.86-1.71-.51-3.63-4.26-3.76-6.19l-1.44-22.05-1.19-16.63-1.16-12.82-1.36-19.28-1.37-20.44-1.21-16.66-1.2-16.04ZM6802.36,1167.58l64.72-56.2,17.9-17.1-16.74-10.73c-7.23-4.63-14.14-9.74-22.53-13.76l-54.81,90.79-15.4,26.56c6.15.52,8.09-2.97,11.5-5.98l15.36-13.58Z" />
+    <path class="st21" d="M7134.8,1241c-1.13,2.8-7.81.74-8.78-1.15-55.86-35.8-215.34-139.18-273.22-176.71,57.57-36.17,437.47-329.95,496.27-353.99-66.25,165.32-147.54,366.15-214.26,531.85Z" />
+    <path class="st25" d="M6703.71,959.32c-39.82-37.6-84.44-80.39-124.12-118.09,220.35-51.6,517.78-96.05,743.51-141.42-182.66,98.07-395.58,194.69-581.02,289-9.38,6.62-32.02-26.37-38.37-29.49Z" />
+    <path class="st32" d="M6802.36,1167.58l-15.36,13.58c-3.41,3.02-12.33,10.43-21.19,15.93l25.09-36.5,54.81-90.79c8.38,4.02,15.3,9.13,22.53,13.76l16.74,10.73-17.9,17.1-64.72,56.2Z" />
+  </g>
+  </svg>"""
 
 # পাঠকের পরিচয় — নাম দেওয়া পাঠক = মানুষ-আইকন (গোলাপি), বেনামে
 # পাঠক = একই মানুষ-আইকন + মুখের জায়গায় প্রশ্নবোধক চিহ্ন।
@@ -2773,6 +3087,7 @@ def page(title, active, body, bare=False, wide=False):
 <style>{CSS}</style>
 </head>
 <body>
+{ICON_DEFS_SVG}
 {toast_html}
 <header><h1>{'<a href="/">শব্দের শহর</a>' if not bare else 'শব্দের শহর'}</h1>
 {'<button type="button" class="theme-toggle" aria-label="থিম বদলান" title="থিম বদলান">' + THEME_ICON + '</button>' if not bare else ''}</header>
@@ -3393,7 +3708,7 @@ function replyTo(idx, name) {
 REACT_JS = """
 (function () {
   var KEY = 'shobder-shohor-react-';
-  var NAMES = {like: 'Like', love: 'Love', care: 'Care'};
+  var NAMES = {love: 'Love', like: 'Like', sad: 'Sad', haha: 'Haha'};
   function applySaved(wrap) {
     var sid = wrap.getAttribute('data-story');
     var kind = null;
@@ -3530,10 +3845,39 @@ function cvParagraphs(text) {
   if (cur.length) paras.push(cur.join(' '));
   return paras;
 }
+/* প্রিভিউর লাইন-নিয়ম — ফিডের মতোই: প্রতি লাইনে ~৩৯ বাংলা অক্ষর
+   (অক্ষরই শুধু — স্পেস, আকার-রসিকার, বিরামচিহ্ন গোনায় ধরে না);
+   ২য় লাইনে দুই শব্দের ফাঁকা + "আরও পড়ুন"-এর জায়গা রাখা হয়। */
+function cvLetters(s) {
+  return String(s || '').replace(/[\s\u0964\u0965,.;:!?'"\u201c\u201d\u2018\u2019\u2014\u2013\-()\[\]{}]/g, '').replace(/[\u09be-\u09cc\u0981-\u0983\u09bc\u09cd\u200c\u200d]/g, '').length;
+}
+function cvTwoLines(text) {
+  var paras = cvParagraphs(text);
+  var lines = [], cur = '', curN = 0, more = false;
+  function target(idx) { return idx === 0 ? 39 : 24; }
+  for (var pi = 0; pi < paras.length && !more; pi++) {
+    var words = paras[pi].split(/\s+/).filter(Boolean);
+    for (var wi = 0; wi < words.length; wi++) {
+      var w = words[wi], wl = cvLetters(w);
+      if (cur && curN + wl > target(lines.length)) {
+        lines.push(cur); cur = ''; curN = 0;
+        if (lines.length === 2) { more = true; break; }
+      }
+      cur = cur ? cur + ' ' + w : w;
+      curN += wl;
+    }
+    if (more) break;
+    if (pi < paras.length - 1 && cur) {
+      lines.push(cur); cur = ''; curN = 0;
+      if (lines.length === 2) { more = true; break; }
+    }
+  }
+  if (cur) lines.push(cur);
+  return { lines: lines.slice(0, 2), hasMore: more };
+}
 function cvExcerpt(text) {
-  var body = cvParagraphs(text).join(' ');
-  if (body.length > 180) body = body.slice(0, 180).rstrip() + '…';
-  return body;
+  var r = cvTwoLines(text);
+  return { text: r.lines.join('\n'), hasMore: r.hasMore };
 }
 function coverPreviewInit() {
   var pv = document.getElementById('cvPreview');
@@ -3585,10 +3929,9 @@ function coverPreviewInit() {
     }
     if (metaEl) metaEl.textContent = [author, genre].filter(Boolean).join(' • ') || 'লেখক';
     var text = fullText();
-    var bodyText = cvParagraphs(text).join(' ');
     var ex = cvExcerpt(text);
-    var hasText = !!ex;
-    if (textEl) { textEl.textContent = ex; textEl.style.display = (hasText && !expanded) ? '' : 'none'; }
+    var hasText = !!ex.text;
+    if (textEl) { textEl.textContent = ex.text; textEl.style.display = (hasText && !expanded) ? '' : 'none'; }
     if (fullEl) {
       fullEl.innerHTML = '';
       cvParagraphs(text).forEach(function(p) {
@@ -3598,7 +3941,7 @@ function coverPreviewInit() {
       });
       fullEl.style.display = (hasText && expanded) ? '' : 'none';
     }
-    var longer = bodyText.length > ex.length;
+    var longer = ex.hasMore;
     if (moreBtn) {
       moreBtn.style.display = (hasText && longer) ? '' : 'none';
       moreBtn.textContent = expanded ? 'কম দেখুন' : 'আরও পড়ুন';
@@ -4511,11 +4854,11 @@ def _adm_story_card_html(s, prefix):
     if cap:
         cap_id = f"{prefix}-cap-{s['id']}"
         cap_html = f'<p class="sc-cap" id="{cap_id}">{excerpt_html(s)}</p>'
-        if len(cap) > 90:
+        if excerpt_more(s):
             more_html = (f'<button type="button" class="sc-more" data-cap="{cap_id}">'
                          'আরও পড়ুন</button>')
     r = _reactions_of(s)
-    react_total = r["like"] + r["love"] + r["care"]
+    react_total = r["like"] + r["love"] + r["care"] + r["sad"] + r["haha"]
     meta_bits = [p for p in ((s.get("author") or "").strip(),
                              (s.get("genre") or "").strip()) if p]
     meta_html = ('<span class="sc-meta">' + str(escape(" • ".join(meta_bits))) + '</span>'
@@ -5138,6 +5481,15 @@ def admin_home(data):
         '</div>'
     )
 
+    # ব্যাকআপ — ছোট গোলাপি বাটন। চাপলে /admin/backup-now ডাকে,
+    # নিচে নরমভাবে "ব্যাকআপ হয়েছে" দেখায়। বাড়তি লেখা নেই।
+    backup = (
+        '<div class="adm-backup">'
+        '<button class="adm-backup-btn" type="button" id="backupBtn">ব্যাকআপ নিন</button>'
+        '<span class="adm-backup-ok" id="backupOk" hidden>ব্যাকআপ হয়েছে</span>'
+        '</div>'
+    )
+
     # ৪. সাম্প্রতিক গল্প — ইউনিফাইড কার্ড: নতুন ৩টা, চওড়া কভারসহ।
     newest = sorted(stories, key=lambda s: (s.get("created", ""), s.get("id", 0)),
                     reverse=True)[:3]
@@ -5242,13 +5594,32 @@ def admin_home(data):
         "b.textContent = open ? 'কম দেখুন' : 'আরও পড়ুন';"
         '});});</script>'
     )
+    # ব্যাকআপ বাটন — চাপলে /admin/backup-now ডাকে; হলে নিচে
+    # "ব্যাকআপ হয়েছে" দেখায়, না হলে নরমভাবে আবার চেষ্টা করতে বলে।
+    backup_js = (
+        '<script>'
+        "var bb = document.getElementById('backupBtn');"
+        "if (bb) { bb.addEventListener('click', function () {"
+        "var ok = document.getElementById('backupOk');"
+        "bb.disabled = true;"
+        "fetch('/admin/backup-now', {method: 'POST', credentials: 'same-origin'})"
+        ".then(function (r) { return r.json(); })"
+        ".then(function (d) {"
+        "if (ok) { ok.hidden = false;"
+        "ok.textContent = (d && d.ok) ? 'ব্যাকআপ হয়েছে' : 'হয়নি, আবার চেষ্টা করো'; }"
+        "bb.disabled = false;"
+        "}).catch(function () {"
+        "if (ok) { ok.hidden = false; ok.textContent = 'হয়নি, আবার চেষ্টা করো'; }"
+        "bb.disabled = false;"
+        '}); }); }</script>'
+    )
     # গল্প না থাকলে KPI সারি (গল্প/পর্ব/ভিউ/লাইক/কমেন্ট) সব ০ হয় — অসমাপ্ত
     # ফিলারের মতো দেখায়, তাই লুকিয়ে রাখা হয়; গল্প এলে আসল সংখ্যায় ফেরে।
     return (
         '<div class="adm-home">'
-        + earn_card + lead + (kpi if stories else "") + quick
+        + earn_card + lead + (kpi if stories else "") + quick + backup
         + writers_card + recent + top_html + ads_card
-        + see_more_js
+        + see_more_js + backup_js
         + '</div>'
     )
 
@@ -5546,12 +5917,12 @@ def comment_badge(role, gender=""):
 
 
 def reaction_row(s, show_comment=True):
-    """ফেসবুক-ধরনের প্রতিক্রিয়া সারি — Like/Love/Care পিকার + সংখ্যা
+    """ফেসবুক-ধরনের প্রতিক্রিয়া সারি — Love/Like/Sad/Haha পিকার + সংখ্যা
     + কমেন্ট ও শেয়ার। চাপলে Like, চেপে ধরলে/হোভারে পিকার খোলে।"""
     r = _reactions_of(s)
     counts = ""
-    for _kind, _ic in (("like", ICON_REACT_LIKE), ("love", ICON_REACT_LOVE),
-                       ("care", ICON_REACT_CARE)):
+    for _kind, _ic in (("love", ICON_REACT_LOVE), ("like", ICON_REACT_LIKE),
+                       ("sad", ICON_REACT_SAD), ("haha", ICON_REACT_HAHA)):
         if r.get(_kind):
             counts += (f'<span class="rc">{_ic}<b>{bn_num(r[_kind])}</b></span>')
     if not counts:
@@ -5560,9 +5931,10 @@ def reaction_row(s, show_comment=True):
         f'<form method="post" action="/story/{s["id"]}/react">'
         f'<input type="hidden" name="kind" value="{_k}">'
         f'<button type="submit" title="{_t}" data-react-pick="{_k}">{_ic}</button></form>'
-        for _k, _t, _ic in (("like", "Like", ICON_REACT_LIKE),
-                            ("love", "Love", ICON_REACT_LOVE),
-                            ("care", "Care", ICON_REACT_CARE)))
+        for _k, _t, _ic in (("love", "Love", ICON_REACT_LOVE),
+                            ("like", "Like", ICON_REACT_LIKE),
+                            ("sad", "Sad", ICON_REACT_SAD),
+                            ("haha", "Haha", ICON_REACT_HAHA)))
     _cm = (f'<button type="button" class="act-btn" data-comment-focus>{COMMENT_SVG}কমেন্ট</button>'
            if show_comment else "")
     return (
@@ -5755,7 +6127,7 @@ def like_story(story_id):
         r = _reactions_of(s)
         r["like"] = int(r.get("like", 0) or 0) + 1
         s["reactions"] = r
-        s["likes"] = r["like"] + r["love"] + r["care"]
+        s["likes"] = r["like"] + r["love"] + r["care"] + r["sad"] + r["haha"]
         save_data(data)
         flash("লাইক যোগ হয়েছে")
     return redirect(url_for("story_detail", story_id=story_id))
@@ -5763,15 +6135,15 @@ def like_story(story_id):
 
 @app.route("/story/<int:story_id>/react", methods=["POST"])
 def react_story(story_id):
-    """প্রতিক্রিয়া — Like, Love, Care। পছন্দ ব্রাউজারে মনে রাখা হয়।"""
+    """প্রতিক্রিয়া — Love, Like, Sad, Haha। পছন্দ ব্রাউজারে মনে রাখা হয়।"""
     data = load_data()
     s = get_story(data, story_id)
     kind = (request.form.get("kind") or "").strip()
-    if s and user_can_story(s) and kind in ("like", "love", "care"):
+    if s and user_can_story(s) and kind in ("love", "like", "sad", "haha", "care"):
         r = _reactions_of(s)
         r[kind] = int(r.get(kind, 0) or 0) + 1
         s["reactions"] = r
-        s["likes"] = r["like"] + r["love"] + r["care"]
+        s["likes"] = r["like"] + r["love"] + r["care"] + r["sad"] + r["haha"]
         save_data(data)
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return jsonify({"ok": True, "kind": kind, "reactions": r,
