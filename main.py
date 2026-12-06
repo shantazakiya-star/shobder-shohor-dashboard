@@ -1242,9 +1242,10 @@ CSS = """* { box-sizing: border-box; }
   --rose: #8e2a46;
   --rose-soft: #a8435f;
   --rose-deep: #6e1e35;
-  --purple: #7b5ea7;
-  --purple-soft: #9a7fc0;
-  --purple-deep: #654a8f;
+  --purple: #fd358a;
+  --purple-soft: #f14194;
+  --purple-deep: #c11397;
+  --her-pink: #c11397;
   --gold: #c49a3c;
   --gold-soft: #e6cf9a;
   --ink: #4a2c35;
@@ -1259,6 +1260,7 @@ html { -webkit-text-size-adjust: 100%; }
 html[data-theme="dark"] {
   --blush: #000000; --blush-2: #0b0b0b; --card: #0b0b0b;
   --ink: #f6e3e8; --muted: #c9a3ad; --line: #262626;
+  --her-pink: #e8a7b8;
 }
 html[data-theme="dark"] body { background: #000000; }
 html[data-theme="dark"] .hero { background: linear-gradient(135deg, #0b0b0b, #000000); }
@@ -1321,7 +1323,7 @@ html[data-theme="dark"] .char-count.over { color: #ff9d9d; }
 html[data-theme="dark"] .pill-off, html[data-theme="dark"] .w-pill.off { background: #1e1e1e; border-color: #333333; }
 html[data-theme="dark"] .dd-opt.sel { background: #211a30; color: #c9a8e8; }
 html[data-theme="dark"] .pv-cta { background: #1a1a1a; border-color: #333333; }
-.theme-toggle { border: none; background: transparent; color: var(--rose);
+.theme-toggle { border: none; background: transparent; color: var(--her-pink);
   border-radius: 999px; width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0 0 0 8px;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   vertical-align: middle; box-shadow: none; flex: none; }
@@ -1340,7 +1342,7 @@ html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-togg
 /* প্রোফাইল ড্রপডাউন — নেভের ছবিতে চাপলেই ওপর থেকে নেমে আসে। এর
    ভেতরেই ছবি + নাম + জিমেইল, আর তার নিচেই WhatsApp-এর মতো ছবি
    বাছাই/ক্রপ লাইব্রেরির অপশনগুলো — আলাদা কোনো প্রোফাইল পেজ নেই। */
-.nav-profile-btn { background: none; border: none; font: inherit; color: var(--rose);
+.nav-profile-btn { background: none; border: none; font: inherit; color: var(--her-pink);
   display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
   padding: 8px 13px; height: 44px; flex: none; border-radius: 999px; box-sizing: border-box;
   white-space: nowrap; font-size: .92rem; line-height: 1; transition: background .18s ease, color .18s ease;
@@ -1369,11 +1371,11 @@ html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-togg
 .pd-opt:last-child { border-bottom: none; }
 .pd-opt:hover, .pd-opt:active { color: var(--purple); }
 .pd-opt.danger { color: var(--rose); }
-.pd-opt svg { width: 20px; height: 20px; flex: none; color: var(--rose); }
+.pd-opt svg { width: 20px; height: 20px; flex: none; color: var(--her-pink); }
 .pd-opt:hover svg, .pd-opt:active svg { color: var(--purple); }
 /* ছবি বাছাইয়ের মেনু — WhatsApp-এর মতো: মোবাইলে নিচ থেকে বটম শিট,
    কম্পিউটারে অ্যাভাটারের পাশে ছোট পপওভার। দুটোতেই একই অপশন। */
-.crop-act svg { width: 20px; height: 20px; flex: none; color: var(--rose); margin-right: 12px; }
+.crop-act svg { width: 20px; height: 20px; flex: none; color: var(--her-pink); margin-right: 12px; }
 .crop-act:hover svg, .crop-act:active svg { color: var(--purple); }
 @media (max-width: 640px) {
   .crop-sheet { left: 0 !important; right: 0; top: auto !important; bottom: 0;
@@ -1410,7 +1412,7 @@ nav {
 }
 nav a {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  border-radius: 999px; padding: 8px 13px; height: 44px; flex: none; font-size: .92rem; line-height: 1; color: var(--rose);
+  border-radius: 999px; padding: 8px 13px; height: 44px; flex: none; font-size: .92rem; line-height: 1; color: var(--her-pink);
   white-space: nowrap; transition: background .18s ease, color .18s ease; box-sizing: border-box;
 }
 nav a svg { flex: none; display: block; width: 20px; height: 20px; }
@@ -1509,7 +1511,7 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 .post-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
 .react-wrap { position: relative; display: inline-flex; align-items: center; gap: 8px; }
 .react-main { display: inline; }
-.react-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; box-shadow: none; padding: 6px 10px; margin: 0; min-height: 0; font-size: .92rem; font-weight: 600; color: var(--muted); cursor: pointer; font-family: 'Noto Serif Bengali', serif; }
+.react-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; box-shadow: none; padding: 6px 10px; margin: 0; min-height: 0; font-size: .92rem; font-weight: 600; color: var(--her-pink); cursor: pointer; font-family: 'Noto Serif Bengali', serif; }
 .react-btn:hover, .react-btn:active { color: var(--purple); transform: none; box-shadow: none; }
 .react-btn .react-ic { display: inline-flex; }
 .react-btn .react-ic svg { width: 20px; height: 20px; display: block; }
@@ -1529,9 +1531,9 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 .react-counts .rc svg { width: 16px; height: 16px; display: block; }
 .react-counts .rc b { font-size: .85rem; color: var(--muted); font-weight: 600; }
 .react-counts .rc-total { font-size: .85rem; color: var(--muted); font-weight: 600; }
-.act-btn { background: none; border: none; box-shadow: none; padding: 6px 10px; margin: 0; min-height: 0; font-size: .92rem; font-weight: 600; color: var(--muted); cursor: pointer; font-family: 'Noto Serif Bengali', serif; }
+.act-btn { background: none; border: none; box-shadow: none; padding: 6px 10px; margin: 0; min-height: 0; font-size: .92rem; font-weight: 600; color: var(--her-pink); cursor: pointer; font-family: 'Noto Serif Bengali', serif; }
 .act-btn:hover, .act-btn:active { color: var(--purple); transform: none; box-shadow: none; }
-.act-btn svg { width: 20px; height: 20px; display: inline-block; vertical-align: -4px; color: var(--rose); }
+.act-btn svg { width: 20px; height: 20px; display: inline-block; vertical-align: -4px; color: var(--her-pink); }
 .comment .cbody { flex: 1; min-width: 0; }
 .comment .cbody p { margin: 2px 0 0; }
 
@@ -1592,7 +1594,7 @@ textarea { min-height: 180px; line-height: 1.9; resize: vertical; }
 input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--rose); vertical-align: -3px; }
 button, .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  background: linear-gradient(135deg, var(--rose), var(--rose-deep));
+  background: linear-gradient(135deg, var(--purple), var(--purple-deep));
   color: #fff; border: none; border-radius: 999px; padding: 11px 24px;
   font-family: 'Noto Serif Bengali', serif; font-size: 1rem; font-weight: 600;
   cursor: pointer; margin-top: 14px; min-height: 48px;
@@ -1602,7 +1604,7 @@ button, .btn {
 }
 /* হোভার নিয়ম — যেকোনো বোতামে মাউস গেলেই বেগুনি হয়; স্বাভাবিক রং গোলাপিই থাকে।
    মোবাইলে মাউস নেই, তাই ট্যাপেও (:active) একই বেগুনি হয়। */
-button:hover, .btn:hover, button:active, .btn:active { transform: translateY(0); background: linear-gradient(135deg, var(--purple), var(--purple-deep)); box-shadow: 0 7px 16px rgba(123, 94, 167, .32); }
+button:hover, .btn:hover, button:active, .btn:active { color: #fff; transform: translateY(0); background: linear-gradient(135deg, var(--purple), var(--purple-deep)); box-shadow: 0 7px 16px rgba(123, 94, 167, .32); }
 button:active, .btn:active { transform: translateY(0); }
 .btn.gold { background: linear-gradient(135deg, var(--gold), #a87f22); color: #4a3410; }
 .btn.gold:hover, .btn.gold:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; }
@@ -1780,9 +1782,10 @@ button:active, .btn:active { transform: translateY(0); }
 /* প্রোফাইলের ওপরের ফেরার বোতাম — ছোট গোলাপি পিল, তির-চিহ্ন + লেখা;
    সস্তা "←" লেখা-লিংক নয়, আসল বোতাম। */
 .profile-back { display: flex; justify-content: flex-start; margin: 2px 0 4px; }
-.back-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--blush-2); border: 1.5px solid var(--rose); color: var(--rose); border-radius: 999px; padding: 7px 16px; font-size: .88rem; font-weight: 700; text-decoration: none; box-shadow: 0 2px 8px rgba(142, 42, 70, .10); }
+.back-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--blush-2); border: 1.5px solid var(--her-pink); color: var(--her-pink); border-radius: 999px; padding: 7px 16px; font-size: .88rem; font-weight: 700; text-decoration: none; box-shadow: 0 2px 8px rgba(142, 42, 70, .10); }
 .back-btn:hover, .back-btn:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); border-color: var(--purple-deep); color: #fff; }
-.back-btn svg { width: 16px; height: 16px; flex: none; }
+.back-btn:hover svg path, .back-btn:active svg path { fill: #fff; }
+.back-btn svg { width: 23px; height: 16px; flex: none; }
 .writer-profile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 12px 10px; }
 .writer-profile .wc-photo { width: 100%; max-width: 320px; }
 .writer-profile .wc-name-row { margin-top: 16px; padding-left: 0; justify-content: center; }
@@ -1836,6 +1839,11 @@ button:active, .btn:active { transform: translateY(0); }
 .pv-label { display: flex; justify-content: flex-end; margin: 4px 2px 10px; }
 .pv-state { font-size: .78rem; color: var(--rose); background: var(--blush-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 .pv-feedhead { display: flex; align-items: center; gap: 10px; padding: 0 4px 10px; }
+/* ফিডের মাথায় লেখকের ছবি — ৩৮px গোল অবতার; নইলে বড় ছবি স্বাভাবিক
+   সাইজে এসে কার্ড ভেঙে ফেলত (লেখক-প্রোফাইলের গল্পগুলোয় এটাই হয়েছিল)। */
+.pv-feedhead img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; display: block; }
+/* ফিড-পোস্টের ভেতরে কোনো ছবিই কার্ডের চওড়া ছাড়াতে পারবে না। */
+.feed-post img { max-width: 100%; }
 .pv-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--rose-soft), var(--rose)); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.05rem; flex: none; }
 .pv-feedhead .pv-who { line-height: 1.35; }
 .pv-feedhead .pv-who b { color: var(--rose); font-size: .95rem; display: block; }
@@ -1850,8 +1858,9 @@ button:active, .btn:active { transform: translateY(0); }
 .pv-title { font-size: 1.05rem; font-weight: 700; color: var(--rose-deep); margin: 2px 0; line-height: 1.5; }
 .pv-text { font-size: .92rem; color: var(--ink); margin: 0 0 10px; }
 .pv-text.ph, .pv-title.ph { color: var(--muted); font-style: italic; font-weight: 400; }
-.pv-cta { display: inline-flex; align-items: center; gap: 6px; background: var(--blush-2); border: 1.5px solid var(--rose); color: var(--rose); border-radius: 999px; padding: 7px 16px; font-size: .88rem; font-weight: 600; box-shadow: 0 2px 8px rgba(142, 42, 70, .10); }
+.pv-cta { display: inline-flex; align-items: center; gap: 6px; background: var(--blush-2); border: 1.5px solid var(--her-pink); color: var(--her-pink); border-radius: 999px; padding: 7px 16px; font-size: .88rem; font-weight: 600; box-shadow: 0 2px 8px rgba(142, 42, 70, .10); }
 .pv-cta:hover, .pv-cta:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); border-color: var(--purple-deep); color: #fff; }
+.pv-cta:hover svg path, .pv-cta:active svg path { fill: #fff; }
 .pv-cta svg { width: 16px; height: 16px; flex: none; }
 .pv-cta-ghost { background: transparent; border-color: var(--line); }
 .pv-cta-ghost:hover, .pv-cta-ghost:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); border-color: var(--purple-deep); color: #fff; }
@@ -1933,7 +1942,7 @@ button:active, .btn:active { transform: translateY(0); }
 /* ——— সম্পাদকীয়: একটাই উজ্জ্বল উচ্চারণ, বাকি সব শান্ত ——— */
 .btn-solid {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  background: linear-gradient(135deg, var(--rose), var(--rose-deep)); color: #fff; border: none; border-radius: 999px;
+  background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; border: none; border-radius: 999px;
   padding: 11px 26px; margin-top: 0; font-family: 'Noto Serif Bengali', serif;
   font-size: 1rem; font-weight: 600; cursor: pointer; min-height: 46px;
   text-decoration: none; transition: background .15s ease;
@@ -5109,7 +5118,7 @@ def writer_profile(user_id):
 </div>
 """
     body = f"""
-<div class="profile-back"><a class="back-btn" href="/writers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>লেখক লেখিকা</a></div>
+<div class="profile-back"><a class="back-btn" href="/writers"><svg viewBox="165 970 870 610" aria-hidden="true"><defs><linearGradient id="dashBackGrad" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><path fill="url(#dashBackGrad)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg>লেখক লেখিকা</a></div>
 <div class="writer-profile">
   <span class="wc-photo">{_writer_card_photo_html(u)}</span>
   <div class="wc-name-row"><span class="wc-name">{escape(name)}</span>
