@@ -31,6 +31,18 @@ from werkzeug.utils import secure_filename
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "shobder-shohor-local")
 
+# সেশন কুকি — লগইন যেন নেভিগেশনে আর ব্রাউজার বন্ধ-খোলায় না ছোটে:
+# HttpOnly + SameSite=Lax + Secure (সাইট HTTPS-এই চলে), আর লগইনে
+# permanent সেশন (৩০ দিন) — ব্রাউজার বন্ধ করলেও লগইন থাকে। গোপন
+# চাবি বদলায় না (env var নইলে একই ডিফল্ট), তাই রিস্টার্ট/রিডিপ্লয়েও
+# পুরনো সেশন বাতিল হয় না।
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=True,
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+)
+
 # অ্যাডমিন লগইন — ইমেইল ডিফল্ট admin@gmail.com (মালিকের দেওয়া কাস্টম
 # ডিফল্ট, সবসময় ডিফল্ট হিসেবেই থাকে; প্যানেল থেকে বা env var দিয়ে
 # বদলানো যায়)। পাসওয়ার্ডের ডিফল্টও মালিকের দেওয়া — কোডে এটাই একমাত্র
@@ -895,9 +907,17 @@ def _attach_author_photos(data):
 
 
 def load_data():
-    """Turso থাকলে Turso থেকে, না থাকলে stories.json থেকে — একই আকারে।"""
+    """Turso থাকলে Turso থেকে, না থাকলে stories.json থেকে — একই আকারে।
+    Turso মাঝে মাঝে সাড়া দেয় না (ফ্রি টিয়ার/নেটওয়ার্ক) — তখন লোকাল
+    JSON-ই ভরসা। save_data JSON-এ আগেই লেখে, তাই JSON কখনো Turso-র
+    চেয়ে পেছনে থাকে না; লগইনের পাসওয়ার্ড যাচাই তাই আর Turso-র
+    মর্জির ওপর নির্ভর করে না — আগের পাসওয়ার্ডটাই আবার চলে।"""
     if USE_TURSO:
-        data = _turso_load()
+        try:
+            data = _turso_load()
+        except Exception as exc:
+            app.logger.warning("Turso পড়া যায়নি, লোকাল JSON ব্যবহার হচ্ছে (%s)", exc)
+            data = _load_json()
     else:
         data = _load_json()
     _attach_author_photos(data)
@@ -1446,7 +1466,8 @@ html[data-theme="dark"] .theme-toggle { color: #d98aa0; background: #141414; bor
 html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-toggle:active { border: 1px solid #333333; background: rgba(193, 19, 151, .18); }
 /* লগইন — গোলাপি "শ" চিহ্ন, শিরোনাম, ইমেইল, পাসওয়ার্ড, ঢুকুন বোতাম,
    নিচে আবেদনের লিংক — সব এক কার্ডে, কাটা-কাটা নয়। */
-.login-card { max-width: 420px; margin: 24px auto; padding: 8px 20px 24px; }
+.card.login-card { max-width: 420px; margin: 24px auto; margin-left: auto; margin-right: auto; padding: 8px 20px 24px; }
+.login-err { color: var(--rose-deep); font-weight: 700; font-size: .92rem; text-align: center; margin: 10px 0 0; }
 .login-mark { width: 64px; height: 64px; border-radius: 50%; background: var(--rose);
   color: #fff; display: flex; align-items: center; justify-content: center;
   font-size: 2rem; font-weight: 700; margin: 14px auto 2px; }
@@ -1725,8 +1746,8 @@ input[type=text]:focus, input[type=password]:focus, input[type=email]:focus, sel
 /* পাসওয়ার্ড চোখ — চাপলে লেখা পাসওয়ার্ড দেখা যায়, আবার চাপলে লুকায়। */
 .pw-wrap { position: relative; display: block; }
 .pw-wrap input { padding-right: 44px; }
-.pw-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 0; margin: 0; cursor: pointer; color: var(--rose); border-radius: 50%; }
-.pw-eye:hover { background: var(--line); }
+.pw-eye { position: absolute; right: 8px; top: 0; bottom: 0; margin: auto 0; height: 32px; width: 32px; min-height: 0; flex: none; display: flex; align-items: center; justify-content: center; background: none; background-color: transparent; border: none; border-radius: 0; outline: none; padding: 0; cursor: pointer; color: var(--rose); box-shadow: none; transform: none; line-height: 0; }
+.pw-eye:hover, .pw-eye:focus, .pw-eye:active { background: none; background-color: transparent; outline: none; box-shadow: none; transform: none; }
 .pw-eye svg { width: 20px; height: 20px; display: block; }
 .pw-eye .eye-off { display: none; }
 .pw-eye.showing .eye-off { display: block; }
@@ -1938,6 +1959,7 @@ button:active, .btn:active { transform: translateY(0); }
 .writer-profile .wc-stats { padding-left: 0; margin-top: 16px; justify-content: center; flex-wrap: wrap; }
 .writer-profile .wc-admin { margin-top: 10px; }
 .feed-post { margin-top: 16px; padding: 18px; }
+.feed-post { max-width: 52rem; margin-left: auto; margin-right: auto; }
 .feed-post .story-cover { border-radius: 14px; margin: 10px 0 4px; }
 .feed-post h3 { margin: 2px 0 6px; }
 .feed-post .row-excerpt { margin-top: 6px; }
@@ -4662,36 +4684,46 @@ def login():
     পাসওয়ার্ড দিয়ে ঢোকে। লেখক ঢুকলে শুধু নিজের সীমিত জায়গায় যায়।"""
     if session_user():
         return redirect(url_for("home"))
+    username = ""
+    login_err = ""
     if request.method == "POST":
         username = (request.form.get("username") or "").strip()
         password = request.form.get("password") or ""
-        if username.lower() == admin_email().lower() and _admin_password_ok(password):
-            session.clear()
-            session["user_id"] = "admin"
-            session["role"] = "admin"
-            session["user_email"] = username
-            session["writer_name"] = "অ্যাডমিন"
+        if username.lower() == admin_email().lower():
+            # অ্যাডমিন ইমেইল — শুধু অ্যাডমিন শাখাই চলবে। লেখক খোঁজায়
+            # পড়লে একই ইমেইলে লেখক রেকর্ড থাকলে ভূমিকা গুলিয়ে যেত
+            # (লেখকের পাসওয়ার্ডে অ্যাডমিনের ঘরে ঢোকা / উল্টোটা)।
+            if _admin_password_ok(password):
+                session.clear()
+                session["user_id"] = "admin"
+                session["role"] = "admin"
+                session["user_email"] = username
+                session["writer_name"] = "অ্যাডমিন"
+                try:
+                    _d = load_data()
+                    session["writer_photo"] = (_d.get("settings", {}).get("admin_photo") or "")
+                except Exception:
+                    session["writer_photo"] = ""
+                session.permanent = True
+                return redirect(request.args.get("next") or url_for("home"))
+            login_err = "ইমেইল বা পাসওয়ার্ড ঠিক নয়"
+        else:
             try:
-                _d = load_data()
-                session["writer_photo"] = (_d.get("settings", {}).get("admin_photo") or "")
+                data = load_data()
             except Exception:
-                session["writer_photo"] = ""
-            return redirect(request.args.get("next") or url_for("home"))
-        try:
-            data = load_data()
-        except Exception:
-            data = None
-        u = find_user(data, username) if data else None
-        if (u and u.get("active", True) and u.get("password_hash")
-                and check_password_hash(u["password_hash"], password)):
-            session.clear()
-            session["user_id"] = u["id"]
-            session["role"] = "writer"
-            session["user_email"] = username
-            session["writer_name"] = u.get("name", "")
-            session["writer_photo"] = u.get("photo", "")
-            return redirect(request.args.get("next") or url_for("home"))
-        flash("ইমেইল বা পাসওয়ার্ড ঠিক নয়")
+                data = None
+            u = find_user(data, username) if data else None
+            if (u and u.get("active", True) and u.get("password_hash")
+                    and check_password_hash(u["password_hash"], password)):
+                session.clear()
+                session["user_id"] = u["id"]
+                session["role"] = "writer"
+                session["user_email"] = username
+                session["writer_name"] = u.get("name", "")
+                session["writer_photo"] = u.get("photo", "")
+                session.permanent = True
+                return redirect(request.args.get("next") or url_for("home"))
+            login_err = "ইমেইল বা পাসওয়ার্ড ঠিক নয়"
     nxt = request.args.get("next") or ""
     body = f"""
 <div class="card login-card">
@@ -4699,9 +4731,10 @@ def login():
   <h2>লগইন</h2>
   <form method="post" action="/login{"?next=" + quote(nxt, safe="") if nxt else ""}">
     <label>ইমেইল</label>
-    <input type="email" name="username" placeholder="ইমেইল" required autocomplete="username">
+    <input type="email" name="username" placeholder="ইমেইল" required autocomplete="username" value="{escape(username)}">
     <label>পাসওয়ার্ড</label>
     <input type="password" name="password" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
+    {f'<p class="login-err">{escape(login_err)}</p>' if login_err else ''}
     <button type="submit" class="btn-solid" style="width:100%">ঢুকুন</button>
   </form>
   <p class="empty" style="margin-top:18px">লেখক হতে চান? <a href="/join">আবেদন করুন</a></p>
