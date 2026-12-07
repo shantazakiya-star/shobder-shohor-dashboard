@@ -1440,10 +1440,10 @@ html[data-theme="dark"] .pv-cta { background: #1a1a1a; border-color: #333333; }
   border-radius: 999px; width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0 0 0 8px;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   vertical-align: middle; box-shadow: none; flex: none; }
-.theme-toggle:hover, .theme-toggle:active { background: rgba(123, 94, 167, .12); color: var(--purple); border: none; box-shadow: none; transform: none; }
+.theme-toggle:hover, .theme-toggle:active { background: rgba(193, 19, 151, .12); color: var(--purple); border: none; box-shadow: none; transform: none; }
 .theme-toggle svg { width: 27px; height: 27px; display: block; }
 html[data-theme="dark"] .theme-toggle { color: #d98aa0; background: #141414; border: 1px solid #333333; }
-html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-toggle:active { border: 1px solid #333333; background: rgba(123, 94, 167, .18); }
+html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-toggle:active { border: 1px solid #333333; background: rgba(193, 19, 151, .18); }
 /* লগইন — গোলাপি "শ" চিহ্ন, শিরোনাম, ইমেইল, পাসওয়ার্ড, ঢুকুন বোতাম,
    নিচে আবেদনের লিংক — সব এক কার্ডে, কাটা-কাটা নয়। */
 .login-card { max-width: 420px; margin: 24px auto; padding: 8px 20px 24px; }
@@ -1505,7 +1505,7 @@ body {
 a { color: var(--rose); text-decoration: none; }
 
 /* ——— মাথা: পাতলা, হালকা — শুধু শিরোনাম আর নিচে একটা চিকন রেখা ——— */
-header { text-align: center; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+header { text-align: center; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #fdeef1 0%, var(--blush) 100%); }
 header h1 { display: inline; margin: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: .3px; line-height: 1.3; color: var(--rose); }
 header h1 a { color: inherit; text-decoration: none; }
 .head-meta { text-align: center; font-size: .82rem; color: var(--muted); padding: 2px 16px 10px; }
@@ -1534,9 +1534,9 @@ nav .nav-avatar-initial { width: 22px; height: 22px; border-radius: 50%; backgro
 nav a.active .nav-avatar { border-color: #fff; }
 nav a.active .nav-avatar-initial { background: #fff; color: var(--rose); }
 nav a.active {
-  background: linear-gradient(135deg, var(--rose), var(--rose-deep));
+  background: linear-gradient(135deg, var(--purple), var(--purple-deep));
   color: #fff;
-  box-shadow: 0 3px 12px rgba(142, 42, 70, .35);
+  box-shadow: 0 3px 12px rgba(193, 19, 151, .35);
 }
 nav a:hover, nav a:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; }
 nav a .lbl-short { display: none; }
@@ -1722,6 +1722,15 @@ input[type=text]:focus, input[type=password]:focus, input[type=email]:focus, sel
   outline: none; border-color: var(--rose);
   box-shadow: 0 0 0 3px rgba(142, 42, 70, .12);
 }
+/* পাসওয়ার্ড চোখ — চাপলে লেখা পাসওয়ার্ড দেখা যায়, আবার চাপলে লুকায়। */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { padding-right: 44px; }
+.pw-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 0; margin: 0; cursor: pointer; color: var(--rose); border-radius: 50%; }
+.pw-eye:hover { background: var(--line); }
+.pw-eye svg { width: 20px; height: 20px; display: block; }
+.pw-eye .eye-off { display: none; }
+.pw-eye.showing .eye-off { display: block; }
+.pw-eye.showing .eye-on { display: none; }
 /* ভুল ঘর — লাল বর্ডার আর লাল নির্দেশনা (NID/মোবাইল যাচাই)। */
 .field-err { border-color: var(--rose) !important; box-shadow: 0 0 0 3px rgba(142, 42, 70, .12); }
 .err-msg { color: var(--rose); font-size: .85rem; margin: 4px 0 0; }
@@ -1739,7 +1748,7 @@ button, .btn {
 }
 /* হোভার নিয়ম — যেকোনো বোতামে মাউস গেলেই বেগুনি হয়; স্বাভাবিক রং গোলাপিই থাকে।
    মোবাইলে মাউস নেই, তাই ট্যাপেও (:active) একই বেগুনি হয়। */
-button:hover, .btn:hover, button:active, .btn:active { color: #fff; transform: translateY(0); background: linear-gradient(135deg, var(--purple), var(--purple-deep)); box-shadow: 0 7px 16px rgba(123, 94, 167, .32); }
+button:hover, .btn:hover, button:active, .btn:active { color: #fff; transform: translateY(0); background: linear-gradient(135deg, var(--purple), var(--purple-deep)); box-shadow: 0 7px 16px rgba(193, 19, 151, .32); }
 button:active, .btn:active { transform: translateY(0); }
 .btn.gold { background: linear-gradient(135deg, var(--gold), #a87f22); color: #4a3410; }
 .btn.gold:hover, .btn.gold:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; }
@@ -1900,17 +1909,17 @@ button:active, .btn:active { transform: translateY(0); }
 .wc-name:hover, .wc-name:active { color: var(--purple); }
 .wc-verified { width: 20px; height: 20px; flex: none; }
 .wc-verified svg { width: 100%; height: 100%; display: block; }
-.wc-edit { color: #a3a3a3; flex: none; display: inline-flex; padding: 2px; border-radius: 6px; }
+.wc-edit { color: var(--her-pink); flex: none; display: inline-flex; padding: 2px; border-radius: 6px; }
 .wc-edit svg { width: 17px; height: 17px; display: block; }
 .wc-edit:hover, .wc-edit:active { color: var(--purple); }
 .wc-email { font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; padding-left: 10px; }
 .wc-stats { display: flex; gap: 24px; margin-top: 16px; color: var(--muted); font-size: .85rem; padding-left: 10px; }
 .wc-stat { display: inline-flex; align-items: center; gap: 7px; }
-.wc-stat svg { width: 17px; height: 17px; display: block; }
+.wc-stat svg { width: 17px; height: 17px; display: block; color: var(--her-pink); }
 .wc-stat b { font-weight: 400; color: var(--ink); }
 .wc-admin { display: flex; gap: 14px; margin-top: 8px; }
 .wc-admin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: var(--blush-2); border: 1.5px solid var(--rose); color: var(--rose); border-radius: 999px; padding: 11px 20px; font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(142, 42, 70, .08); }
-.wc-admin-btn:hover, .wc-admin-btn:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); border-color: var(--purple-deep); color: #fff; transform: translateY(0); box-shadow: 0 7px 16px rgba(123, 94, 167, .32); }
+.wc-admin-btn:hover, .wc-admin-btn:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); border-color: var(--purple-deep); color: #fff; transform: translateY(0); box-shadow: 0 7px 16px rgba(193, 19, 151, .32); }
 .wc-admin-btn.danger { border-color: #c05a7a; color: #a83a5c; background: #fbe9ee; }
 .wc-admin-btn.danger:hover, .wc-admin-btn.danger:active { background: linear-gradient(135deg, #a83a5c, #7a2440); border-color: #7a2440; color: #fff; }
 /* ——— লেখক-প্রোফাইল (কার্ডের নকশাই বড় করে) + ফেসবুক-ধরনের ফিড ——— */
@@ -2532,8 +2541,8 @@ a.adm-count { color: inherit; text-decoration: none; }
 .adm-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 12px; }
 .adm-actions { display: flex; gap: 8px; flex: none; }
 .adm-actions form { display: inline; }
-.adm-ok { background: var(--rose); color: #fff; border: none; border-radius: 999px; padding: 8px 14px; font-size: .85rem; font-weight: 700; cursor: pointer; font-family: 'Noto Serif Bengali', serif; white-space: nowrap; }
-.adm-ok:hover, .adm-ok:active { background: var(--purple); }
+.adm-ok { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; border: none; border-radius: 999px; padding: 8px 14px; font-size: .85rem; font-weight: 700; cursor: pointer; font-family: 'Noto Serif Bengali', serif; white-space: nowrap; }
+.adm-ok:hover, .adm-ok:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); }
 .adm-no { background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: .85rem; font-weight: 700; cursor: pointer; font-family: 'Noto Serif Bengali', serif; white-space: nowrap; }
 .adm-no:hover, .adm-no:active { color: var(--purple); border-color: var(--purple); }
 .adm-empty { color: var(--muted); font-size: .92rem; padding: 12px 2px 14px; }
@@ -2549,18 +2558,15 @@ a.adm-count { color: inherit; text-decoration: none; }
 
 /* ——— ব্যাকআপ বাটন: ছোট গোলাপি (Like-গ্রেডিয়েন্ট) ———
    আগে কোনো নিজের সাজ ছিল না, তাই গ্লোবাল বেগুনি বোতাম হতো। */
-.adm-backup-btn { background: linear-gradient(135deg, #fd358a, #c11397); color: #fff; border: none; min-height: 40px; padding: 8px 20px; font-size: .92rem; margin-top: 0; }
+.adm-backup-btn { background: linear-gradient(135deg, #fd358a, #c11397); color: #fff; border: none; border-radius: 999px; min-height: 40px; padding: 8px 20px; font-size: .92rem; font-weight: 600; margin-top: 0; cursor: pointer; }
 .adm-backup-btn:hover, .adm-backup-btn:active { background: linear-gradient(135deg, #fd358a, #c11397); color: #fff; box-shadow: 0 7px 16px rgba(193, 19, 151, .32); }
 .adm-backup-btn:disabled { opacity: .6; cursor: default; }
 .adm-backup-ok { font-size: .88rem; color: var(--rose); margin-left: 10px; }
-.adm-btn { display: block; text-align: center; padding: 14px 10px; border-radius: 14px; background: var(--rose); color: #fff; font-weight: 700; }
-.adm-btn:hover, .adm-btn:active { background: var(--purple); color: #fff; }
+.adm-btn { display: block; text-align: center; padding: 14px 10px; border-radius: 14px; background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; font-weight: 700; }
+.adm-btn:hover, .adm-btn:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; }
 .adm-btn-ghost { display: block; text-align: center; padding: 14px 10px; border-radius: 14px; border: 1px solid var(--line); color: var(--rose); font-weight: 700; background: var(--card); }
 .adm-btn-ghost:hover, .adm-btn-ghost:active { border-color: var(--rose); color: var(--purple); }
 .adm-backup { margin-top: 12px; text-align: center; }
-.adm-backup-btn { padding: 8px 20px; border-radius: 999px; border: none; background: var(--rose); color: #fff; font-weight: 600; font-size: .92rem; cursor: pointer; }
-.adm-backup-btn:hover, .adm-backup-btn:active { background: var(--purple); }
-.adm-backup-btn:disabled { opacity: .6; cursor: default; }
 .adm-backup-ok { display: block; margin-top: 6px; font-size: .85rem; color: var(--muted); }
 .adm-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .95rem; }
 .adm-split:last-child { border-bottom: none; }
@@ -2628,8 +2634,8 @@ a.adm-count { color: inherit; text-decoration: none; }
 .crop-foot { min-height: 76px; padding: 12px 20px; border-top: 1px solid #343936; display: flex; gap: 12px; }
 .crop-foot button { height: 50px; border-radius: 13px; font: inherit; cursor: pointer; }
 .crop-foot .crop-cancelbtn { flex: 1; background: none; border: 1px solid #515752; color: #fff; }
-.crop-foot .crop-savebtn { flex: 1.5; background: var(--rose); border: none; color: #fff; font-weight: 700; }
-.crop-foot .crop-savebtn:hover, .crop-foot .crop-savebtn:active { background: var(--purple); }
+.crop-foot .crop-savebtn { flex: 1.5; background: linear-gradient(135deg, var(--purple), var(--purple-deep)); border: none; color: #fff; font-weight: 700; }
+.crop-foot .crop-savebtn:hover, .crop-foot .crop-savebtn:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); }
 """
 
 def _icon(paths, size=15):
@@ -3300,10 +3306,42 @@ def page(title, active, body, bare=False, wide=False, back=None):
 <script>{DD_JS}</script>
 <script>{CROP_JS}</script>
 <script>{REACT_JS}</script>
+<script>{PW_EYE_JS}</script>
 {'<script>document.documentElement.removeAttribute("data-theme");</script>' if bare else f'<script>{THEME_JS}</script>'}
 </body>
 </html>"""
 
+
+# পাসওয়ার্ড চোখ — প্রতিটি পাসওয়ার্ড ঘরের পাশে চোখ বোতাম; চাপলে লেখা
+# পাসওয়ার্ড দেখা যায়, আবার চাপলে লুকিয়ে যায়। সব পাসওয়ার্ড ঘরে আপনাআপনি বসে।
+PW_EYE_JS = """
+(function() {
+  function addEye(inp) {
+    if (inp.parentElement && inp.parentElement.classList.contains('pw-wrap')) return;
+    var wrap = document.createElement('span');
+    wrap.className = 'pw-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pw-eye';
+    btn.setAttribute('aria-label', 'পাসওয়ার্ড দেখুন');
+    btn.innerHTML = '<svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-6.5 0-10-8-10-8a18.45 18.45 0 0 1 5.06-6.06M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+    btn.addEventListener('click', function() {
+      var show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.classList.toggle('showing', show);
+      btn.setAttribute('aria-label', show ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন');
+    });
+    wrap.appendChild(btn);
+  }
+  function init() {
+    document.querySelectorAll('input[type=password]').forEach(addEye);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+"""
 
 # টোস্ট ফিডব্যাক — কাজ শেষ হলে নরম বার্তা দেখিয়ে নিজে মিলিয়ে যায়।
 TOAST_JS = """
@@ -6088,9 +6126,9 @@ ICON_SEARCH = _icon('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'
 VERIFIED_BADGE_SVG = ('<span class="wc-verified" title="ভেরিফায়েড লেখক">'
     '<svg viewBox="0 0 64.41 65.33" aria-hidden="true"><g transform="translate(-1008.99 -1358.48)"><path fill="#8e2a46" d="M1068.69,1382.81l-.96-.46c-3.35-1.6-5.23-5.23-4.6-8.89l.18-1.05c1.15-6.65-5.71-11.81-11.78-8.86l-.96.47c-3.34,1.63-7.35.83-9.81-1.95l-.71-.8c-4.48-5.05-12.79-2.9-14.27,3.69l-.23,1.04c-.81,3.62-3.93,6.26-7.64,6.46l-1.07.06c-6.74.35-10.24,8.19-6.01,13.45l.67.83c2.33,2.89,2.44,6.98.28,10l-.62.87c-3.93,5.49.02,13.12,6.77,13.09h1.07c3.71-.02,6.98,2.44,8,6.01l.29,1.03c1.85,6.49,10.27,8.16,14.45,2.87l.66-.84c2.3-2.91,6.26-3.94,9.69-2.5l.98.41c6.23,2.61,12.78-2.94,11.25-9.51l-.24-1.04c-.84-3.62.83-7.35,4.08-9.13l.94-.51c5.92-3.24,5.67-11.83-.42-14.73Z"/><polyline fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="1029.5 1391.15 1037.65 1399.29 1053.45 1383.49"/></g></svg>'
     "</span>")
-ICON_EDIT_PENCIL = '<svg viewBox="0 0 52.86 54.0" aria-hidden="true"><g transform="translate(-1132.06 -1364.15)"><path fill="#a3a3a3" d="M1147.54,1389.65l23-23.04c1.59-1.59,3.71-2.46,5.97-2.46s4.36.87,5.95,2.46c1.59,1.59,2.46,3.7,2.46,5.95s-.87,4.36-2.46,5.95l-22.99,22.99-11.77.13-.16-11.99ZM1151.39,1397.85l6.47-.08,16.92-16.9-6.59-6.59-16.88,16.9.08,6.67ZM1177.44,1378.22l2.35-2.35c.89-.89,1.37-2.06,1.37-3.32,0-1.24-.49-2.41-1.37-3.27-.89-.89-2.06-1.37-3.31-1.37s-2.41.47-3.31,1.37l-2.34,2.34,6.6,6.6Z"/><path fill="#a3a3a3" d="M1146.76,1418.15c-8.11,0-14.7-6.6-14.7-14.7v-21.44c0-8.11,6.6-14.7,14.7-14.7h9.07c1.44,0,2.6,1.17,2.6,2.6s-1.17,2.6-2.6,2.6h-9.07c-5.23,0-9.49,4.26-9.49,9.49v21.44c0,5.23,4.26,9.49,9.49,9.49h21.44c5.23,0,9.49-4.26,9.49-9.49v-11.36c0-1.44,1.17-2.6,2.6-2.6s2.6,1.17,2.6,2.6v11.36c0,8.11-6.6,14.7-14.7,14.7h-21.44Z"/></g></svg>'
-ICON_INSTAGRAM = '<svg viewBox="0 0 52.78 52.78" aria-hidden="true"><g transform="translate(-554.56 -1564.72)"><path fill="#a3a3a3" d="M580.95,1607.79c-9.2,0-16.68-7.48-16.68-16.68s7.48-16.68,16.68-16.68,16.68,7.48,16.68,16.68-7.48,16.68-16.68,16.68ZM580.95,1579.43c-6.44,0-11.68,5.24-11.68,11.68s5.24,11.68,11.68,11.68,11.68-5.24,11.68-11.68-5.24-11.68-11.68-11.68Z"/><path fill="#a3a3a3" d="M593.15,1617.5h-24.4c-7.83,0-14.19-6.37-14.19-14.19v-24.4c0-7.83,6.37-14.19,14.19-14.19h24.4c7.83,0,14.19,6.37,14.19,14.19v24.4c0,7.83-6.37,14.19-14.19,14.19ZM568.75,1569.72c-5.07,0-9.19,4.12-9.19,9.19v24.4c0,5.07,4.12,9.19,9.19,9.19h24.4c5.07,0,9.19-4.12,9.19-9.19v-24.4c0-5.07-4.12-9.19-9.19-9.19h-24.4Z"/></g></svg>'
-ICON_STACKS = '<svg viewBox="0 0 58.12 57.49" aria-hidden="true"><g transform="translate(-804.16 -1562.37)"><path fill="#a3a3a3" d="M852.9,1619.86h-25.27c-5.18,0-9.38-4.21-9.38-9.38v-25.27c0-5.18,4.21-9.38,9.38-9.38h25.27c5.17,0,9.38,4.21,9.38,9.38v25.27c0,5.18-4.21,9.38-9.38,9.38ZM827.63,1581.96c-1.79,0-3.25,1.46-3.25,3.25v25.27c0,1.79,1.46,3.25,3.25,3.25h25.27c1.79,0,3.25-1.46,3.25-3.25v-25.27c0-1.79-1.46-3.25-3.25-3.25h-25.27Z"/><path fill="#a3a3a3" d="M813.19,1606.65c-1.39,0-2.65-.95-2.98-2.36l-5.8-24.59c-.57-2.44-.16-4.96,1.16-7.09s3.39-3.62,5.84-4.19l24.59-5.8c2.44-.57,4.96-.16,7.09,1.16,2.13,1.32,3.62,3.39,4.19,5.83.39,1.65-.63,3.3-2.28,3.69-1.64.39-3.3-.63-3.69-2.28-.41-1.75-2.17-2.84-3.9-2.43l-24.59,5.8c-.85.2-1.57.71-2.03,1.45-.46.74-.6,1.61-.4,2.45l5.8,24.59c.39,1.65-.63,3.3-2.28,3.69-.24.06-.47.08-.71.08Z"/></g></svg>'
+ICON_EDIT_PENCIL = '<svg viewBox="0 0 52.86 54.0" aria-hidden="true"><g transform="translate(-1132.06 -1364.15)"><path fill="currentColor" d="M1147.54,1389.65l23-23.04c1.59-1.59,3.71-2.46,5.97-2.46s4.36.87,5.95,2.46c1.59,1.59,2.46,3.7,2.46,5.95s-.87,4.36-2.46,5.95l-22.99,22.99-11.77.13-.16-11.99ZM1151.39,1397.85l6.47-.08,16.92-16.9-6.59-6.59-16.88,16.9.08,6.67ZM1177.44,1378.22l2.35-2.35c.89-.89,1.37-2.06,1.37-3.32,0-1.24-.49-2.41-1.37-3.27-.89-.89-2.06-1.37-3.31-1.37s-2.41.47-3.31,1.37l-2.34,2.34,6.6,6.6Z"/><path fill="currentColor" d="M1146.76,1418.15c-8.11,0-14.7-6.6-14.7-14.7v-21.44c0-8.11,6.6-14.7,14.7-14.7h9.07c1.44,0,2.6,1.17,2.6,2.6s-1.17,2.6-2.6,2.6h-9.07c-5.23,0-9.49,4.26-9.49,9.49v21.44c0,5.23,4.26,9.49,9.49,9.49h21.44c5.23,0,9.49-4.26,9.49-9.49v-11.36c0-1.44,1.17-2.6,2.6-2.6s2.6,1.17,2.6,2.6v11.36c0,8.11-6.6,14.7-14.7,14.7h-21.44Z"/></g></svg>'
+ICON_INSTAGRAM = '<svg viewBox="0 0 52.78 52.78" aria-hidden="true"><g transform="translate(-554.56 -1564.72)"><path fill="currentColor" d="M580.95,1607.79c-9.2,0-16.68-7.48-16.68-16.68s7.48-16.68,16.68-16.68,16.68,7.48,16.68,16.68-7.48,16.68-16.68,16.68ZM580.95,1579.43c-6.44,0-11.68,5.24-11.68,11.68s5.24,11.68,11.68,11.68,11.68-5.24,11.68-11.68-5.24-11.68-11.68-11.68Z"/><path fill="currentColor" d="M593.15,1617.5h-24.4c-7.83,0-14.19-6.37-14.19-14.19v-24.4c0-7.83,6.37-14.19,14.19-14.19h24.4c7.83,0,14.19,6.37,14.19,14.19v24.4c0,7.83-6.37,14.19-14.19,14.19ZM568.75,1569.72c-5.07,0-9.19,4.12-9.19,9.19v24.4c0,5.07,4.12,9.19,9.19,9.19h24.4c5.07,0,9.19-4.12,9.19-9.19v-24.4c0-5.07-4.12-9.19-9.19-9.19h-24.4Z"/></g></svg>'
+ICON_STACKS = '<svg viewBox="0 0 58.12 57.49" aria-hidden="true"><g transform="translate(-804.16 -1562.37)"><path fill="currentColor" d="M852.9,1619.86h-25.27c-5.18,0-9.38-4.21-9.38-9.38v-25.27c0-5.18,4.21-9.38,9.38-9.38h25.27c5.17,0,9.38,4.21,9.38,9.38v25.27c0,5.18-4.21,9.38-9.38,9.38ZM827.63,1581.96c-1.79,0-3.25,1.46-3.25,3.25v25.27c0,1.79,1.46,3.25,3.25,3.25h25.27c1.79,0,3.25-1.46,3.25-3.25v-25.27c0-1.79-1.46-3.25-3.25-3.25h-25.27Z"/><path fill="currentColor" d="M813.19,1606.65c-1.39,0-2.65-.95-2.98-2.36l-5.8-24.59c-.57-2.44-.16-4.96,1.16-7.09s3.39-3.62,5.84-4.19l24.59-5.8c2.44-.57,4.96-.16,7.09,1.16,2.13,1.32,3.62,3.39,4.19,5.83.39,1.65-.63,3.3-2.28,3.69-1.64.39-3.3-.63-3.69-2.28-.41-1.75-2.17-2.84-3.9-2.43l-24.59,5.8c-.85.2-1.57.71-2.03,1.45-.46.74-.6,1.61-.4,2.45l5.8,24.59c.39,1.65-.63,3.3-2.28,3.69-.24.06-.47.08-.71.08Z"/></g></svg>'
 
 
 @app.route("/stories")
@@ -6914,15 +6952,24 @@ function bannerDropInit() {
   var drop = document.getElementById('bannerDrop');
   var rm = document.getElementById('bannerRemove');
   if (!media) return;
+  // হাউস ব্যানারের প্রিভিউ — নতুন ছবি বাছলেই উপরের ব্যানারে সেটা
+  // দেখায়; সরালে আগের ব্যানার (বা মেগাফোন) ফিরে আসে।
+  var houseMedia = document.getElementById('housePvMedia');
+  var houseOrig = houseMedia ? houseMedia.innerHTML : '';
+  function houseShow(src) {
+    if (!houseMedia) return;
+    if (src) houseMedia.innerHTML = '<img src="' + src + '" alt="">';
+    else houseMedia.innerHTML = houseOrig;
+  }
   function pick(f) {
     var cb = document.getElementById('bannerCropBtn');
     var field = drop ? drop.closest('.field') : null;
     if (cb) cb.style.display = (f || (field && field.getAttribute('data-photo'))) ? 'flex' : 'none';
-    if (!f) { if (picked) picked.style.display = 'none'; return; }
+    if (!f) { if (picked) picked.style.display = 'none'; houseShow(''); return; }
     if (nameEl) nameEl.textContent = f.name;
     if (picked) picked.style.display = 'flex';
     var r = new FileReader();
-    r.onload = function (ev) { if (thumb) { thumb.src = ev.target.result; thumb.style.display = 'block'; } };
+    r.onload = function (ev) { if (thumb) { thumb.src = ev.target.result; thumb.style.display = 'block'; } houseShow(ev.target.result); };
     r.readAsDataURL(f);
   }
   media.addEventListener('change', function () { pick(media.files && media.files[0]); });
@@ -7133,7 +7180,7 @@ def ads_page():
     house_html = f"""
 <div class="sec"><span>হাউস বিজ্ঞাপন</span></div>
 <div class="pv-banner">
-  <div class="pv-media">{house_media}</div>
+  <div class="pv-media" id="housePvMedia">{house_media}</div>
   <div class="pv-body">
     <span class="pv-tag">বিজ্ঞাপন</span>
     <div class="pv-title">মাত্র দশ টাকায় বিজ্ঞাপন দিন</div>
@@ -7225,22 +7272,6 @@ def ads_page():
 {booking_rows}
 <div class="sec"><span>নতুন বিজ্ঞাপন</span></div>
 <div class="composer">
-  <div class="pv-feedhead">
-    <div class="pv-avatar">শ</div>
-    <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
-  </div>
-  <div class="pv-banner" id="pvCard">
-    <div class="pv-media">
-      <img id="pvImg" alt="" style="display:none">
-      <div class="pv-ph" id="pvPh">{MEGAPHONE}</div>
-    </div>
-    <div class="pv-body">
-      <span class="pv-tag">বিজ্ঞাপন</span>
-      <div class="pv-title" id="pvTitle">শিরোনাম লিখুন</div>
-      <div class="pv-text" id="pvText">এক লাইনে বিজ্ঞাপনের কথা লিখুন</div>
-      <span class="pv-cta" id="pvCta">{ICON_WEB}<span>Visit Website</span></span>
-    </div>
-  </div>
 <div class="card">
   <form method="post" enctype="multipart/form-data">
     <div class="field">
@@ -7258,6 +7289,22 @@ def ads_page():
       {_crop_wide_btn("adCropBtn")}
       <p class="ad-size-note">১২০০ × ৬২৮ ছবি দিলে ক্রপ লাগবে না।</p>
     </div>
+  <div class="pv-feedhead">
+    <div class="pv-avatar">শ</div>
+    <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
+  </div>
+  <div class="pv-banner" id="pvCard">
+    <div class="pv-media">
+      <img id="pvImg" alt="" style="display:none">
+      <div class="pv-ph" id="pvPh">{MEGAPHONE}</div>
+    </div>
+    <div class="pv-body">
+      <span class="pv-tag">বিজ্ঞাপন</span>
+      <div class="pv-title" id="pvTitle">শিরোনাম লিখুন</div>
+      <div class="pv-text" id="pvText">এক লাইনে বিজ্ঞাপনের কথা লিখুন</div>
+      <span class="pv-cta" id="pvCta">{ICON_WEB}<span>Visit Website</span></span>
+    </div>
+  </div>
     <div class="field">
       <label for="adTitle">শিরোনাম <span class="char-count" id="titleCount"></span></label>
       <input type="text" id="adTitle" name="title" required>
@@ -7382,22 +7429,6 @@ def advertise():
         return page("বিজ্ঞাপন বুক করুন", "", body, back=("/", "হোম"))
     body = f"""
 <div class="composer">
-  <div class="pv-feedhead">
-    <div class="pv-avatar">শ</div>
-    <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
-  </div>
-  <div class="pv-banner" id="bkPvCard">
-    <div class="pv-media">
-      <img id="bkPvImg" alt="" style="display:none">
-      <div class="pv-ph" id="bkPvPh">{MEGAPHONE}</div>
-    </div>
-    <div class="pv-body">
-      <span class="pv-tag">বিজ্ঞাপন</span>
-      <div class="pv-title" id="bkPvTitle">শিরোনাম লিখুন</div>
-      <div class="pv-text" id="bkPvText">এক লাইনে বিজ্ঞাপনের কথা লিখুন</div>
-      <span class="pv-cta" id="bkPvCta">{ICON_WEB}<span>Visit Website</span></span>
-    </div>
-  </div>
 <div class="card">
   <form method="post" enctype="multipart/form-data">
     <div class="field">
@@ -7423,6 +7454,22 @@ def advertise():
       {_crop_wide_btn("bkCropBtn")}
       <p class="ad-size-note">১২০০ × ৬২৮ ছবি দিলে ক্রপ লাগবে না।</p>
     </div>
+  <div class="pv-feedhead">
+    <div class="pv-avatar">শ</div>
+    <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
+  </div>
+  <div class="pv-banner" id="bkPvCard">
+    <div class="pv-media">
+      <img id="bkPvImg" alt="" style="display:none">
+      <div class="pv-ph" id="bkPvPh">{MEGAPHONE}</div>
+    </div>
+    <div class="pv-body">
+      <span class="pv-tag">বিজ্ঞাপন</span>
+      <div class="pv-title" id="bkPvTitle">শিরোনাম লিখুন</div>
+      <div class="pv-text" id="bkPvText">এক লাইনে বিজ্ঞাপনের কথা লিখুন</div>
+      <span class="pv-cta" id="bkPvCta">{ICON_WEB}<span>Visit Website</span></span>
+    </div>
+  </div>
     <div class="field">
       <label for="bkTitle">শিরোনাম</label>
       <input type="text" id="bkTitle" name="title" required>
