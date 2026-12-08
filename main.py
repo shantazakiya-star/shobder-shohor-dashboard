@@ -3167,10 +3167,27 @@ def story_cover(story):
     return (story.get("cover") or "").strip()
 
 
+def cloudinary_thumb(url, width):
+    """Cloudinary ছবির ছোট কপি — /image/upload/ এর পরে f_auto,q_auto,w_<width>
+    বসিয়ে দেয়। Cloudinary নয় এমন লিংক, আর আগেই ছোট করা লিংক, যেমন
+    আছে তেমনই থাকে — তাই ভুল লিংকে ছবি ভাঙে না।"""
+    u = (url or "").strip()
+    if not u or "res.cloudinary.com" not in u:
+        return u
+    marker = "/image/upload/"
+    i = u.find(marker)
+    if i < 0:
+        return u
+    rest = u[i + len(marker):]
+    if not (rest.startswith("v") and rest[1:].split("/", 1)[0].isdigit()):
+        return u  # আগেই ট্রান্সফর্ম আছে
+    return u[:i + len(marker)] + "f_auto,q_auto,w_%d/" % width + rest
+
+
 def cover_thumb(story):
     cv = story_cover(story)
     if cv:
-        return f'<img class="cover-img-thumb" src="{escape(cv)}" alt="">'
+        return f'<img class="cover-img-thumb" src="{escape(cloudinary_thumb(cv, 200))}" alt="">'
     return (f'<span class="cover cover-thumb {cover_variant(story)}">'
             f'<span>{escape(cover_initial(story))}</span></span>')
 
@@ -3295,7 +3312,7 @@ def page(title, active, body, bare=False, wide=False, back=None):
     msgs = get_flashed_messages()
     toast_html = ""
     if msgs:
-        inner = "".join('<div class="toast">' + escape(m) + "</div>" for m in msgs)
+        inner = "".join('<div class="toast">' + str(escape(m)) + "</div>" for m in msgs)
         toast_html = '<div class="toasts">' + inner + "</div><script>" + TOAST_JS + "</script>"
     u = session_user()
     if u and not bare:
@@ -4634,6 +4651,31 @@ def add_cors_headers(response):
     return response
 
 
+# ক্যাশ — পাবলিক GET API-তে ছোট মেয়াদি ক্যাশ (দ্রুত লোড), বাকি সব no-store।
+# /api/stories বদলায় শুধু গল্প বদলালে; ৬০ সেকেন্ডের ক্যাশে নতুন গল্প/
+# কমেন্ট/লাইক এক মিনিটের মধ্যেই দেখা যায়, আর গেটওয়ে নিজেও ৫ মিনিটের
+# ক্যাশে পেছনে তাজা করে নেয়। /api/stories/<id>/reactions লগইন-নির্ভর
+# (যে দেখতে পারে শুধু সেই দেখে), তাই ওটা কখনো পাবলিক ক্যাশ হয় না।
+# POST কখনো ক্যাশ হয় না; লগইন করা পাতা (HTML), /login, /health-ও ক্যাশ
+# হয় না — নইলে লগআউটের পর পুরনো পাতা বা ভুল তথ্য দেখাত।
+_PUBLIC_API_CACHE = {
+    "api_stories": "public, max-age=60, stale-while-revalidate=120",
+    "api_writers": "public, max-age=120, stale-while-revalidate=300",
+    "api_ads": "public, max-age=60, stale-while-revalidate=120",
+}
+
+
+@app.after_request
+def add_cache_headers(response):
+    if request.method == "GET" and request.endpoint in _PUBLIC_API_CACHE:
+        response.headers["Cache-Control"] = _PUBLIC_API_CACHE[request.endpoint]
+    elif request.endpoint in ("static", "uploaded_file"):
+        pass  # Flask-এর নিজের ক্যাশ হেডারই থাকে
+    else:
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.before_request
 def handle_preflight():
     if request.method == "OPTIONS":
@@ -5214,7 +5256,7 @@ def _writer_card_photo_html(u):
     photo = (u.get("photo") or "").strip()
     name = (u.get("name") or "লেখক").strip() or "লেখক"
     if photo:
-        return (f'<img src="{escape(photo)}" alt="" loading="lazy" '
+        return (f'<img src="{escape(cloudinary_thumb(photo, 200))}" alt="" loading="lazy" '
                 f'onerror="this.style.display=\'none\';'
                 f'this.nextElementSibling.style.display=\'flex\'">'
                 f'<span class="wc-photo-fallback" style="display:none">{escape(name[:1])}</span>')
@@ -5251,7 +5293,7 @@ def _adm_story_card_html(s, prefix):
     if cv:
         cover_html = (
             f'<a class="sc-cover" href="/story/{s["id"]}">'
-            f'<img src="{escape(cv)}" alt="" loading="lazy"></a>')
+            f'<img src="{escape(cloudinary_thumb(cv, 800))}" alt="" loading="lazy"></a>')
     cap = excerpt_of(s)
     cap_html = ""
     if cap:
@@ -5278,7 +5320,7 @@ def _adm_ad_card_html(a):
     media_html = ""
     if img:
         media_html = ('<a class="sc-cover" href="/ads">'
-                      f'<img src="{escape(img)}" alt="" loading="lazy"></a>')
+                      f'<img src="{escape(cloudinary_thumb(img, 800))}" alt="" loading="lazy"></a>')
     return (
         '<article class="story-card">'
         + media_html
@@ -5450,7 +5492,7 @@ def writer_profile(user_id):
     for s2 in mine:
         chapters = s2.get("chapters", []) or []
         excerpt = excerpt_html(s2)
-        cover = (f'<img class="story-cover" src="{escape(story_cover(s2))}" alt="">'
+        cover = (f'<img class="story-cover" src="{escape(cloudinary_thumb(story_cover(s2), 800))}" alt="">'
                  if story_cover(s2) else "")
         cmts = sorted(s2.get("comments", []) or [],
                       key=lambda c: c.get("created", ""), reverse=True)
@@ -6048,7 +6090,7 @@ def home():
         _prev = _feed_preview_text(s)
         _prev_html = (f'<p class="wh-cap">{str(escape(_prev))}</p>' if _prev else "")
         _cover = (f'<a href="/story/{s["id"]}">'
-                  f'<img class="story-cover" src="{escape(story_cover(s))}" alt="" loading="lazy"></a>'
+                  f'<img class="story-cover" src="{escape(cloudinary_thumb(story_cover(s), 800))}" alt="" loading="lazy"></a>'
                   if story_cover(s) else "")
         if _me_photo:
             _head_photo = f'<img src="{escape(_me_photo)}" alt="" loading="lazy">'
@@ -6198,7 +6240,7 @@ def manage_stories():
         for s in stories:
             ex_html = f'<span class="row-excerpt">{excerpt_html(s)}</span>' if excerpt_of(s) else ""
             row_cover = (
-                f'<img class="list-cover" src="{escape(story_cover(s))}" alt="">'
+                f'<img class="list-cover" src="{escape(cloudinary_thumb(story_cover(s), 200))}" alt="">'
                 if story_cover(s) else "")
             genre = escape(s.get("genre", "")) if s.get("genre") else ""
             chip = f'<span class="genre-chip">{genre}</span>' if genre else ""
@@ -6415,7 +6457,7 @@ def story_detail(story_id):
     else:
         comments_html = '<div class="card list">' + comments_html + '</div>'
     detail_cover = (
-        f'<img class="story-cover" src="{escape(story_cover(s))}" alt="">'
+        f'<img class="story-cover" src="{escape(cloudinary_thumb(story_cover(s), 800))}" alt="">'
         if story_cover(s) else "")
     # চিঠি — শুধু এই গল্পের লেখক/অ্যাডমিন দেখে; পাঠক গেটওয়েতে গল্পের
     # পোস্ট থেকে পাঠায়, লেখক এখানেই উত্তর দেয়। নেভে চিঠি নেই।
@@ -7171,7 +7213,7 @@ def ads_page():
             if a.get("video_url"):
                 media = (f'<video src="{escape(a["video_url"])}" controls preload="metadata"></video>')
             elif a.get("image_url"):
-                media = f'<img src="{escape(a["image_url"])}" alt="">'
+                media = f'<img src="{escape(cloudinary_thumb(a["image_url"], 800))}" alt="">'
             meta = escape(a.get("created", ""))
             actions = f"""
 <form method="post" action="/ads/{a["id"]}/toggle" style="display:inline">
@@ -7194,7 +7236,7 @@ def ads_page():
             if b.get("video_url"):
                 media = (f'<video src="{escape(b["video_url"])}" controls preload="metadata"></video>')
             elif b.get("image_url"):
-                media = f'<img src="{escape(b["image_url"])}" alt="">'
+                media = f'<img src="{escape(cloudinary_thumb(b["image_url"], 800))}" alt="">'
             meta = (f'{escape(b.get("name", ""))} • {escape(b.get("mobile", ""))} • {escape(b.get("created", ""))}'
                     f'<br>{escape(_ad_pay_line(b))}')
             actions = f"""
@@ -7208,7 +7250,7 @@ def ads_page():
             booking_rows += _ad_card_html(media, b["title"], b.get("text", ""), b.get("link", ""), "", meta, actions, tag="")
     house = (data.get("settings", {}).get("house_banner") or {})
     house_img = (house.get("image_url") or "").strip()
-    house_media = (f'<img src="{escape(house_img)}" alt="">' if house_img
+    house_media = (f'<img src="{escape(cloudinary_thumb(house_img, 800))}" alt="">' if house_img
                    else f'<div class="pv-ph">{MEGAPHONE}</div>')
     house_html = f"""
 <div class="sec"><span>হাউস বিজ্ঞাপন</span></div>
