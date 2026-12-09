@@ -4731,10 +4731,16 @@ def login():
     if request.method == "POST":
         username = (request.form.get("username") or "").strip()
         password = request.form.get("password") or ""
-        if username.lower() == admin_email().lower():
-            # অ্যাডমিন ইমেইল — শুধু অ্যাডমিন শাখাই চলবে। লেখক খোঁজায়
-            # পড়লে একই ইমেইলে লেখক রেকর্ড থাকলে ভূমিকা গুলিয়ে যেত
-            # (লেখকের পাসওয়ার্ডে অ্যাডমিনের ঘরে ঢোকা / উল্টোটা)।
+        email_l = username.lower()
+        # লগইন যাচাই — দুই শাখাই চেষ্টা হয়, ভূমিকা মেলে পাসওয়ার্ড
+        # যার, তার। শুধু ইমেইল মিলিয়ে এক শাখায় আটকে থাকলে একটাই
+        # ভুল সেটিং (যেমন অ্যাডমিন ইমেইলে লেখকের ইমেইল বসে গেলে)
+        # অ্যাডমিন ও লেখক — দুজনের লগইনই একসঙ্গে ভেঙে দিত।
+        # ভুল পাসওয়ার্ড দুই শাখাতেই ব্যর্থ হয়, তাই ভূমিকা গুলিয়ে
+        # যাওয়ার সুযোগ নেই।
+        if email_l == admin_email().lower() or email_l == ADMIN_USERNAME.lower():
+            # অ্যাডমিন ইমেইল (প্যানেলে বদলানো বা ডিফল্ট) — অ্যাডমিন
+            # যাচাই আগে।
             if _admin_password_ok(password):
                 session.clear()
                 session["user_id"] = "admin"
@@ -4748,24 +4754,29 @@ def login():
                     session["writer_photo"] = ""
                 session.permanent = True
                 return redirect(request.args.get("next") or url_for("home"))
-            login_err = "ইমেইল বা পাসওয়ার্ড ঠিক নয়"
+            app.logger.warning("লগইন ব্যর্থ: অ্যাডমিন শাখা")
+        try:
+            data = load_data()
+        except Exception:
+            data = None
+        u = find_user(data, username) if data else None
+        if (u and u.get("active", True) and u.get("password_hash")
+                and check_password_hash(u["password_hash"], password)):
+            session.clear()
+            session["user_id"] = u["id"]
+            session["role"] = "writer"
+            session["user_email"] = username
+            session["writer_name"] = u.get("name", "")
+            session["writer_photo"] = u.get("photo", "")
+            session.permanent = True
+            return redirect(request.args.get("next") or url_for("home"))
+        if u is None:
+            app.logger.warning("লগইন ব্যর্থ: লেখক খুঁজে পাওয়া যায়নি")
+        elif not u.get("active", True):
+            app.logger.warning("লগইন ব্যর্থ: লেখক নিষ্ক্রিয়")
         else:
-            try:
-                data = load_data()
-            except Exception:
-                data = None
-            u = find_user(data, username) if data else None
-            if (u and u.get("active", True) and u.get("password_hash")
-                    and check_password_hash(u["password_hash"], password)):
-                session.clear()
-                session["user_id"] = u["id"]
-                session["role"] = "writer"
-                session["user_email"] = username
-                session["writer_name"] = u.get("name", "")
-                session["writer_photo"] = u.get("photo", "")
-                session.permanent = True
-                return redirect(request.args.get("next") or url_for("home"))
-            login_err = "ইমেইল বা পাসওয়ার্ড ঠিক নয়"
+            app.logger.warning("লগইন ব্যর্থ: লেখকের পাসওয়ার্ড মেলেনি")
+        login_err = "ইমেইল বা পাসওয়ার্ড ঠিক নয়"
     nxt = request.args.get("next") or ""
     body = f"""
 <div class="card login-card">
