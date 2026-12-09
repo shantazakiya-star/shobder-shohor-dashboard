@@ -1553,14 +1553,19 @@ html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-togg
   padding: 6px 2px; background: none; border: none; border-bottom: 1px solid var(--line);
   font: inherit; font-size: .95rem; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
 .pd-opt:last-child { border-bottom: none; }
-.pd-opt:hover, .pd-opt:active { color: var(--purple); }
+.pd-opt:hover, .pd-opt:active { color: #fff; }
 .pd-opt.danger { color: var(--rose); }
+.pd-opt.danger:hover, .pd-opt.danger:active { color: #fff; }
 .pd-opt svg { width: 20px; height: 20px; flex: none; color: var(--her-pink); }
-.pd-opt:hover svg, .pd-opt:active svg { color: var(--purple); }
+.pd-opt:hover svg, .pd-opt:active svg { color: #fff; }
 /* ছবি বাছাইয়ের মেনু — WhatsApp-এর মতো: মোবাইলে নিচ থেকে বটম শিট,
    কম্পিউটারে অ্যাভাটারের পাশে ছোট পপওভার। দুটোতেই একই অপশন। */
 .crop-act svg { width: 20px; height: 20px; flex: none; color: var(--her-pink); margin-right: 12px; }
-.crop-act:hover svg, .crop-act:active svg { color: var(--purple); }
+.crop-act:hover svg, .crop-act:active svg { color: #fff; }
+html[data-theme="dark"] .pd-opt:hover, html[data-theme="dark"] .pd-opt:active,
+html[data-theme="dark"] .pd-opt:hover svg, html[data-theme="dark"] .pd-opt:active svg,
+html[data-theme="dark"] .crop-act:hover, html[data-theme="dark"] .crop-act:active,
+html[data-theme="dark"] .crop-act:hover svg, html[data-theme="dark"] .crop-act:active svg { color: #fff; }
 @media (max-width: 640px) {
   .crop-sheet { left: 0 !important; right: 0; top: auto !important; bottom: 0;
     width: 100% !important; max-height: 72vh; border-radius: 20px 20px 0 0; padding: 10px 18px 18px; }
@@ -2098,6 +2103,9 @@ button:active, .btn:active { transform: translateY(0); }
 /* ——— বিজ্ঞাপন ফর্ম: প্রশস্ত ফাঁকা জায়গা, একটাই স্পষ্ট ক্রম ——— */
 .composer .card { padding: 18px 20px 22px; margin-top: 16px; }
 .ads-house-form { margin-top: 16px; }
+/* "ব্যানার বদলান" বোতাম — ওপরের ঘর থেকে আলাদা সারিতে, নিচে নামানো: লিংক
+   ঘরের সঙ্গে লেগে থাকবে না, ওপরে ২০px ফাঁকা নিয়ে নিজের জায়গায় থাকবে। */
+.ads-house-form .btn-solid { margin-top: 20px; }
 /* /ads পেজ গোছানো — সব কার্ড একই ছন্দে: ব্যানারের নিচে ১২px, কার্ডের
    ভেতরে একই প্যাডিং, মেটা লাইনের ওপরে ফাঁকা, বোতামের সারিতে একই ব্যবধান। */
 .ads-house-form label:first-of-type { margin-top: 2px; }
@@ -2693,7 +2701,7 @@ a.adm-count { color: inherit; text-decoration: none; }
 .crop-grabber { display: none; }
 .crop-sheet-title { font-size: 1rem; font-weight: 700; color: var(--ink); margin: 2px 0 4px; }
 .crop-act { display: flex; width: 100%; align-items: center; min-height: 46px; padding: 6px 2px; background: none; border: none; border-bottom: 1px solid var(--line); font: inherit; font-size: .95rem; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
-.crop-act:hover, .crop-act:active { color: var(--purple); }
+.crop-act:hover, .crop-act:active { color: #fff; }
 .crop-act.danger { color: var(--rose); }
 .crop-cancel { display: block; width: 100%; height: 48px; margin-top: 10px; background: none; border: none; font: inherit; color: var(--muted); cursor: pointer; }
 .crop-viewer { position: fixed; inset: 0; z-index: 70; background: rgba(8,12,9,.96); display: flex; align-items: center; justify-content: center; }
