@@ -1111,20 +1111,30 @@ def admin_email():
 
 
 def _admin_password_ok(password):
-    """প্যানেলে বদলানো পাসওয়ার্ড → env var → ডিফল্ট — এই ক্রমে যাচাই।"""
+    """প্যানেলে বদলানো পাসওয়ার্ড → env var → ডিফল্ট — এই ক্রমে যাচাই।
+    একটা মিললেই ঢুকতে দাও: সেটিংসে জমে থাকা হ্যাশ না মিললে আগের
+    কোড সেখানেই থেমে যেত, env-র আসল পাসওয়ার্ডও আর চেষ্টা হতো না।
+    ডিফল্ট শুধু তখনই চলে যখন সেটিংসে কোনো হ্যাশ নেই আর env-ও বসানো
+    নেই — আসল পাসওয়ার্ড বসে গেলে ডিফল্ট আর কাজ করে না।"""
     if not password:
         return False
     try:
         data = load_data()
     except Exception:
         data = None
+    has_hash = False
     if data:
         h = (data.get("settings", {}).get("admin_password_hash") or "").strip()
         if h:
-            return check_password_hash(h, password)
+            has_hash = True
+            if check_password_hash(h, password):
+                return True
     if ADMIN_PASSWORD_ENV:
-        return secrets.compare_digest(password, ADMIN_PASSWORD_ENV)
-    return secrets.compare_digest(password, _DEFAULT_ADMIN_PASSWORD)
+        if secrets.compare_digest(password, ADMIN_PASSWORD_ENV):
+            return True
+    elif not has_hash:
+        return secrets.compare_digest(password, _DEFAULT_ADMIN_PASSWORD)
+    return False
 
 
 def find_user(data, username):
