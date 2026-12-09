@@ -11,6 +11,7 @@
 চালানো:  python main.py
 Render:  Build: pip install -r requirements.txt | Start: python main.py
 """
+import copy
 import hashlib
 import json
 import os
@@ -906,18 +907,50 @@ def _attach_author_photos(data):
             s.pop("author_photo", None)
 
 
+class DataUnavailable(Exception):
+    """Turso সাড়া দেয়নি আর লোকাল ফলব্যাকও খালি — ডেটা এখন পাওয়া
+    যাচ্ছে না। এটা ভুল পাসওয়ার্ড নয়, সাময়িক সমস্যা; তাই লগইন
+    এটাকে 'ইমেইল বা পাসওয়ার্ড ঠিক নয়' বলে দেখাবে না।"""
+
+
+def _data_is_empty(data):
+    """ফলব্যাক ডেটা আসলেই খালি কি না — ব্যবহারকারী, গল্প আর সেটিংস
+    তিনটেই ফাঁকা হলে খালি ধরা হয় (Render-এ stories.json রিডিপ্লয়ে
+    মুছে যায় বলে ফলব্যাক এভাবেই খালি হয়ে যায়)।"""
+    return (not (data.get("users") or [])
+            and not (data.get("stories") or [])
+            and not (data.get("settings") or {}))
+
+
+# শেষ ভালো ডেটা — Turso থেকে ভালোভাবে পড়া গেলে প্রতিবার তাজা করে
+# রাখা হয়। Turso মাঝে মাঝে সাড়া না দিলে load_data() প্রথমে এখান
+# থেকেই দেয়, যাতে ফলব্যাক কখনো খালি না থাকে। প্রতি ওয়ার্কারের
+# নিজের কপি থাকে (gunicorn ওয়ার্কার আলাদা প্রসেস)।
+_LAST_GOOD_DATA = None
+
+
 def load_data():
-    """Turso থাকলে Turso থেকে, না থাকলে stories.json থেকে — একই আকারে।
-    Turso মাঝে মাঝে সাড়া দেয় না (ফ্রি টিয়ার/নেটওয়ার্ক) — তখন লোকাল
-    JSON-ই ভরসা। save_data JSON-এ আগেই লেখে, তাই JSON কখনো Turso-র
-    চেয়ে পেছনে থাকে না; লগইনের পাসওয়ার্ড যাচাই তাই আর Turso-র
-    মর্জির ওপর নির্ভর করে না — আগের পাসওয়ার্ডটাই আবার চলে।"""
+    """Turso থাকলে Turso থেকে, না থাকলে শেষ ভালো ডেটা, তারপর
+    stories.json থেকে — একই আকারে। Turso মাঝে মাঝে সাড়া দেয় না
+    (ফ্রি টিয়ার/নেটওয়ার্ক) — তখন লোকাল ফলব্যাকই ভরসা।
+    save_data JSON-এ আগেই লেখে, তাই JSON কখনো Turso-র চেয়ে পেছনে
+    থাকে না। Turso-ও নেই আর ফলব্যাকও খালি হলে (যেমন রিডিপ্লয়ের পর
+    stories.json মুছে গেলে) খালি ডেটা ফেরত দেওয়া হয় না —
+    DataUnavailable ওঠে, যাতে লগইন ভুল পাসওয়ার্ড না দেখায়।"""
+    global _LAST_GOOD_DATA
     if USE_TURSO:
         try:
             data = _turso_load()
         except Exception as exc:
-            app.logger.warning("Turso পড়া যায়নি, লোকাল JSON ব্যবহার হচ্ছে (%s)", exc)
-            data = _load_json()
+            app.logger.warning("Turso পড়া যায়নি, লোকাল ফলব্যাক ব্যবহার হচ্ছে (%s)", exc)
+            if _LAST_GOOD_DATA is not None:
+                data = copy.deepcopy(_LAST_GOOD_DATA)
+            else:
+                data = _load_json()
+            if _data_is_empty(data):
+                raise DataUnavailable("Turso বন্ধ, ফলব্যাক খালি")
+        else:
+            _LAST_GOOD_DATA = copy.deepcopy(data)
     else:
         data = _load_json()
     _attach_author_photos(data)
@@ -930,6 +963,7 @@ def save_data(data):
     তারপর ভুলটা আবার ওপরে তোলা হয়, যাতে কোনো রুট 'জমা হয়েছে' বলে
     ভুল সাফল্য না দেখায়। JSON জমা হয়ে Turso ব্যর্থ হলে ভুল তোলাই হয় —
     JSON কপি ডিস্কে নিরাপদ থাকে, ৫ মিনিটের সিংক সেটা Turso-তে তুলবে।"""
+    global _LAST_GOOD_DATA
     for s in data.get("stories", []):
         s.pop("author_photo", None)  # জোড়া লাগানো ছবি জমা হয় না
     try:
@@ -937,6 +971,8 @@ def save_data(data):
         if USE_TURSO:
             with _BACKUP_LOCK:
                 _turso_save(data)
+        # জমা হয়ে গেছে — এটাই এখন শেষ ভালো ডেটা, ফলব্যাক তাজা রাখো।
+        _LAST_GOOD_DATA = copy.deepcopy(data)
     except Exception as exc:
         app.logger.error("save_data ব্যর্থ (%s): %s",
                          "JSON + Turso" if USE_TURSO else "stories.json", exc)
@@ -1114,14 +1150,18 @@ def _admin_password_ok(password):
     """প্যানেলে বদলানো পাসওয়ার্ড → env var → ডিফল্ট — এই ক্রমে যাচাই।
     একটা মিললেই ঢুকতে দাও: সেটিংসে জমে থাকা হ্যাশ না মিললে আগের
     কোড সেখানেই থেমে যেত, env-র আসল পাসওয়ার্ডও আর চেষ্টা হতো না।
-    ডিফল্ট শুধু তখনই চলে যখন সেটিংসে কোনো হ্যাশ নেই আর env-ও বসানো
-    নেই — আসল পাসওয়ার্ড বসে গেলে ডিফল্ট আর কাজ করে না।"""
+    ডিফল্ট শুধু তখনই চলে যখন লোড সফল হয়েছে আর সেটিংসে সত্যিই
+    কোনো হ্যাশ নেই — লোড ব্যর্থ হলে (DataUnavailable) ডিফল্ট চেষ্টা
+    হয় না, ভুলটা ওপরে ওঠে যাতে লগইন নরম বার্তা দেখাতে পারে।"""
     if not password:
         return False
     try:
         data = load_data()
+    except DataUnavailable:
+        raise
     except Exception:
         data = None
+    load_ok = data is not None
     has_hash = False
     if data:
         h = (data.get("settings", {}).get("admin_password_hash") or "").strip()
@@ -1132,7 +1172,7 @@ def _admin_password_ok(password):
     if ADMIN_PASSWORD_ENV:
         if secrets.compare_digest(password, ADMIN_PASSWORD_ENV):
             return True
-    elif not has_hash:
+    elif load_ok and not has_hash:
         return secrets.compare_digest(password, _DEFAULT_ADMIN_PASSWORD)
     return False
 
@@ -1535,8 +1575,9 @@ body {
 }
 a { color: var(--rose); text-decoration: none; }
 
-/* ——— মাথা: পাতলা, হালকা — শুধু শিরোনাম আর নিচে একটা চিকন রেখা ——— */
-header { text-align: center; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #fdeef1 0%, var(--blush) 100%); }
+/* ——— মাথা: আলাদা ব্যান্ড নয় — "শব্দের শহর" শিরোনামটাই হেডার; হেডার আর
+   বডি একটাই জমিন (গেটওয়ের masthead-এর মতো), কোনো সাদা/আলাদা ব্যান্ড নেই ——— */
+header { text-align: center; padding: 16px 16px 12px; background: transparent; border-bottom: none; }
 header h1 { display: inline; margin: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: .3px; line-height: 1.3; color: var(--rose); }
 header h1 a { color: inherit; text-decoration: none; }
 .head-meta { text-align: center; font-size: .82rem; color: var(--muted); padding: 2px 16px 10px; }
@@ -2413,6 +2454,31 @@ button:active, .btn:active { transform: translateY(0); }
   .replies, .reply-form { margin-left: 34px; }
 }
 .comment .cbubble { box-shadow: 0 1px 3px rgba(142,42,70,.06); }
+/* ——— চিঠি — কাগজের চিঠির মতো: খাম-সাদা কাগজ, ভেতরে চিকন দ্বিতীয়
+   রেখা, গোলাপি মোম-সিল; উত্তরটা নিচে ব্লাশ রঙের উত্তর-স্লিপে। ——— */
+.letter-count { margin-left: auto; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: var(--rose); color: #fff; font-size: .85rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.letter-stack { display: grid; gap: 16px; }
+.letter-paper { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 6px 18px 18px 18px; padding: 18px; box-shadow: 0 10px 28px rgba(142,42,70,.10); }
+.letter-paper::before { content: ""; position: absolute; inset: 6px; border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; pointer-events: none; }
+.letter-seal { position: absolute; top: 14px; right: 14px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--rose-soft), var(--rose) 55%, var(--rose-deep)); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(142,42,70,.35), inset 0 0 0 2px rgba(255,255,255,.28); }
+.letter-seal svg { width: 18px; height: 18px; }
+.letter-head { position: relative; z-index: 1; display: flex; gap: 12px; align-items: center; padding-right: 50px; }
+.letter-head .avatar { flex: none; width: 40px; height: 40px; }
+.letter-who { min-width: 0; }
+.letter-who b { color: var(--rose); }
+.letter-who .meta { display: block; }
+.letter-text { position: relative; z-index: 1; margin: 14px 0 0; font-size: 1rem; line-height: 1.9; color: var(--ink); white-space: pre-wrap; overflow-wrap: break-word; }
+.letter-reply { position: relative; z-index: 1; margin: 16px 0 0; padding: 12px 14px; background: var(--blush-2); border-radius: 4px 14px 14px 14px; }
+.letter-reply b { color: var(--rose); }
+.letter-reply p { margin: 3px 0 0; line-height: 1.8; white-space: pre-wrap; overflow-wrap: break-word; }
+.letter-reply-form { position: relative; z-index: 1; margin: 16px 0 0; }
+.letter-empty { text-align: center; padding: 30px 18px 26px; background: var(--card); border: 1px dashed var(--line); border-radius: 18px; color: var(--muted); }
+.letter-empty .letter-seal { position: static; margin: 0 auto 10px; }
+.letter-empty p { margin: 0; }
+@media (max-width: 520px) {
+  .letter-paper { padding: 16px 14px 14px; }
+  .letter-head { padding-right: 48px; }
+}
 .list .cmt { padding: 18px 0; }
 @media (max-width: 520px) {
   .hero { padding: 24px 18px 20px; border-radius: 20px; }
@@ -4738,6 +4804,7 @@ def login():
         return redirect(url_for("home"))
     username = ""
     login_err = ""
+    login_unavailable = False
     if request.method == "POST":
         username = (request.form.get("username") or "").strip()
         password = request.form.get("password") or ""
@@ -4748,45 +4815,60 @@ def login():
         # অ্যাডমিন ও লেখক — দুজনের লগইনই একসঙ্গে ভেঙে দিত।
         # ভুল পাসওয়ার্ড দুই শাখাতেই ব্যর্থ হয়, তাই ভূমিকা গুলিয়ে
         # যাওয়ার সুযোগ নেই।
-        if email_l == admin_email().lower() or email_l == ADMIN_USERNAME.lower():
-            # অ্যাডমিন ইমেইল (প্যানেলে বদলানো বা ডিফল্ট) — অ্যাডমিন
-            # যাচাই আগে।
-            if _admin_password_ok(password):
-                session.clear()
-                session["user_id"] = "admin"
-                session["role"] = "admin"
-                session["user_email"] = username
-                session["writer_name"] = "অ্যাডমিন"
+        # Turso মাঝে মাঝে সাড়া দেয় না — তখন ডেটা পাওয়া যায়নি বলে
+        # নরম বার্তা দেখাও, ভুল পাসওয়ার্ড বলে নয়। একবার আবার চেষ্টা
+        # করে (১ সেকেন্ড থেমে) তারপর হার মানো।
+        for _login_try in (1, 2):
+            try:
+                if email_l == admin_email().lower() or email_l == ADMIN_USERNAME.lower():
+                    # অ্যাডমিন ইমেইল (প্যানেলে বদলানো বা ডিফল্ট) — অ্যাডমিন
+                    # যাচাই আগে।
+                    if _admin_password_ok(password):
+                        session.clear()
+                        session["user_id"] = "admin"
+                        session["role"] = "admin"
+                        session["user_email"] = username
+                        session["writer_name"] = "অ্যাডমিন"
+                        try:
+                            _d = load_data()
+                            session["writer_photo"] = (_d.get("settings", {}).get("admin_photo") or "")
+                        except Exception:
+                            session["writer_photo"] = ""
+                        session.permanent = True
+                        return redirect(request.args.get("next") or url_for("home"))
+                    app.logger.warning("লগইন ব্যর্থ: অ্যাডমিন শাখা")
                 try:
-                    _d = load_data()
-                    session["writer_photo"] = (_d.get("settings", {}).get("admin_photo") or "")
+                    data = load_data()
+                except DataUnavailable:
+                    raise
                 except Exception:
-                    session["writer_photo"] = ""
-                session.permanent = True
-                return redirect(request.args.get("next") or url_for("home"))
-            app.logger.warning("লগইন ব্যর্থ: অ্যাডমিন শাখা")
-        try:
-            data = load_data()
-        except Exception:
-            data = None
-        u = find_user(data, username) if data else None
-        if (u and u.get("active", True) and u.get("password_hash")
-                and check_password_hash(u["password_hash"], password)):
-            session.clear()
-            session["user_id"] = u["id"]
-            session["role"] = "writer"
-            session["user_email"] = username
-            session["writer_name"] = u.get("name", "")
-            session["writer_photo"] = u.get("photo", "")
-            session.permanent = True
-            return redirect(request.args.get("next") or url_for("home"))
-        if u is None:
-            app.logger.warning("লগইন ব্যর্থ: লেখক খুঁজে পাওয়া যায়নি")
-        elif not u.get("active", True):
-            app.logger.warning("লগইন ব্যর্থ: লেখক নিষ্ক্রিয়")
-        else:
-            app.logger.warning("লগইন ব্যর্থ: লেখকের পাসওয়ার্ড মেলেনি")
-        login_err = "ইমেইল বা পাসওয়ার্ড ঠিক নয়"
+                    data = None
+                u = find_user(data, username) if data else None
+                if (u and u.get("active", True) and u.get("password_hash")
+                        and check_password_hash(u["password_hash"], password)):
+                    session.clear()
+                    session["user_id"] = u["id"]
+                    session["role"] = "writer"
+                    session["user_email"] = username
+                    session["writer_name"] = u.get("name", "")
+                    session["writer_photo"] = u.get("photo", "")
+                    session.permanent = True
+                    return redirect(request.args.get("next") or url_for("home"))
+                if u is None:
+                    app.logger.warning("লগইন ব্যর্থ: লেখক খুঁজে পাওয়া যায়নি")
+                elif not u.get("active", True):
+                    app.logger.warning("লগইন ব্যর্থ: লেখক নিষ্ক্রিয়")
+                else:
+                    app.logger.warning("লগইন ব্যর্থ: লেখকের পাসওয়ার্ড মেলেনি")
+                login_err = "ইমেইল বা পাসওয়ার্ড ঠিক নয়"
+                break
+            except DataUnavailable:
+                app.logger.warning("লগইন: ডেটা পাওয়া যায়নি (চেষ্টা %s)", _login_try)
+                if _login_try == 2:
+                    login_err = "একটু পরে আবার চেষ্টা করো"
+                    login_unavailable = True
+                    break
+                time.sleep(1)
     nxt = request.args.get("next") or ""
     body = f"""
 <div class="card login-card">
@@ -4803,6 +4885,8 @@ def login():
   <p class="empty" style="margin-top:18px">লেখক হতে চান? <a href="/join">আবেদন করুন</a></p>
 </div>
 """
+    if login_unavailable:
+        return page("লগইন", "/login", body, bare=True), 503
     return page("লগইন", "/login", body, bare=True)
 
 
@@ -5763,7 +5847,13 @@ def admin_settings():
         new_email = (request.form.get("email") or "").strip()
         new_pw = request.form.get("new_password") or ""
         confirm = request.form.get("confirm_password") or ""
-        if not _admin_password_ok(current):
+        try:
+            _current_ok = _admin_password_ok(current)
+        except DataUnavailable:
+            _current_ok = None
+        if _current_ok is None:
+            flash("একটু পরে আবার চেষ্টা করো")
+        elif not _current_ok:
             flash("বর্তমান পাসওয়ার্ড ঠিক নয়")
         elif new_pw and new_pw != confirm:
             flash("নতুন পাসওয়ার্ড দুবার এক হয়নি")
@@ -6489,20 +6579,25 @@ def story_detail(story_id):
     if my_letters:
         rows = ""
         for lt in my_letters:
-            reply = (f'<div class="letter-reply"><b>{escape(s.get("author", ""))}</b>'
-                     f'<p>{escape(lt.get("reply", ""))}</p>'
-                     f'<span class="meta">{escape(lt.get("reply_created", ""))}</span></div>'
+            reply = (f'<div class="letter-reply"><b>{escape(s.get("author", ""))}</b> '
+                     f'<span class="meta">{escape(lt.get("reply_created", ""))}</span>'
+                     f'<p>{escape(lt.get("reply", ""))}</p></div>'
                      if lt.get("reply") else
-                     f'<form method="post" action="/story/{s["id"]}/letter/{lt["id"]}/reply" class="cbox-body">'
+                     f'<form method="post" action="/story/{s["id"]}/letter/{lt["id"]}/reply" class="cbox-body letter-reply-form">'
                      f'<textarea name="reply" rows="2" placeholder="উত্তর লিখুন…" aria-label="উত্তর" required></textarea>'
                      f'<div class="cbox-foot"><button type="submit">উত্তর পাঠান</button></div></form>')
-            rows += (f'<div class="cmt"><div class="comment">{commenter_avatar(lt.get("reader_name", ""))}'
-                     f'<div class="cbody"><div class="cbubble">{LETTER_ICON} '
-                     f'<b>{escape(lt.get("reader_name", "পাঠক"))}</b> '
-                     f'<span class="meta">{escape(lt.get("created", ""))}</span>'
-                     f'<p>{escape(lt.get("text", ""))}</p></div>{reply}</div></div></div>')
+            rows += (f'<article class="letter-paper">'
+                     f'<span class="letter-seal">{LETTER_ICON}</span>'
+                     f'<div class="letter-head">{commenter_avatar(lt.get("reader_name", ""))}'
+                     f'<div class="letter-who"><b>{escape(lt.get("reader_name", "পাঠক"))}</b>'
+                     f'<span class="meta">{escape(lt.get("created", ""))}</span></div></div>'
+                     f'<p class="letter-text">{escape(lt.get("text", ""))}</p>{reply}</article>')
+        letters_html = (f'<div class="sec"><span>চিঠি</span><span class="letter-count">{bn_num(len(my_letters))}</span></div>'
+                        '<div class="letter-stack">' + rows + '</div>')
+    else:
         letters_html = ('<div class="sec"><span>চিঠি</span></div>'
-                        '<div class="card list">' + rows + '</div>')
+                        f'<div class="letter-empty"><span class="letter-seal">{LETTER_ICON}</span>'
+                        '<p>এখনো কোনো চিঠি আসেনি</p></div>')
     _me_name, _me_role = _commenter_role(s)
     _me_photo = ""
     if _me_role in ("writer", "admin"):
