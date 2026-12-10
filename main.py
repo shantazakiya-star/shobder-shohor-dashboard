@@ -5215,6 +5215,9 @@ _PUBLIC_ENDPOINTS = {"health", "api_ads", "api_stories", "api_story_view",
                     # গেটওয়ে থেকে পাঠকের মন্তব্য — নাম-মাত্র, অ্যাকাউন্ট
                     # ছাড়া (api_story_comment-এর ডকস্ট্রিং দেখো)।
                     "api_story_comment",
+                    # গেটওয়ে থেকে পাঠকের প্রতিক্রিয়া — নাম-মাত্র,
+                    # অ্যাকাউন্ট ছাড়া।
+                    "api_story_react",
                     "uploaded_file", "advertise",
                     "join", "login", "logout", "static"}
 
