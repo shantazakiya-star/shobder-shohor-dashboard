@@ -460,14 +460,13 @@ def _reactions_of(s):
     try:
         like = int(r.get("like", 0) or 0)
         love = int(r.get("love", 0) or 0)
-        care = int(r.get("care", 0) or 0)
         sad = int(r.get("sad", 0) or 0)
         haha = int(r.get("haha", 0) or 0)
     except (TypeError, ValueError):
-        like, love, care, sad, haha = 0, 0, 0, 0, 0
-    if like == 0 and love == 0 and care == 0 and sad == 0 and haha == 0:
+        like, love, sad, haha = 0, 0, 0, 0
+    if like == 0 and love == 0 and sad == 0 and haha == 0:
         like = int(s.get("likes", 0) or 0)
-    return {"like": like, "love": love, "care": care, "sad": sad, "haha": haha}
+    return {"like": like, "love": love, "sad": sad, "haha": haha}
 
 
 def _reaction_names_of(s):
@@ -483,8 +482,61 @@ def _reaction_names_of(s):
         _v = r.get(_k) or []
         if not isinstance(_v, list):
             _v = []
-        out[_k] = [str(x).strip() for x in _v if str(x).strip()]
+        out[_k] = [_rn_display(x) for x in _v if _rn_display(x)]
     return out
+
+
+def _rn_key(entry):
+    """reaction_names-এর এন্ট্রি থেকে ডিডুপ চাবি — পুরনো সাদা নামও চলে।"""
+    e = str(entry or "").strip()
+    if e.startswith("n:") or e.startswith("r:"):
+        return e
+    return "n:" + e if e else ""
+
+
+def _rn_display(entry):
+    """কে কী দিয়েছে — দেখানোর নাম। বেনামে পাঠকের চাবি (r:…) দেখায় না।"""
+    e = str(entry or "").strip()
+    if e.startswith("n:"):
+        return e[2:]
+    if e.startswith("r:"):
+        return ""
+    return e
+
+
+def _reaction_key_present(s, kind, key):
+    rn = s.get("reaction_names") or {}
+    if not isinstance(rn, dict):
+        return False
+    v = rn.get(kind) or []
+    if not isinstance(v, list):
+        return False
+    return key in [_rn_key(x) for x in v if str(x).strip()]
+
+
+def _apply_reaction(s, kind, key):
+    """প্রতিক্রিয়া বসানো (set) — একই চাবি এক গল্পে একটাই প্রতিক্রিয়া
+    রাখতে পারে; আগের ধরন থাকলে সরে নতুনটায় যায়; kind খালি হলে শুধু
+    সরিয়ে নেওয়া হয়। ফেরত: নতুন reactions dict।"""
+    kinds = ("love", "like", "sad", "haha")
+    r = _reactions_of(s)
+    rn = s.get("reaction_names") or {}
+    if not isinstance(rn, dict):
+        rn = {}
+    for _k in kinds:
+        _v = rn.get(_k) or []
+        rn[_k] = [_rn_key(x) for x in _v if str(x).strip()] if isinstance(_v, list) else []
+    for _k in kinds:
+        while key in rn[_k]:
+            rn[_k].remove(key)
+            r[_k] = max(0, int(r.get(_k, 0) or 0) - 1)
+    if kind in kinds:
+        rn[kind].append(key)
+        r[kind] = int(r.get(kind, 0) or 0) + 1
+    s["reactions"] = {k: int(r.get(k, 0) or 0) for k in kinds}
+    s["reaction_names"] = rn
+    s["likes"] = sum(s["reactions"].values())
+    return s["reactions"]
 
 
 def _reactor_name():
@@ -1025,9 +1077,21 @@ def backup_sync_to_turso():
                 "skipped_reason": "turso_off", "counts": {}}
     with _BACKUP_LOCK:
         try:
-            data = _load_json()
+            # FIX (ব্যাকআপ): আসল তথ্য Turso-তে — লোকাল stories.json
+            # Render-এ রিডিপ্লয়ে মুছে যায় (repo-তেও নেই, .gitignore-এ
+            # আছে), তাই শুধু JSON পড়লে ডিপ্লয়ের পর প্রতিবার "খালি"
+            # ধরে ব্যাকআপ ব্যর্থ হতো (json_empty), আর পুরনো JSON
+            # থাকলে turso_ahead-এ আটকাত। এখন Turso থেকে পড়া হয়
+            # (না পেলে JSON ফলব্যাক), আর লোকাল কপিটাও তাজা করে রাখা
+            # হয় — যাতে Turso না পেলে লগইনের হ্যাশসহ ফলব্যাক ডেটাও
+            # পুরনো না থাকে। লেখা একই — Turso-তে আগের ডেটাই আবার
+            # লেখা হয়, তাই ডুপ্লিকেট/মোছার ভয় নেই।
+            data = load_data()
+            for s in data.get("stories", []):
+                s.pop("author_photo", None)  # লোডে জোড়া লাগানো ছবি জমা হয় না
+            _save_json(data)
         except Exception as exc:
-            app.logger.error("ব্যাকআপ সিংক: stories.json পড়া যায়নি (%s)", exc)
+            app.logger.error("ব্যাকআপ সিংক: ডেটা পড়া/লেখা যায়নি (%s)", exc)
             return {"ok": False, "synced": False,
                     "skipped_reason": "json_read_failed", "counts": {}}
         counts = _backup_counts(data)
@@ -1729,7 +1793,10 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 .card-footer { display: flex; align-items: center; gap: 22px; margin-top: 12px; padding: 8px 10px 0; border-top: 1px solid var(--line); }
 .card-footer .react-wrap { gap: 4px; }
 .react-count { background: none; border: none; box-shadow: none; padding: 6px 2px; margin: 0; min-height: 0; font: inherit; font-size: .92rem; font-weight: 700; color: var(--her-pink); cursor: pointer; }
-.react-count:hover, .react-count:active { color: var(--purple); transform: none; box-shadow: none; }
+.feed-more { background: none; border: none; padding: 0; margin: 2px 0 0; font: inherit; font-weight: 700; color: var(--her-pink); cursor: pointer; }
+.feed-more:hover, .feed-more:active { background: none; color: var(--purple); box-shadow: none; transform: none; }
+.feed-full p { margin: 0 0 10px; }
+.react-count:hover, .react-count:active { color: var(--purple); background: none; transform: none; box-shadow: none; }
 .card-ic { display: inline-flex; align-items: center; gap: 5px; color: var(--her-pink); text-decoration: none; font-size: .92rem; font-weight: 600; }
 .card-ic svg { width: 20px; height: 20px; display: block; }
 .card-ic b { font-weight: 700; color: var(--her-pink); }
@@ -3888,6 +3955,7 @@ CROP_JS = """
         || active.querySelector('input[name="photo_file"]')
         || active.querySelector('input[type="file"]');
       if (fi) {
+        fi._cropSaved = true;
         fi.files = dt.files;
         try { fi.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
       }
@@ -3895,11 +3963,14 @@ CROP_JS = """
       if (rem) rem.value = '';
       var url = URL.createObjectURL(blob);
       active.setAttribute('data-photo', url);
-      setAvatar(url);
+      // প্রোফাইল ড্রপডাউন থেকে ক্রপ করলে সঙ্গে সঙ্গে সংরক্ষণ হয় — ছবি
+      // সার্ভার জমা নিশ্চিত করার পরেই (পাতা নতুন করে লোডে) দেখাবে, আগের
+      // অনুমান-ছবি নয়। /join-এডিটে প্রিভিউ সঙ্গে সঙ্গে বদলায়।
+      var pf = active.closest('#profileDrop form');
+      if (!pf) setAvatar(url);
       closeCrop();
       // প্রোফাইল ড্রপডাউন থেকে ক্রপ করলে সঙ্গে সঙ্গে সংরক্ষণ হয় —
       // আর কোনো বোতাম চাপতে হয় না।
-      var pf = active.closest('#profileDrop form');
       if (pf) pf.submit();
     });
   }
@@ -3970,6 +4041,9 @@ CROP_JS = """
     var browseIn = c.querySelector('.crop-browse');
     var pick = function (input) {
       input.addEventListener('change', function () {
+        /* saveCrop-এর কাটা ছবি বসানো — এটা আসল বাছাই নয়, ফাইল
+           মুছে ক্রপার আবার খুললে চলবে না; ফাইলটা জমার জন্য থাকে। */
+        if (input._cropSaved) { input._cropSaved = false; return; }
         var f = input.files && input.files[0];
         input.value = '';
         if (f) loadFile(f);
@@ -4134,11 +4208,25 @@ REACT_JS = """
     box.innerHTML = html;
   }
   document.querySelectorAll('.react-wrap').forEach(function (wrap) {
+    var ic0 = wrap.querySelector('[data-react-ic]');
+    if (ic0) wrap.dataset.offIcon = ic0.innerHTML;
     applySaved(wrap);
     var sid = wrap.getAttribute('data-story');
     wrap.querySelectorAll('[data-react-pick]').forEach(function (b) {
       b.addEventListener('click', function () {
-        try { localStorage.setItem(KEY + sid, b.getAttribute('data-react-pick')); } catch (e) {}
+        var kind = b.getAttribute('data-react-pick');
+        var prev = null;
+        try { prev = localStorage.getItem(KEY + sid); } catch (e) {}
+        var f = b.closest('form');
+        var ki = f ? f.querySelector('input[name="kind"]') : null;
+        if (prev === kind) {
+          /* একইটা আবার — তুলে নেওয়া */
+          try { localStorage.removeItem(KEY + sid); } catch (e) {}
+          if (ki) ki.value = '';
+        } else {
+          try { localStorage.setItem(KEY + sid, kind); } catch (e) {}
+          if (ki) ki.value = kind;
+        }
       });
     });
     /* প্রতিক্রিয়া জমা — পাতা না বদলে, সঙ্গে সঙ্গে। না হলে
@@ -4154,7 +4242,12 @@ REACT_JS = """
           credentials: 'same-origin'
         }).then(function (r) { return r.json(); }).then(function (d) {
           if (d && d.ok) {
-            setPicked(wrap, d.kind || kind);
+            if (d.kind) { setPicked(wrap, d.kind); }
+            else {
+              var ic2 = wrap.querySelector('[data-react-ic]');
+              if (ic2 && wrap.dataset.offIcon) ic2.innerHTML = wrap.dataset.offIcon;
+              ['love', 'like', 'sad', 'haha'].forEach(function (k) { wrap.classList.remove('reacted-' + k); });
+            }
             var total = wrap.querySelector('.react-count');
             if (total) total.textContent = bn(d.likes || 0);
             renderCounts(wrap, d.reactions || {});
@@ -4193,7 +4286,17 @@ REACT_JS = """
           e.stopPropagation();
           return;
         }
-        try { localStorage.setItem(KEY + sid, 'like'); } catch (err) {}
+        var prev = null;
+        try { prev = localStorage.getItem(KEY + sid); } catch (err) {}
+        var f = btn.closest('form');
+        var ki = f ? f.querySelector('input[name="kind"]') : null;
+        if (prev === 'like') {
+          try { localStorage.removeItem(KEY + sid); } catch (err) {}
+          if (ki) ki.value = '';
+        } else {
+          try { localStorage.setItem(KEY + sid, 'like'); } catch (err) {}
+          if (ki) ki.value = 'like';
+        }
       });
     }
   });
@@ -5287,11 +5390,29 @@ def _earn_settings(data):
             "site_share_rate": _f("site_share_rate", EARNINGS_SITE_SHARE_RATE)}
 
 
+def _ad_is_live(a, today=None):
+    """বিজ্ঞাপন চলছে কিনা — চালু ফ্ল্যাগ + মেয়াদ (end_date) দুটোই।
+    মেয়াদ শেষ (end_date < আজ) হলে আর চলমান নয়।"""
+    if not a.get("active"):
+        return False
+    ed = (a.get("end_date") or "").strip()
+    if not ed:
+        return True
+    if today is None:
+        today = datetime.now().strftime("%Y-%m-%d")
+    return ed >= today
+
+
 def _earnings(data, stories):
     """মোট বিজ্ঞাপন আয় → ভ্যাট → ওয়েবসাইটের ভাগ → বাকিটা ভিউ অনুযায়ী।
     হার ০ হলে মোট আয় ০ — কোনো অঙ্ক বানানো হয় না। আজকের ভাগও একই
-    নিয়মে, শুধু আজকের ভিউ থেকে।"""
+    নিয়মে, শুধু আজকের ভিউ থেকে। বিজ্ঞাপন একটাও না চললে আয় ৳০ —
+    ভিউ যতই থাকুক, হার যতই থাকুক।"""
     cfg = _earn_settings(data)
+    if not any(_ad_is_live(a) for a in data.get("ads", [])):
+        return {"total": 0.0, "vat": 0.0, "site": 0.0, "rest": 0.0,
+                "shares": {}, "today_total": 0.0, "today_shares": {},
+                "rate_set": cfg["ad_rate"] > 0, "cfg": cfg}
     total_views = sum(int(s.get("views", 0) or 0) for s in stories)
     total = total_views * cfg["ad_rate"] / 1000.0 if cfg["ad_rate"] > 0 else 0.0
     vat = total * cfg["vat_rate"]
@@ -5379,7 +5500,7 @@ def _writer_card_photo_html(u):
 def _writer_mini_card_html(u, data):
     """SVG-নকশার মিনি কার্ড — /writers আর অ্যাডমিন হোমের সব লেখক
     সেকশন, দুটোতেই হুবহু একই নকশা। সংখ্যা আসল (ভিউ প্রথম, গল্প
-    দ্বিতীয়); কার্ডের ভিউতে শুধু সংখ্যা, প্রোফাইলের মতো 'ভিউ' শব্দ নেই।"""
+    দ্বিতীয়, লাইক তৃতীয়); কার্ডের ভিউতে শুধু সংখ্যা, প্রোফাইলের মতো 'ভিউ' শব্দ নেই।"""
     st = _writer_stats(data, u.get("name", ""))
     active = u.get("active", True)
     views_stat = f'<span class="wc-stat">{ICON_INSTAGRAM}<b>{_compact_num(st["views"])}</b></span>'
@@ -5390,7 +5511,7 @@ def _writer_mini_card_html(u, data):
         f'{VERIFIED_BADGE_SVG if active else ""}'
         f'<a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a></div>'
         f'<div class="wc-email">{escape(u.get("username", ""))}</div>'
-        f'<div class="wc-stats">{views_stat}<span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b></span></div></article>'
+        f'<div class="wc-stats">{views_stat}<span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b></span><span class="wc-stat">{ICON_REACT_LIKE}<b>{_compact_num(st["likes"])}</b></span></div></article>'
     )
 
 
@@ -5664,7 +5785,8 @@ def writer_profile(user_id):
   <a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a></div>
   <div class="wc-email">{escape(u.get("username", ""))}</div>
   <div class="wc-stats">{views_stat}
-    <span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b> গল্প</span></div>
+    <span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b> গল্প</span>
+    <span class="wc-stat">{ICON_REACT_LIKE}<b>{_compact_num(st["likes"])}</b> লাইক</span></div>
 </div>
 {_admin_tools}
 <div class="sec"><span>গল্প</span></div>
@@ -5818,6 +5940,7 @@ def my_profile():
             flash(_upload_error_message(up_err))
             return redirect(url_for("home"))
         else:
+            flash("ছবিটি ওঠেনি, আবার চেষ্টা করো")
             return redirect(url_for("home"))
         save_data(data)
         session["writer_photo"] = settings.get("admin_photo", "")
@@ -5836,6 +5959,7 @@ def my_profile():
             flash(_upload_error_message(up_err))
             return redirect(url_for("home"))
         else:
+            flash("ছবিটি ওঠেনি, আবার চেষ্টা করো")
             return redirect(url_for("home"))
         save_data(data)
         session["writer_photo"] = u["photo"]
@@ -5925,8 +6049,8 @@ def admin_home(data):
     এক জায়গায়: সব লেখক (প্রোফাইল), সাম্প্রতিক গল্প, সেরা গল্প,
     চলমান বিজ্ঞাপন। কার্ড সেকশনগুলো একই ব্যবস্থা: ৩ কার্ড সরাসরি
     পাতার জমিনে, নিচে ডান পাশে শুধু ছোট্ট তীর। কোনো সংখ্যা বানানো
-    হয় না: ০ হলে ০-ই দেখায়। বিজ্ঞাপনের মেয়াদোত্তীর্ণের তারিখ
-    ডেটায় নেই, তাই "শীঘ্রই শেষ" দেখানো হয় না — শুধু চালু + শুরুর তারিখ।"""
+    হয় না: ০ হলে ০-ই দেখায়। মেয়াদ শেষ (end_date < আজ) বিজ্ঞাপন
+    চলমান নয় — চলমান বিজ্ঞাপনে গোনা হয় না, কার্ডেও আসে না।"""
     today = datetime.now().strftime("%Y-%m-%d")
     stories = data.get("stories", [])
     apps = sorted(data.get("writer_applications", []),
@@ -5938,7 +6062,7 @@ def admin_home(data):
     users = sorted(data.get("users", []),
                    key=lambda u: (-_writer_stats(data, u.get("name", ""))["stories"],
                                   (u.get("name") or "").lower()))
-    ads = sorted([a for a in data.get("ads", []) if a.get("active")],
+    ads = sorted([a for a in data.get("ads", []) if _ad_is_live(a, today)],
                  key=lambda a: (a.get("created", ""), a.get("id", 0)), reverse=True)
     try:
         rate_set = float(data.get("settings", {}).get("ad_rate") or 0) > 0
@@ -6063,7 +6187,8 @@ def admin_home(data):
     # + লেখকভিত্তিক আয়। হার ঠিক না হলে সব ৳০ — কিছু বানানো হয় না।
     total = er["total"]
     fees = er["vat"] + er["site"]
-    end_bal = max(0.0, total - fees)
+    start_bal = 0.0  # আগের হিসাবের জের — এখনো জমে না, তাই ৳০
+    end_bal = max(0.0, start_bal + total - fees)
     rate = er["cfg"]["ad_rate"]
     rate_txt = (_taka(rate) + " / ১০০০ ভিউ") if rate > 0 else "৳—"
     fees_txt = ("−" + _taka(fees)) if fees > 0 else _taka(0)
@@ -6104,14 +6229,14 @@ def admin_home(data):
         )
     earn_card = (
         '<section class="adm-sec"><div class="adm-sec-head"><h3>আয়ের হিসাব</h3>'
-        '<span class="adm-count-pill">এই মাস</span>' + rate_tag + '</div>'
+        '<span class="adm-count-pill">সবসময়</span>' + rate_tag + '</div>'
         '<div class="earn-hero"><span class="eh-lbl">মোট আয়</span>'
         f'<b class="eh-amt">{_taka(total)}</b>'
         + (f'<span class="eh-sub">প্রতি ১০০০ ভিউ {rate_txt}</span>' if rate > 0 else '')
         + '</div>'
         + zero_line + chips
         + '<div class="earn-month">'
-        f'<div class="adm-split"><span>শুরুর ব্যালেন্স</span><b>{_taka(0)}</b></div>'
+        f'<div class="adm-split"><span>শুরুর ব্যালেন্স</span><b>{_taka(start_bal)}</b></div>'
         f'<div class="adm-split"><span>মোট আয়</span><b>{_taka(total)}</b></div>'
         f'<div class="adm-split"><span>ফি ও ভ্যাট</span><b>{fees_txt}</b></div>'
         f'<div class="adm-split"><span>শেষ ব্যালেন্স</span><b>{_taka(end_bal)}</b></div>'
@@ -6128,8 +6253,8 @@ def admin_home(data):
         "সব লেখক", len(users), w_cards,
         "এখনো কোনো লেখক নেই।", "সবগুলো লেখক দেখুন", "/writers")
 
-    # ৭. চলমান বিজ্ঞাপন — একই কার্ড, চালু ৩টা। মেয়াদের তারিখ ডেটায়
-    # নেই, তাই "শীঘ্রই শেষ হবে" দেখানো হয় না — শুধু চালু + শুরুর তারিখ।
+    # ৭. চলমান বিজ্ঞাপন — একই কার্ড, মেয়াদ-সহ চালু ৩টা। মেয়াদ শেষ
+    # বিজ্ঞাপন এখানে আসে না (চলমান নয়)।
     ads_card = _adm_sec_html(
         "চলমান বিজ্ঞাপন", len(ads),
         "".join(_adm_ad_card_html(a) for a in ads[:3]),
@@ -6201,13 +6326,32 @@ def home():
     # ফিড — একটাই কলাম (গেটওয়ের ফিডের মতো), সব গল্প নতুন থেকে পুরনো।
     # হিরো আর ৩-কলামের সারি নেই। প্রিভিউ ২ লাইন, ছবির কিনারা পর্যন্ত
     # ভরে; লাইন ১-এ গল্পের নিজের লেখা (কপি-নোটিশ নয় — নোটিশ গল্পের
-    # পাতায় থাকে)। "আরও পড়ুন" নেই — শিরোনাম/ছবিতে চাপ দিলে গল্প খোলে।
+    # পাতায় থাকে)। আরও পড়ুনে প্রথম পর্বের পুরো লেখা খোলে, ডাবল-ক্লিকেও;
+    # কমেন্ট থ্রেড + উত্তর + মন্তব্য-ঘর — গল্পের পাতার মতোই, শেয়ার আর
+    # আমার তাক বোতাম নেই।
     me = writer_name() if (session_user() and not is_admin()) else ""
+    author_gender = next((u.get("gender", "") for u in data.get("users", [])
+                          if (u.get("name", "") or "").strip() == (me or "").strip()), "")
     _me_photo = ((session_user() or {}).get("photo", "") or "").strip()
     feed_html = ""
     for s in ordered:
-        _prev = _feed_preview_text(s)
-        _prev_html = (f'<p class="wh-cap">{str(escape(_prev))}</p>' if _prev else "")
+        # লেখা — দুই লাইনের ঝলক + আরও পড়ুন (খুললে প্রথম পর্বের পুরো
+        # লেখা), ডাবল-ক্লিকেও খোলে/বন্ধ হয় — গেটওয়ের ফিডের মতোই।
+        _lines, _more = _excerpt_parts(s)
+        _text_html = ""
+        if _lines:
+            if _more:
+                _full_html = "".join(f'<p>{str(escape(p))}</p>' for p in _feed_preview_paras(s))
+                _text_html = (
+                    f'<div class="feed-text" ondblclick="if(event.target.closest(\'button\'))return;feedToggleText({s["id"]})">'
+                    f'<div id="feed-prev-{s["id"]}"><p class="wh-cap">{str(escape(" ".join(_lines)))}</p>'
+                    f'<button type="button" class="feed-more" onclick="feedToggleText({s["id"]}, true)">আরও পড়ুন</button></div>'
+                    f'<div id="feed-full-{s["id"]}" class="feed-full" hidden>{_full_html}'
+                    f'<button type="button" class="feed-more" onclick="feedToggleText({s["id"]}, false)">কম পড়ুন</button></div>'
+                    f'</div>'
+                )
+            else:
+                _text_html = f'<p class="wh-cap">{str(escape(" ".join(_lines)))}</p>'
         _cover = (f'<a href="/story/{s["id"]}">'
                   f'<img class="story-cover" src="{escape(cloudinary_thumb(story_cover(s), 800))}" alt="" loading="lazy"></a>'
                   if story_cover(s) else "")
@@ -6215,6 +6359,17 @@ def home():
             _head_photo = f'<img src="{escape(_me_photo)}" alt="" loading="lazy">'
         else:
             _head_photo = avatar(me or "লেখক")
+        # কমেন্ট থ্রেড + উত্তর + নিজের মন্তব্য-ঘর — গল্পের পাতার মতোই।
+        _comments_html = _comments_thread_html(s, data, author_gender, feed=True)
+        _me_name, _me_role = _commenter_role(s)
+        _me_cphoto = _comment_photo({"name": _me_name, "role": _me_role}, s, data) if _me_role in ("writer", "admin") else ""
+        _comment_form = (
+            f'<div class="cbox">{commenter_avatar(_me_name, _me_role, _me_cphoto)}'
+            f'<form method="post" action="/story/{s["id"]}/comment" class="cbox-body">'
+            f'<textarea name="text" rows="2" placeholder="মন্তব্য লিখুন…" aria-label="মন্তব্য" required></textarea>'
+            f'<div class="cbox-foot"><button type="submit">পাঠান</button></div>'
+            f'</form></div>'
+        )
         feed_html += (
             f'<article class="card feed-post wh-post">'
             f'<div class="pv-feedhead">{_head_photo}'
@@ -6223,9 +6378,30 @@ def home():
             f'<span>{escape(s.get("created", ""))}</span></div></div>'
             f'{_cover}'
             f'<h3><a href="/story/{s["id"]}">{escape(s.get("title", ""))}</a></h3>'
-            f'{_prev_html}'
+            f'{_text_html}'
             + _card_footer(s)
+            + _comments_html
+            + _comment_form
             + '</article>'
+        )
+    if feed_html:
+        feed_html += (
+            '<script>'
+            'function feedToggleText(id, open) {'
+            '  var p = document.getElementById("feed-prev-" + id);'
+            '  var f = document.getElementById("feed-full-" + id);'
+            '  if (!p || !f) return;'
+            '  var show = (open === undefined) ? f.hidden : open;'
+            '  p.hidden = show; f.hidden = !show;'
+            '}'
+            'function feedReplyTo(sid, idx, name) {'
+            '  var form = document.getElementById("reply-form-" + sid + "-" + idx);'
+            '  if (!form) return;'
+            '  var show = form.style.display === "none";'
+            '  form.style.display = show ? "" : "none";'
+            '  if (show) { var box = form.querySelector("textarea"); if (box) box.focus(); }'
+            '}'
+            '</script>'
         )
     if not feed_html:
         feed_html = (
@@ -6256,8 +6432,7 @@ def home():
         '<span class="et-amt">' + _taka(er["total"]) + '</span></div>'
         '<div class="earn-detail"><span>ভ্যাট (১৫%)</span><span>' + _taka(er["vat"]) + '</span></div>'
         '<div class="earn-detail"><span>ওয়েবসাইটের ভাগ (২০%)</span><span>' + _taka(er["site"]) + '</span></div>'
-        '<div class="earn-detail"><span>লেখিকাদের ভাগ (৬৫%)</span><span>' + _taka(er["rest"]) + '</span></div>'
-        '<div class="earn-detail earn-mine"><span>আমার ভাগ</span><span>' + _taka(_me_share) + '</span></div>'
+        '<div class="earn-detail earn-mine"><span>আমার ভাগ (৬৫%)</span><span>' + _taka(er["rest"]) + '</span></div>'
         '<div class="earn-detail"><span>আজকের আয়</span><span>' + _taka(er["today_total"]) + '</span></div>'
         '<div class="earn-detail"><span>আজকের ভাগ</span><span>' + _taka(_me_today) + '</span></div>'
         '<p class="earn-policy">মোট আয় → ওয়েবসাইট ২০% → ভ্যাট ১৫% → বাকি ৬৫% লেখিকাদের, ভিউ অনুযায়ী।</p>'
@@ -6425,156 +6600,22 @@ def comment_badge(role, gender=""):
     return ""
 
 
-def _card_footer(s):
-    """গল্প-কার্ডের ফুটার — ঠিক তিনটি: প্রতিক্রিয়া + কমেন্ট + ভিউ।
-    প্রতিটি নিজের আইকন + সংখ্যা, কোনো শব্দ নেই। প্রতিক্রিয়া চাপলে
-    Love/Like/Sad/Haha পিকার (গেটওয়েরই আইকন); সংখ্যায় চাপলে কে
-    কী দিয়েছে দেখায়। আলাদা Love-সারি নেই — Love প্রতিক্রিয়ারই
-    এক ধরন, প্রতিক্রিয়ার ভেতরেই থাকে।"""
-    r = _reactions_of(s)
-    total = r["like"] + r["love"] + r["care"] + r["sad"] + r["haha"]
-    _pick = "".join(
-        f'<form method="post" action="/story/{s["id"]}/react">'
-        f'<input type="hidden" name="kind" value="{_k}">'
-        f'<button type="submit" title="{_t}" data-react-pick="{_k}">{_ic}</button></form>'
-        for _k, _t, _ic in (("love", "Love", ICON_REACT_LOVE),
-                            ("like", "Like", ICON_REACT_LIKE),
-                            ("sad", "Sad", ICON_REACT_SAD),
-                            ("haha", "Haha", ICON_REACT_HAHA)))
-    react = (
-        f'<div class="react-wrap card-react" data-react-wrap data-story="{s["id"]}">'
-        f'<form method="post" action="/story/{s["id"]}/react" class="react-main">'
-        f'<input type="hidden" name="kind" value="like">'
-        f'<button type="submit" class="react-btn" data-react-btn aria-label="প্রতিক্রিয়া দিন">'
-        f'<span class="react-ic" data-react-ic>{ICON_REACT_LIKE_OFF}</span></button></form>'
-        f'<div class="react-picker" data-react-picker>{_pick}</div>'
-        f'<button type="button" class="react-count" data-react-who '
-        f'aria-label="কে প্রতিক্রিয়া দিয়েছে">{bn_num(total)}</button>'
-        f'<div class="react-who" data-react-who-box hidden></div></div>'
-    )
-    cmts = len(s.get("comments", []) or [])
-    comment = (f'<a class="card-ic" href="/story/{s["id"]}" aria-label="কমেন্ট">'
-               f'{COMMENT_SVG}<b>{bn_num(cmts)}</b></a>')
-    views = (f'<span class="card-ic card-views" aria-label="ভিউ">'
-             f'{ICON_INSTAGRAM}<b>{bn_num(s.get("views", 0))}</b></span>')
-    return f'<div class="card-footer">{react}{comment}{views}</div>'
-
-
-def reaction_row(s, show_comment=True):
-    """ফেসবুক-ধরনের প্রতিক্রিয়া সারি — Love/Like/Sad/Haha পিকার + সংখ্যা
-    + কমেন্ট ও শেয়ার। চাপলে Like, চেপে ধরলে/হোভারে পিকার খোলে।"""
-    r = _reactions_of(s)
-    counts = ""
-    for _kind, _ic in (("love", ICON_REACT_LOVE), ("like", ICON_REACT_LIKE),
-                       ("sad", ICON_REACT_SAD), ("haha", ICON_REACT_HAHA)):
-        if r.get(_kind):
-            counts += (f'<span class="rc">{_ic}<b>{bn_num(r[_kind])}</b></span>')
-    if not counts:
-        counts = '<span class="rc-total">০</span>'
-    _pick = "".join(
-        f'<form method="post" action="/story/{s["id"]}/react">'
-        f'<input type="hidden" name="kind" value="{_k}">'
-        f'<button type="submit" title="{_t}" data-react-pick="{_k}">{_ic}</button></form>'
-        for _k, _t, _ic in (("love", "Love", ICON_REACT_LOVE),
-                            ("like", "Like", ICON_REACT_LIKE),
-                            ("sad", "Sad", ICON_REACT_SAD),
-                            ("haha", "Haha", ICON_REACT_HAHA)))
-    _cm = (f'<button type="button" class="act-btn" data-comment-focus aria-label="কমেন্ট">'
-           f'{COMMENT_SVG}<b>{bn_num(len(s.get("comments", []) or []))}</b></button>'
-           if show_comment else "")
-    return (
-        f'<div class="post-actions"><div class="react-wrap" data-react-wrap data-story="{s["id"]}">'
-        f'<form method="post" action="/story/{s["id"]}/react" class="react-main">'
-        f'<input type="hidden" name="kind" value="like">'
-        f'<button type="submit" class="react-btn" data-react-btn aria-label="প্রতিক্রিয়া দিন">'
-        f'<span class="react-ic" data-react-ic>{ICON_REACT_LIKE_OFF}</span></button></form>'
-        f'<div class="react-picker" data-react-picker>{_pick}</div>'
-        f'<button type="button" class="react-count" data-react-who '
-        f'aria-label="কে প্রতিক্রিয়া দিয়েছে">{bn_num(r["like"] + r["love"] + r["care"] + r["sad"] + r["haha"])}</button>'
-        f'<div class="react-who" data-react-who-box hidden></div>'
-        f'<span class="react-counts">{counts}</span></div>'
-        f'{_cm}'
-        f'<button type="button" class="act-btn" data-share-link>{SHARE_SVG}শেয়ার</button></div>'
-    )
-
-
-@app.route("/story/<int:story_id>")
-def story_detail(story_id):
-    data = load_data()
-    s = get_story(data, story_id)
-    if not s:
-        return page("গল্প পাওয়া যায়নি", "/manage/stories",
-                        '<p class="empty">গল্পটি পাওয়া যায়নি।</p>', back=("/", "হোম")), 404
-    if not user_can_story(s):
-        flash("এই গল্পটি আপনার নয়")
-        return redirect(url_for("home"))
-    _count_view(data, s)
-    chapters_html = ""
-    for ch in s.get("chapters", []):
-        chapters_html += (
-            f'<div class="card read"><h3>{escape(ch["title"])}</h3>'
-            f'{_story_html(ch["text"])}'
-            f'<p class="meta">{escape(ch.get("created", ""))}</p></div>'
-        )
-    if not chapters_html:
-        chapters_html = '<p class="empty">এখনো কোনো পর্ব নেই।</p>'
-    author = (s.get("author", "") or "").strip()
-    author_gender = next(
-        (u.get("gender", "") for u in data.get("users", [])
-         if (u.get("name", "") or "").strip().lower() == author.lower()),
-        "")
-    comments_html = ""
-    cmts = s.get("comments", [])
-    for idx in sorted(range(len(cmts)), key=lambda i: (cmts[i].get("created", ""), i), reverse=True):
-        c = cmts[idx]
-        clikes = c.get("likes", 0)
-        replies_html = ""
-        for ridx, r in enumerate(c.get("replies", [])):
-            rlikes = r.get("likes", 0)
-            rname = (r.get("name", "") or "").strip() or "বেনামে"
-            replies_html += (
-                f'<div class="reply">{commenter_avatar(r.get("name", ""), r.get("role", ""), _comment_photo(r, s, data))}'
-                f'<div class="cbody"><div class="cbubble">'
-                f'<b>{escape(rname)}</b>{comment_badge(r.get("role", ""), author_gender)} '
-                f'<span class="meta">{escape(r.get("created", ""))}</span>'
-                f'<p>{escape(r["text"])}</p></div>'
-                f'<div class="c-actions">'
-                f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply/{ridx}/like">'
-                f'<button type="submit" class="mini-btn{" on" if rlikes else ""}">♥ লাইক ({bn_num(rlikes)})</button></form>'
-                f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply/{ridx}/delete" '
-                f'onSubmit="return confirm(\'এই উত্তরটি মুছে ফেলবেন?\')">'
-                f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
-                f'</div></div></div>'
-            )
-        if replies_html:
-            replies_html = f'<div class="replies">{replies_html}</div>'
-        cname = (c.get("name", "") or "").strip() or "বেনামে"
-        comments_html += (
-            f'<div class="cmt" id="comment-{idx}"><div class="comment">{commenter_avatar(c.get("name", ""), c.get("role", ""), _comment_photo(c, s, data))}'
-            f'<div class="cbody"><div class="cbubble">'
-            f'<b>{escape(cname)}</b>{comment_badge(c.get("role", ""), author_gender)} '
-            f'<span class="meta">{escape(c.get("created", ""))}</span>'
-            f'<p>{escape(c["text"])}</p></div>'
-            f'<div class="c-actions">'
-            f'<form method="post" action="/story/{s["id"]}/comment/{idx}/like">'
-            f'<button type="submit" class="mini-btn{" on" if clikes else ""}">♥ লাইক ({bn_num(clikes)})</button></form>'
-            f'<button type="button" class="mini-btn" onclick="replyTo({idx}, {json.dumps(cname, ensure_ascii=False)})">উত্তর</button>'
-            f'<form method="post" action="/story/{s["id"]}/comment/{idx}/delete" '
-            f'onSubmit="return confirm(\'এই কমেন্টটি মুছে ফেলবেন?\')">'
-            f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
-            f'</div>'
-            f'{replies_html}'
-            f'<div class="reply-form" id="reply-form-{idx}" style="display:none">'
-            f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply" class="cbox-body">'
-            f'<textarea name="text" rows="2" placeholder="@{escape(cname)} — উত্তর লিখুন…" aria-label="উত্তর" required></textarea>'
-            f'<div class="cbox-foot"><button type="submit">উত্তর দিন</button></div>'
-            f'</form></div>'
-            f'</div></div></div>'
-        )
-    if not comments_html:
-        comments_html = '<p class="empty">এখনো কোনো কমেন্ট নেই।</p>'
-    else:
-        comments_html = '<div class="card list">' + comments_html + '</div>'
+def _comments_thread_html(s, data, author_gender, feed=False):
+    """কমেন্ট থ্রেড — গল্পের পাতা আর লেখক-হোমের ফিড, দুই জায়গায় একই।
+    নতুন থেকে পুরনো, উত্তর থ্রেডসহ, উত্তর-ঘরসহ। লেখক/অ্যাডমিনের
+    নামের পাশে ভেরিফায়েড টিক। feed=True হলে আইডি গল্প-ভিত্তিক হয়
+    (এক পাতায় অনেক গল্প থাকে)।"""
+    def _fid(idx):
+        return f"reply-form-{s['id']}-{idx}" if feed else f"reply-form-{idx}"
+    def _cid(idx):
+        return f"feed-comment-{s['id']}-{idx}" if feed else f"comment-{idx}"
+    def _reply_onclick(idx, name):
+        if feed:
+            return f"feedReplyTo({s['id']}, {idx}, {json.dumps(name, ensure_ascii=False)})"
+        return f"replyTo({idx}, {json.dumps(name, ensure_ascii=False)})"
+    def _tick(role):
+        return VERIFIED_BADGE_SVG if role in ("writer", "admin") else ""
+    comments_html = _comments_thread_html(s, data, author_gender)
     detail_cover = (
         f'<img class="story-cover" src="{escape(cloudinary_thumb(story_cover(s), 800))}" alt="">'
         if story_cover(s) else "")
@@ -6675,42 +6716,33 @@ def like_story(story_id):
     data = load_data()
     s = get_story(data, story_id)
     if s and user_can_story(s):
-        r = _reactions_of(s)
-        r["like"] = int(r.get("like", 0) or 0) + 1
-        s["reactions"] = r
-        _rn = _reaction_names_of(s)
-        _nm = _reactor_name()
-        if _nm not in _rn["like"]:
-            _rn["like"].append(_nm)
-        s["reaction_names"] = _rn
-        s["likes"] = r["like"] + r["love"] + r["care"] + r["sad"] + r["haha"]
+        key = "n:" + _reactor_name()
+        # টগল — একই লাইক আবার চাপলে তুলে নেওয়া হয়, +১ বাড়ে না।
+        if _reaction_key_present(s, "like", key):
+            _apply_reaction(s, "", key)
+            flash("লাইক সরানো হয়েছে")
+        else:
+            _apply_reaction(s, "like", key)
+            flash("লাইক যোগ হয়েছে")
         save_data(data)
-        flash("লাইক যোগ হয়েছে")
     return redirect(url_for("story_detail", story_id=story_id))
 
 
 @app.route("/story/<int:story_id>/react", methods=["POST"])
 def react_story(story_id):
     """প্রতিক্রিয়া — Love, Like, Sad, Haha। পছন্দ ব্রাউজারে মনে রাখা হয়।
-    নামও জমে (কে কী দিয়েছে) — শুধু নতুন প্রতিক্রিয়া থেকে।"""
+    নামও জমে (কে কী দিয়েছে) — শুধু নতুন প্রতিক্রিয়া থেকে। একই
+    প্রতিক্রিয়া আবার চাপলে তুলে নেওয়া হয় (টগল), বারবার +১ বাড়ে না।"""
     data = load_data()
     s = get_story(data, story_id)
     kind = (request.form.get("kind") or "").strip()
-    if s and user_can_story(s) and kind in ("love", "like", "sad", "haha", "care"):
-        r = _reactions_of(s)
-        r[kind] = int(r.get(kind, 0) or 0) + 1
-        s["reactions"] = r
-        _rn = _reaction_names_of(s)
-        _nm = _reactor_name()
-        if kind in _rn and _nm not in _rn[kind]:
-            _rn[kind].append(_nm)
-        s["reaction_names"] = _rn
-        s["likes"] = r["like"] + r["love"] + r["care"] + r["sad"] + r["haha"]
+    if s and user_can_story(s) and (kind in ("love", "like", "sad", "haha") or kind == ""):
+        r = _apply_reaction(s, kind, "n:" + _reactor_name())
         save_data(data)
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return jsonify({"ok": True, "kind": kind, "reactions": r,
                             "likes": s["likes"]})
-        flash("প্রতিক্রিয়া দেওয়া হয়েছে")
+        flash("প্রতিক্রিয়া সরানো হয়েছে" if not kind else "প্রতিক্রিয়া দেওয়া হয়েছে")
     return redirect(url_for("story_detail", story_id=story_id))
 
 
@@ -7299,7 +7331,7 @@ def ads_page():
             save_data(data)
             flash("বিজ্ঞাপন যোগ হয়েছে")
             return redirect(url_for("ads_page"))
-    def _ad_card_html(media, title, text, link, badge, meta, actions, tag="বিজ্ঞাপন"):
+    def _ad_card_html(media, title, text, link, badge, meta, actions, tag="বিজ্ঞাপন", preview=False):
         """বিজ্ঞাপন দেখার কার্ড — ফিডের বিজ্ঞাপনের মতোই এক ভাষা: ব্যানার
         ছবি কার্ডের কিনারা পর্যন্ত, নিচে ট্যাগ + শিরোনাম + এক লাইন লেখা,
         ভিজিট বোতাম, এক লাইন তথ্য, তারপর একটা হালকা রেখার নিচে পরিচালনার
@@ -7308,9 +7340,14 @@ def ads_page():
         text_html = f'<div class="pv-text">{escape(text)}</div>' if (text or "").strip() else ""
         link = (link or "").strip()
         if link:
-            tgt = "" if link.lower().startswith("tel:") else ' target="_blank" rel="noopener"'
-            cta_html = (f'<a class="pv-cta ad-visit" href="{escape(link)}"{tgt}>'
-                        f'{ad_button_icon(link)}<span>{escape(ad_button_label(link))}</span></a>')
+            if preview:
+                # প্রিভিউ — শুধু দেখাবে, কোথাও যাবে না।
+                cta_html = (f'<span class="pv-cta ad-visit">{ad_button_icon(link)}'
+                            f'<span>{escape(ad_button_label(link))}</span></span>')
+            else:
+                tgt = "" if link.lower().startswith("tel:") else ' target="_blank" rel="noopener"'
+                cta_html = (f'<a class="pv-cta ad-visit" href="{escape(link)}"{tgt}>'
+                            f'{ad_button_icon(link)}<span>{escape(ad_button_label(link))}</span></a>')
         else:
             cta_html = ""
         meta_html = f'<p class="meta">{meta}</p>' if (meta or "").strip() else ""
@@ -7331,7 +7368,9 @@ def ads_page():
     else:
         rows = ""
         for a in ads:
-            badge = ('<span class="pill-on">চালু</span>' if a.get("active")
+            _expired = bool(a.get("active")) and not _ad_is_live(a)
+            badge = ('<span class="pill-off">মেয়াদ শেষ</span>' if _expired
+                     else '<span class="pill-on">চালু</span>' if a.get("active")
                      else '<span class="pill-off">বন্ধ</span>')
             media = ""
             if a.get("video_url"):
@@ -7371,7 +7410,10 @@ def ads_page():
       onsubmit="return confirm('এই অনুরোধটি মুছে ফেলবেন?')">
   <button type="submit" class="btn danger">মুছুন</button>
 </form>"""
-            booking_rows += _ad_card_html(media, b["title"], b.get("text", ""), b.get("link", ""), "", meta, actions, tag="")
+            # অনুমোদনের আগের রিভিউ — ফিডে যেমন দেখাবে ঠিক তেমন প্রিভিউ:
+            # ব্যানার + শিরোনাম + লেখা + আইকনসহ বোতাম; বোতামে চাপ দিলে
+            # কোথাও যায় না। অনুমোদন/মোছা বোতাম প্রিভিউয়ের সঙ্গেই থাকে।
+            booking_rows += _ad_card_html(media, b["title"], b.get("text", ""), b.get("link", ""), "", meta, actions, tag="বিজ্ঞাপন", preview=True)
     house = (data.get("settings", {}).get("house_banner") or {})
     house_img = (house.get("image_url") or "").strip()
     house_media = (f'<img src="{escape(cloudinary_thumb(house_img, 800))}" alt="">' if house_img
@@ -7417,7 +7459,7 @@ def ads_page():
     _er = _earnings(data, stories)
     summary_html = (
         '<div class="adm-kpi ads-kpi3">'
-        f'<div class="kpi"><div class="num">{bn_num(sum(1 for a in ads if a.get("active")))}</div><div class="lbl">চালু বিজ্ঞাপন</div></div>'
+        f'<div class="kpi"><div class="num">{bn_num(sum(1 for a in ads if _ad_is_live(a)))}</div><div class="lbl">চালু বিজ্ঞাপন</div></div>'
         f'<div class="kpi"><div class="num">{bn_num(len(pending))}</div><div class="lbl">বুকিং অপেক্ষায়</div></div>'
         f'<div class="kpi"><div class="num">{_taka(_er["total"])}</div><div class="lbl">মোট বিজ্ঞাপন আয়</div></div>'
         '</div>'
@@ -7760,6 +7802,51 @@ def delete_booking(bid):
     return redirect(url_for("ads_page"))
 
 
+def _api_comment(c, sid, idx):
+    """গেটওয়ের জন্য মন্তব্য — আইডিসহ, যাতে উত্তর দেওয়া যায়।"""
+    return {
+        "id": "s%d-%d" % (sid, idx),
+        "name": c.get("name", "") or "",
+        "text": c.get("text", "") or "",
+        "created": c.get("created", "") or "",
+        "likes": int(c.get("likes", 0) or 0),
+        "role": c.get("role", "") or "",
+        "replies": [{
+            "id": "s%d-%d-r%d" % (sid, idx, j),
+            "name": r.get("name", "") or "",
+            "text": r.get("text", "") or "",
+            "created": r.get("created", "") or "",
+            "likes": int(r.get("likes", 0) or 0),
+            "role": r.get("role", "") or "",
+        } for j, r in enumerate(c.get("replies", []) or [])],
+    }
+
+
+def _api_field(name):
+    """পাবলিক API-র ঘর — JSON বা ফর্ম, যেটা এসেছে সেটাই।"""
+    v = ""
+    try:
+        if request.is_json:
+            v = (request.get_json(silent=True) or {}).get(name, "") or ""
+    except Exception:
+        v = ""
+    if not v:
+        v = request.form.get(name, "") or ""
+    return str(v).strip()
+
+
+def _api_comment_index(reply_to):
+    """reply_to থেকে মন্তব্যের নম্বর — 's12-3' বা '3' দুটোই চলে।"""
+    v = (reply_to or "").strip()
+    if v.isdigit():
+        return int(v)
+    if v.startswith("s") and "-" in v:
+        tail = v.rsplit("-", 1)[-1]
+        if tail.isdigit():
+            return int(tail)
+    return None
+
+
 @app.route("/api/stories")
 def api_stories():
     """গেটওয়ের জন্য পাবলিক গল্পের তালিকা — পাঠকের অ্যাকাউন্ট লাগে না।
@@ -7778,6 +7865,8 @@ def api_stories():
             "views": int(st.get("views", 0) or 0),
             "likes": int(st.get("likes", 0) or 0),
             "comments": len(st.get("comments", [])),
+            "comments_list": [_api_comment(c, st["id"], i)
+                              for i, c in enumerate(st.get("comments", []) or [])],
             "chapters": [{"id": c.get("id", 0), "title": c.get("title", ""),
                           "text": c.get("text", ""), "created": c.get("created", "")}
                          for c in st.get("chapters", [])],
@@ -7836,6 +7925,74 @@ def api_story_view(story_id):
     return jsonify({"views": st["views"]})
 
 
+@app.route("/api/stories/<int:story_id>/react", methods=["POST"])
+def api_story_react(story_id):
+    """গেটওয়ে থেকে প্রতিক্রিয়া — নাম-মাত্র, অ্যাকাউন্ট ছাড়া।
+    set-নিয়ম: এক ব্রাউজার (client চাবি) বা এক নাম এক গল্পে একটাই
+    প্রতিক্রিয়া রাখতে পারে; kind খালি হলে তুলে নেওয়া হয়।"""
+    try:
+        data = load_data()
+    except Exception:
+        return jsonify({"ok": False, "error": "unavailable"}), 503
+    st = get_story(data, story_id)
+    if not st:
+        return jsonify({"ok": False, "error": "not found"}), 404
+    kind = _api_field("kind")
+    if kind not in ("love", "like", "sad", "haha", ""):
+        return jsonify({"ok": False, "error": "bad kind"}), 400
+    name = _api_field("name")
+    client = _api_field("client")
+    if name:
+        key = "n:" + name[:40]
+    elif client:
+        key = "r:" + client[:40]
+    else:
+        return jsonify({"ok": False, "error": "no identity"}), 400
+    r = _apply_reaction(st, kind, key)
+    save_data(data)
+    return jsonify({"ok": True, "kind": kind, "reactions": r, "likes": st["likes"]})
+
+
+@app.route("/api/stories/<int:story_id>/comment", methods=["POST"])
+def api_story_comment(story_id):
+    """গেটওয়ে থেকে মন্তব্য — নাম-মাত্র, অ্যাকাউন্ট ছাড়া। reply_to
+    সার্ভার-মন্তব্যের আইডি (s<গল্প>-<নম্বর>) বা নম্বর হতে পারে।"""
+    try:
+        data = load_data()
+    except Exception:
+        return jsonify({"ok": False, "error": "unavailable"}), 503
+    st = get_story(data, story_id)
+    if not st:
+        return jsonify({"ok": False, "error": "not found"}), 404
+    name = _api_field("name")[:40]
+    text = _api_field("text")[:2000]
+    if not text:
+        return jsonify({"ok": False, "error": "empty"}), 400
+    cmts = st.get("comments")
+    if not isinstance(cmts, list):
+        cmts = []
+        st["comments"] = cmts
+    reply_to = _api_field("reply_to")
+    if reply_to:
+        idx = _api_comment_index(reply_to)
+        if idx is None or idx < 0 or idx >= len(cmts):
+            return jsonify({"ok": False, "error": "bad reply_to"}), 400
+        parent = cmts[idx]
+        reps = parent.get("replies")
+        if not isinstance(reps, list):
+            reps = []
+            parent["replies"] = reps
+        reps.append({"name": name, "text": text, "created": now_str(),
+                     "likes": 0, "role": ""})
+    else:
+        cmts.append({"name": name, "text": text, "created": now_str(),
+                     "likes": 0, "role": "", "replies": []})
+    save_data(data)
+    return jsonify({"ok": True, "comments": len(cmts),
+                    "comments_list": [_api_comment(c, story_id, i)
+                                      for i, c in enumerate(cmts)]})
+
+
 @app.route("/api/letters", methods=["POST"])
 def api_letters():
     """গেটওয়ে থেকে পাঠকের চিঠি — গল্পের পোস্ট থেকেই শুধু।"""
@@ -7885,7 +8042,7 @@ def api_ads():
             "button_label": ad_button_label(a.get("link", "")),
         }
         for a in data.get("ads", [])
-        if a.get("active")
+        if _ad_is_live(a)
     ]
     house = (data.get("settings", {}).get("house_banner") or {})
     return jsonify({"ads": active, "book_url": ADVERTISE_URL,
