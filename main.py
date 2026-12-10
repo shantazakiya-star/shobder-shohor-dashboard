@@ -286,6 +286,7 @@ def _empty_data():
             "writer_applications": [], "next_application_id": 1,
             "letters": [], "next_letter_id": 1,
             "writer_notices": [], "next_notice_id": 1,
+            "donations": [], "next_donation_id": 1,
             "settings": {}}
 
 
@@ -310,6 +311,8 @@ def _load_json():
         data.setdefault("next_letter_id", 1)
         data.setdefault("writer_notices", [])
         data.setdefault("next_notice_id", 1)
+        data.setdefault("donations", [])
+        data.setdefault("next_donation_id", 1)
         data.setdefault("settings", {})
         for u in data["users"]:
             u.setdefault("address", "")
@@ -349,8 +352,9 @@ def _save_json(data):
 _TURSO_SCHEMA = [
     "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS stories (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', author TEXT NOT NULL DEFAULT '', genre TEXT NOT NULL DEFAULT '', cover TEXT NOT NULL DEFAULT '', pinned INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, views_by_date TEXT NOT NULL DEFAULT '{}', reactions TEXT NOT NULL DEFAULT '{}', reaction_names TEXT NOT NULL DEFAULT '{}')",
-    "CREATE TABLE IF NOT EXISTS letters (id INTEGER PRIMARY KEY, story_id INTEGER NOT NULL DEFAULT 0, writer_name TEXT NOT NULL DEFAULT '', reader_name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', reply TEXT NOT NULL DEFAULT '', reply_created TEXT NOT NULL DEFAULT '')",
+    "CREATE TABLE IF NOT EXISTS letters (id INTEGER PRIMARY KEY, story_id INTEGER NOT NULL DEFAULT 0, writer_name TEXT NOT NULL DEFAULT '', reader_name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', reply TEXT NOT NULL DEFAULT '', reply_created TEXT NOT NULL DEFAULT '', reply_by TEXT NOT NULL DEFAULT '')",
     "CREATE TABLE IF NOT EXISTS writer_notices (id INTEGER PRIMARY KEY, writer_name TEXT NOT NULL DEFAULT '', type TEXT NOT NULL DEFAULT '', story_id INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', read INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY, writer_id INTEGER NOT NULL DEFAULT 0, writer_name TEXT NOT NULL DEFAULT '', donor_name TEXT NOT NULL DEFAULT '', sender_mobile TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, trxid TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created TEXT NOT NULL DEFAULT '', confirmed_at TEXT NOT NULL DEFAULT '', confirmed_by TEXT NOT NULL DEFAULT '', proof_url TEXT NOT NULL DEFAULT '', proof_expires TEXT NOT NULL DEFAULT '')",
     "CREATE TABLE IF NOT EXISTS chapters (story_id INTEGER NOT NULL, cid INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, cid))",
     "CREATE TABLE IF NOT EXISTS comments (story_id INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, pos))",
     "CREATE TABLE IF NOT EXISTS comment_replies (story_id INTEGER NOT NULL, comment_pos INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, comment_pos, pos))",
@@ -367,6 +371,7 @@ _TURSO_ADS_PAY = False  # ads-এ টাকার কলাম (amount/trxid/day
 _TURSO_BOOKING_PAY = False  # ad_bookings-এ টাকার কলাম (amount/trxid/days) আছে কি না
 _TURSO_COMMENT_ROLE = False  # comments-এ role কলাম আছে কি না
 _TURSO_REPLY_ROLE = False  # comment_replies-এ role কলাম আছে কি না
+_TURSO_LETTER_REPLY_BY = False  # letters-এ reply_by কলাম আছে কি না
 
 
 def _turso_endpoint():
@@ -471,6 +476,14 @@ def _reactions_of(s):
     return {"like": like, "love": love, "sad": sad, "haha": haha}
 
 
+def _total_reactions(s):
+    """একটা গল্পের মোট প্রতিক্রিয়া — Love+Like+Sad+Haha-এর যোগফল।
+    পুরনো গল্পে শুধু likes থাকলে সেটাই। গেটওয়ে, ড্যাশবোর্ড, আয়ের
+    হিসাব — সব জায়গায় এই একটাই সংখ্যা দেখায়, যাতে কোনো পাতায়
+    সংখ্যা না মেলে না (likes ঘরে পুরনো যোগফল থাকতে পারে)।"""
+    return sum(_reactions_of(s).values())
+
+
 def _reaction_names_of(s):
     """কে কোন প্রতিক্রিয়া দিয়েছে — নামের তালিকা, ধরন অনুযায়ী।
     আগে শুধু সংখ্যা জমত, নাম জমত না — তাই পুরনো প্রতিক্রিয়ার
@@ -551,7 +564,7 @@ def _reactor_name():
 
 def _turso_ensure_ready():
     """টেবিল বানানো + প্রথমবার stories.json থেকে মাইগ্রেশন — প্রসেসে একবার।"""
-    global _TURSO_READY, _TURSO_USER_GENDER, _TURSO_STORY_REACTIONS, _TURSO_STORY_REACTION_NAMES, _TURSO_ADS_PAY, _TURSO_BOOKING_PAY, _TURSO_COMMENT_ROLE, _TURSO_REPLY_ROLE
+    global _TURSO_READY, _TURSO_USER_GENDER, _TURSO_STORY_REACTIONS, _TURSO_STORY_REACTION_NAMES, _TURSO_ADS_PAY, _TURSO_BOOKING_PAY, _TURSO_COMMENT_ROLE, _TURSO_REPLY_ROLE, _TURSO_LETTER_REPLY_BY
     if _TURSO_READY:
         return
     reqs = [{"type": "execute", "stmt": {"sql": sql}} for sql in _TURSO_SCHEMA]
@@ -577,7 +590,8 @@ def _turso_ensure_ready():
                 "ALTER TABLE ad_bookings ADD COLUMN trxid TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE ad_bookings ADD COLUMN days INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE comments ADD COLUMN role TEXT NOT NULL DEFAULT ''",
-                "ALTER TABLE comment_replies ADD COLUMN role TEXT NOT NULL DEFAULT ''"):
+                "ALTER TABLE comment_replies ADD COLUMN role TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE letters ADD COLUMN reply_by TEXT NOT NULL DEFAULT ''"):
         try:
             _turso_exec(_sql)
         except TursoError:
@@ -596,6 +610,8 @@ def _turso_ensure_ready():
         _TURSO_COMMENT_ROLE = any(c.get("name") == "role" for c in cols)
         cols = _turso_query("PRAGMA table_info(comment_replies)")
         _TURSO_REPLY_ROLE = any(c.get("name") == "role" for c in cols)
+        cols = _turso_query("PRAGMA table_info(letters)")
+        _TURSO_LETTER_REPLY_BY = any(c.get("name") == "reply_by" for c in cols)
     except TursoError:
         _TURSO_USER_GENDER = False
     _TURSO_READY = True
@@ -624,9 +640,10 @@ def _turso_load():
         {"type": "execute", "stmt": {"sql": "SELECT id, name, mobile, title, text, image_url, video_url, link, status, created" + (", amount, trxid, days" if _TURSO_BOOKING_PAY else "") + " FROM ad_bookings ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, username, name, photo, password_hash, mobile, nid, address, samples, active" + (", gender" if _TURSO_USER_GENDER else "") + " FROM users ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, username, name, gender, photo, password_hash, mobile, nid, address, samples, created FROM writer_applications ORDER BY id"}},
-        {"type": "execute", "stmt": {"sql": "SELECT id, story_id, writer_name, reader_name, text, created, reply, reply_created FROM letters ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT id, story_id, writer_name, reader_name, text, created, reply, reply_created" + (", reply_by" if _TURSO_LETTER_REPLY_BY else "") + " FROM letters ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT key, value FROM meta"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, writer_name, type, story_id, text, created, read FROM writer_notices ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT id, writer_id, writer_name, donor_name, sender_mobile, amount, trxid, status, created, confirmed_at, confirmed_by, proof_url, proof_expires FROM donations ORDER BY id"}},
     ])
     data = _empty_data()
     by_story = {}
@@ -739,6 +756,7 @@ def _turso_load():
             "reader_name": row[3] or "", "text": row[4] or "",
             "created": row[5] or "", "reply": row[6] or "",
             "reply_created": row[7] or "",
+            "reply_by": (row[8] or "") if _TURSO_LETTER_REPLY_BY else "",
         })
         if data["letters"][-1]["id"] >= data["next_letter_id"]:
             data["next_letter_id"] = data["letters"][-1]["id"] + 1
@@ -750,6 +768,17 @@ def _turso_load():
         })
         if data["writer_notices"][-1]["id"] >= data["next_notice_id"]:
             data["next_notice_id"] = data["writer_notices"][-1]["id"] + 1
+    for row in results[11]["rows"]:
+        data["donations"].append({
+            "id": row[0], "writer_id": row[1] or 0, "writer_name": row[2] or "",
+            "donor_name": row[3] or "", "sender_mobile": row[4] or "",
+            "amount": float(row[5] or 0), "trxid": row[6] or "",
+            "status": row[7] or "pending", "created": row[8] or "",
+            "confirmed_at": row[9] or "", "confirmed_by": row[10] or "",
+            "proof_url": row[11] or "", "proof_expires": row[12] or "",
+        })
+        if data["donations"][-1]["id"] >= data["next_donation_id"]:
+            data["next_donation_id"] = data["donations"][-1]["id"] + 1
     for row in results[9]["rows"]:
         if row[0] == "next_id":
             try:
@@ -786,6 +815,11 @@ def _turso_load():
                 data["next_notice_id"] = int(row[1])
             except (TypeError, ValueError):
                 pass
+        elif row[0] == "next_donation_id":
+            try:
+                data["next_donation_id"] = int(row[1])
+            except (TypeError, ValueError):
+                pass
         elif row[0] == "settings":
             try:
                 data["settings"] = json.loads(row[1] or "{}")
@@ -806,7 +840,7 @@ def _turso_save(data):
     for sql in ("DELETE FROM comment_replies", "DELETE FROM comments", "DELETE FROM chapters",
                 "DELETE FROM stories", "DELETE FROM ads", "DELETE FROM ad_bookings",
                 "DELETE FROM users", "DELETE FROM writer_applications", "DELETE FROM letters",
-                "DELETE FROM writer_notices"):
+                "DELETE FROM writer_notices", "DELETE FROM donations"):
         reqs.append(ex(sql))
     for s in data.get("stories", []):
         _scols = ["id", "title", "author", "genre", "cover", "pinned", "created", "likes", "views", "views_by_date"]
@@ -913,11 +947,12 @@ def _turso_save(data):
                    (str(data.get("next_user_id", 1)),)))
     for lt in data.get("letters", []):
         reqs.append(ex(
-            "INSERT INTO letters (id, story_id, writer_name, reader_name, text, created, reply, reply_created)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO letters (id, story_id, writer_name, reader_name, text, created, reply, reply_created, reply_by)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (lt["id"], lt.get("story_id", 0), lt.get("writer_name", ""),
              lt.get("reader_name", ""), lt.get("text", ""), lt.get("created", ""),
-             lt.get("reply", ""), lt.get("reply_created", ""))))
+             lt.get("reply", ""), lt.get("reply_created", ""),
+             lt.get("reply_by", ""))))
     for nt in data.get("writer_notices", []):
         reqs.append(ex(
             "INSERT INTO writer_notices (id, writer_name, type, story_id, text, created, read)"
@@ -925,12 +960,24 @@ def _turso_save(data):
             (nt["id"], nt.get("writer_name", ""), nt.get("type", ""),
              nt.get("story_id", 0), nt.get("text", ""), nt.get("created", ""),
              1 if nt.get("read") else 0)))
+    for dn in data.get("donations", []):
+        reqs.append(ex(
+            "INSERT INTO donations (id, writer_id, writer_name, donor_name, sender_mobile, amount, trxid, status, created, confirmed_at, confirmed_by, proof_url, proof_expires)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (dn["id"], int(dn.get("writer_id") or 0), dn.get("writer_name", ""),
+             dn.get("donor_name", ""), dn.get("sender_mobile", ""),
+             float(dn.get("amount") or 0), dn.get("trxid", "") or "",
+             dn.get("status", "pending"), dn.get("created", ""),
+             dn.get("confirmed_at", "") or "", dn.get("confirmed_by", "") or "",
+             dn.get("proof_url", "") or "", dn.get("proof_expires", "") or "")))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_notice_id', ?)",
                    (str(data.get("next_notice_id", 1)),)))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_application_id', ?)",
                    (str(data.get("next_application_id", 1)),)))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_letter_id', ?)",
                    (str(data.get("next_letter_id", 1)),)))
+    reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_donation_id', ?)",
+                   (str(data.get("next_donation_id", 1)),)))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('settings', ?)",
                    (json.dumps(data.get("settings", {}), ensure_ascii=False),)))
     reqs.append(ex("COMMIT"))
@@ -1812,7 +1859,7 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 .card-footer { display: flex; align-items: center; gap: 22px; margin-top: 12px; padding: 8px 10px 0; border-top: 1px solid var(--line); }
 .card-footer .react-wrap { gap: 4px; }
 .react-count { background: none; border: none; box-shadow: none; padding: 6px 2px; margin: 0; min-height: 0; font: inherit; font-size: .92rem; font-weight: 700; color: var(--her-pink); cursor: pointer; }
-.feed-more { background: none; border: none; padding: 0; margin: 2px 0 0; font: inherit; font-weight: 700; color: var(--her-pink); cursor: pointer; }
+.feed-more { background: none; border: none; padding: 0; margin: 0; font: inherit; font-size: .8rem; font-weight: 400; line-height: 1.5; color: var(--her-pink); cursor: pointer; }
 .feed-more:hover, .feed-more:active { background: none; color: var(--purple); box-shadow: none; transform: none; }
 .feed-full p { margin: 0 0 10px; }
 .react-count:hover, .react-count:active { color: var(--purple); background: none; transform: none; box-shadow: none; }
@@ -2076,7 +2123,7 @@ button:active, .btn:active { transform: translateY(0); }
 .wc-edit svg { width: 17px; height: 17px; display: block; }
 .wc-edit:hover, .wc-edit:active { color: var(--purple); }
 .wc-email { font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; padding-left: 10px; }
-.wc-stats { display: flex; gap: 24px; margin-top: 16px; color: var(--muted); font-size: .85rem; padding-left: 10px; }
+.wc-stats { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 16px; color: var(--muted); font-size: .85rem; padding-left: 10px; }
 .wc-stat { display: inline-flex; align-items: center; gap: 7px; }
 .wc-stat svg { width: 17px; height: 17px; display: block; color: var(--her-pink); }
 .wc-stat b { font-weight: 400; color: var(--ink); }
@@ -2731,6 +2778,25 @@ a.adm-count { color: inherit; text-decoration: none; }
 .adm-row .er-meta { display: block; font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-row a.er-body { color: inherit; text-decoration: none; }
 .adm-row a.er-body:hover .er-name { color: var(--rose); }
+/* ভালোবাসা — নিশ্চিতকরণের ফর্ম আর মোট সংখ্যা */
+.don-total { display: flex; align-items: center; gap: 8px; padding: 12px 2px; font-size: 1.05rem; color: var(--ink); }
+.don-total .love-ic { width: 1.2em; height: 1.2em; }
+.don-confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.don-file { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .88rem; color: var(--muted); cursor: pointer; }
+.don-file input[type=file] { max-width: 100%; font-size: .85rem; color: var(--muted); }
+.don-tick { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; color: var(--ink); cursor: pointer; }
+/* ——— চিঠির গল্প-চিপ, ভালোবাসা কনফার্মেশন বাটন, প্রোফাইলের ভালোবাসা-লাইন ———
+   চিঠি হোমে কোন গল্পের, তার ছোট চিপ; কনফার্মেশন বাটন চাপলে ফর্ম
+   খোলে (details — কোনো JS নয়); প্রোফাইলে ভালোবাসার সংখ্যা। */
+.letter-story { position: relative; z-index: 1; display: inline-block; margin-top: 12px; font-size: .82rem; color: var(--rose); background: var(--blush-2); padding: 2px 10px; border-radius: 999px; text-decoration: none; }
+.don-confirm-box { margin-top: 12px; }
+.don-confirm-box summary { list-style: none; cursor: pointer; }
+.don-confirm-box summary::-webkit-details-marker { display: none; }
+.don-confirm-btn { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, var(--rose), var(--rose-deep)); color: #fff; border-radius: 999px; padding: 9px 20px; font: inherit; font-size: .92rem; font-weight: 700; }
+.don-pend { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #fff; color: var(--rose); font-size: .8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.don-pend-list { margin-top: 12px; }
+.writer-profile .don-line { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; color: var(--ink); font-size: .9rem; }
+.writer-profile .don-line .love-ic { width: 1em; height: 1em; }
 .adm-row .avatar, .adm-row .avatar-img, .adm-row .adm-thumb, .adm-row .cover-img-thumb { flex: none; }
 .adm-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 12px; }
 .adm-actions { display: flex; gap: 8px; flex: none; }
@@ -4900,7 +4966,8 @@ def handle_preflight():
 # পূরণ করেন, অ্যাডমিন অনুমোদন দিলে অ্যাকাউন্ট হয়)।
 _PUBLIC_ENDPOINTS = {"health", "api_ads", "api_stories", "api_story_view",
                     "api_writers",
-                    "api_letters", "uploaded_file", "advertise",
+                    "api_letters", "api_donations_create", "api_writer_donate",
+                    "uploaded_file", "advertise",
                     "join", "login", "logout", "static"}
 
 
@@ -5382,14 +5449,14 @@ def _edit_photo_field_html(photo_url):
 
 
 def _writer_stats(data, name):
-    """একজন লেখকের গল্প/পর্ব/ভিউ/লাইক/কমেন্ট — শুধু নিজের গল্প থেকে।"""
+    """একজন লেখকের গল্প/পর্ব/ভিউ/প্রতিক্রিয়া/কমেন্ট — শুধু নিজের গল্প থেকে।"""
     mine = [s for s in data.get("stories", [])
             if (s.get("author") or "").strip() == (name or "").strip()]
     return {
         "stories": len(mine),
         "chapters": sum(len(s.get("chapters", [])) for s in mine),
         "views": sum(s.get("views", 0) for s in mine),
-        "likes": sum(s.get("likes", 0) for s in mine),
+        "likes": sum(_total_reactions(s) for s in mine),
         "comments": sum(len(s.get("comments", [])) for s in mine),
     }
 
@@ -5463,11 +5530,11 @@ def _ad_is_live(a, today=None):
 
 
 def _story_points(st):
-    """একটা গল্পের ভালোবাসা — ১ ভিউ ১, ১ লাইক ৩, ১ কমেন্ট ৪।
+    """একটা গল্পের ভালোবাসা — ১ ভিউ ১, ১ প্রতিক্রিয়া ৩, ১ কমেন্ট ৪।
     কমেন্ট = উপরের স্তরের কমেন্টের সংখ্যা (উত্তর আলাদা গোনা হয় না),
     সাইটের বাকি কমেন্ট-গণনার মতোই। শেয়ার এখনো গোনা হয় না।"""
     views = int(st.get("views", 0) or 0)
-    likes = int(st.get("likes", 0) or 0)
+    likes = _total_reactions(st)
     cmts = len(st.get("comments", []) or [])
     return views + 3 * likes + 4 * cmts
 
@@ -5481,6 +5548,94 @@ def _story_today_points(st, today):
         1 for c in (st.get("comments", []) or [])
         if isinstance(c, dict) and str(c.get("created", ""))[:10] == today)
     return today_views + 4 * today_cmts
+
+
+# --- ভালোবাসা (প্রোফাইলের দান) -------------------------------------------
+# প্রোফাইলে দেখানো ভালোবাসা শুধু নিশ্চিত ভালোবাসার সংখ্যা — কতবার
+# পাঠানো হয়েছে (টাকার অঙ্ক নয়); লাইক/কমেন্ট/ভিউয়ের ভালোবাসা
+# (উপরের _story_points) এখানে যোগ হয় না, ওটা শুধু আয়ের ভাগের
+# ভেতরের হিসাব। নামে কখনো "দান" লেখা হয় না — শুধু "ভালোবাসা"।
+def _norm_trxid(v):
+    """TrxID এক রূপে আনে — ফাঁকা আর ছোট-বড় হাতের ফারাক মুছে যায়,
+    তাই একই TrxID দুইবার জমা হয় না।"""
+    return "".join(ch for ch in str(v or "").strip() if not ch.isspace()).upper()
+
+
+def _donations_for_writer(data, writer_id=None, writer_name=None):
+    """এক লেখকের সব ভালোবাসা — নতুন থেকে পুরনো।"""
+    out = []
+    for d in data.get("donations", []):
+        if writer_id is not None and int(d.get("writer_id") or 0) != int(writer_id):
+            continue
+        if writer_name is not None and (d.get("writer_name", "") or "").strip() != (writer_name or "").strip():
+            continue
+        out.append(d)
+    out.sort(key=lambda d: (d.get("created", ""), d.get("id", 0)), reverse=True)
+    return out
+
+
+def _confirmed_donation_count(data, writer_id=None, writer_name=None):
+    """নিশ্চিত ভালোবাসার সংখ্যা — কতবার পাঠানো হয়েছে (টাকার অঙ্ক নয়)।"""
+    return sum(1 for d in _donations_for_writer(data, writer_id, writer_name)
+               if (d.get("status") or "pending") == "confirmed")
+
+
+def _delete_cloudinary(url):
+    """Cloudinary থেকে একটা ছবি মুছে দেয়। URL থেকে public_id বের করে
+    সই করা destroy ডাকে; না পারলে False — কলার তখনো লিংকটা মুছে দেয়,
+    যাতে মেয়াদোত্তীর্ণ প্রমাণ আর কোথাও দেখা না যায়।"""
+    if not url or not (CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET):
+        return False
+    try:
+        from urllib.parse import urlparse
+        path = urlparse(url).path
+        marker = "/image/upload/"
+        if marker not in path:
+            return False
+        rest = path.split(marker, 1)[1]
+        parts = rest.split("/")
+        if parts and parts[0].startswith("v") and parts[0][1:].isdigit():
+            parts = parts[1:]
+        public_id = "/".join(parts)
+        if "." in public_id.rsplit("/", 1)[-1]:
+            public_id = public_id.rsplit(".", 1)[0]
+        if not public_id:
+            return False
+        ts = str(int(datetime.now().timestamp()))
+        sig_src = "public_id=" + public_id + "&timestamp=" + ts + CLOUDINARY_API_SECRET
+        signature = hashlib.sha1(sig_src.encode("utf-8")).hexdigest()
+        resp = requests.post(
+            "https://api.cloudinary.com/v1_1/%s/image/destroy" % CLOUDINARY_CLOUD,
+            data={"api_key": CLOUDINARY_API_KEY, "public_id": public_id,
+                  "timestamp": ts, "signature": signature},
+            timeout=20)
+        if resp.status_code != 200:
+            return False
+        try:
+            return resp.json().get("result") in ("ok", "not found")
+        except ValueError:
+            return False
+    except Exception:
+        return False
+
+
+def _expire_donation_proofs(data):
+    """৩০ দিন পেরোনো প্রমাণ-ছবি মুছে দেয় — ছবি Cloudinary থেকে,
+    লিংক রেকর্ড থেকে; কে, কখন, কত, কোন TrxID — লেখা হিসাব থেকে যায়।
+    ভালোবাসার তালিকা দেখার সময়ই চলে (আলাদা ক্রন লাগে না)।
+    বদল হলে True ফেরে।"""
+    today = datetime.now().strftime("%Y-%m-%d")
+    changed = False
+    for d in data.get("donations", []):
+        if not d.get("proof_url"):
+            continue
+        exp = (d.get("proof_expires") or "").strip()
+        if exp and exp < today:
+            _delete_cloudinary(d.get("proof_url"))
+            d["proof_url"] = ""
+            d["proof_expires"] = ""
+            changed = True
+    return changed
 
 
 def _earnings(data, stories):
@@ -5579,8 +5734,10 @@ def _writer_card_photo_html(u):
 
 def _writer_mini_card_html(u, data):
     """SVG-নকশার মিনি কার্ড — /writers আর অ্যাডমিন হোমের সব লেখক
-    সেকশন, দুটোতেই হুবহু একই নকশা। সংখ্যা আসল (ভিউ প্রথম, গল্প
-    দ্বিতীয়, লাইক তৃতীয়); কার্ডের ভিউতে শুধু সংখ্যা, প্রোফাইলের মতো 'ভিউ' শব্দ নেই।"""
+    সেকশন, দুটোতেই হুবহু একই নকশা। সংখ্যা আসল (ভিউ, গল্প, মোট
+    প্রতিক্রিয়া, কমেন্ট) — likes-এ সব প্রতিক্রিয়ার (Love/Like/Sad/
+    Haha) যোগফলই জমে, তাই তার আইকন ভালোবাসার হার্ট; কার্ডের ভিউতে
+    শুধু সংখ্যা, প্রোফাইলের মতো 'ভিউ' শব্দ নেই।"""
     st = _writer_stats(data, u.get("name", ""))
     active = u.get("active", True)
     views_stat = f'<span class="wc-stat">{ICON_INSTAGRAM}<b>{_compact_num(st["views"])}</b></span>'
@@ -5591,7 +5748,7 @@ def _writer_mini_card_html(u, data):
         f'{VERIFIED_BADGE_SVG if active else ""}'
         f'<a class="wc-edit" href="/writers/{u["id"]}/edit" aria-label="সম্পাদনা">{ICON_EDIT_PENCIL}</a></div>'
         f'<div class="wc-email">{escape(u.get("username", ""))}</div>'
-        f'<div class="wc-stats">{views_stat}<span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b></span><span class="wc-stat">{ICON_REACT_LIKE}<b>{_compact_num(st["likes"])}</b></span></div></article>'
+        f'<div class="wc-stats">{views_stat}<span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b></span><span class="wc-stat">{ICON_LOVE_HEART}<b>{_compact_num(st["likes"])}</b></span><span class="wc-stat">{COMMENT_SVG}<b>{_compact_num(st["comments"])}</b></span></div></article>'
     )
 
 
@@ -5797,6 +5954,11 @@ def writer_profile(user_id):
     st = _writer_stats(data, name)
     active = u.get("active", True)
     author_gender = (u.get("gender", "") or "").strip()
+    # ভালোবাসা — নিশ্চিত ভালোবাসার সংখ্যা (কতবার দেওয়া হয়েছে) আর
+    # নিশ্চিতের অপেক্ষায় কটা আছে।
+    _dn_mine = _donations_for_writer(data, writer_id=u.get("id"), writer_name=name)
+    _dn_count = sum(1 for d in _dn_mine if (d.get("status") or "pending") == "confirmed")
+    _dn_pend = sum(1 for d in _dn_mine if (d.get("status") or "pending") == "pending")
     # ভিউ: ডিজাইনের প্রথম সংখ্যাটা ভিউ (৫k) — লেখকের সব গল্পের মোট ভিউ।
     views_stat = f'<span class="wc-stat">{ICON_INSTAGRAM}<b>{_compact_num(st["views"])}</b> ভিউ</span>'
     mine = [x for x in data.get("stories", [])
@@ -5832,7 +5994,7 @@ def writer_profile(user_id):
             f'<h3><a href="/story/{s2["id"]}">{escape(s2.get("title", ""))}</a></h3>'
             f'<p><span class="badge">{escape(s2.get("genre", ""))}</span> '
             f'<span class="meta">পর্ব {bn_num(len(chapters))} • '
-            f'ভিউ {bn_num(s2.get("views", 0))} • লাইক {bn_num(s2.get("likes", 0))} • '
+            f'ভিউ {bn_num(s2.get("views", 0))} • প্রতিক্রিয়া {bn_num(_total_reactions(s2))} • '
             f'কমেন্ট {bn_num(len(cmts))}</span></p>'
             + (f'<p class="row-excerpt">{excerpt}</p>' if excerpt else "")
             + reaction_row(s2, show_comment=False)
@@ -5866,7 +6028,9 @@ def writer_profile(user_id):
   <div class="wc-email">{escape(u.get("username", ""))}</div>
   <div class="wc-stats">{views_stat}
     <span class="wc-stat">{ICON_STACKS}<b>{bn_num(st["stories"])}</b> গল্প</span>
-    <span class="wc-stat">{ICON_REACT_LIKE}<b>{_compact_num(st["likes"])}</b> লাইক</span></div>
+    <span class="wc-stat">{ICON_LOVE_HEART}<b>{_compact_num(st["likes"])}</b> প্রতিক্রিয়া</span>
+    <span class="wc-stat">{COMMENT_SVG}<b>{_compact_num(st["comments"])}</b> কমেন্ট</span></div>
+  <div class="don-line">{ICON_LOVE_HEART} <b>{bn_num(_dn_count)}</b> ভালোবাসা পেয়েছেন{f' · {bn_num(_dn_pend)} অপেক্ষায়' if _dn_pend else ''}</div>
 </div>
 {_admin_tools}
 <div class="sec"><span>গল্প</span></div>
@@ -6213,7 +6377,7 @@ def admin_home(data):
     # KPI সারি — Substack হোমের ওভারভিউ কার্ড, Plausible-এর ৬ সংখ্যা।
     tot_ch = sum(len(s.get("chapters", [])) for s in stories)
     tot_views = sum(s.get("views", 0) for s in stories)
-    tot_likes = sum(s.get("likes", 0) for s in stories)
+    tot_likes = sum(_total_reactions(s) for s in stories)
     tot_cmts = sum(len(s.get("comments", [])) for s in stories)
     today_views = sum(int((s.get("views_by_date") or {}).get(today, 0) or 0)
                       for s in stories)
@@ -6223,7 +6387,7 @@ def admin_home(data):
         f'<div class="kpi"><div class="num">{bn_num(tot_ch)}</div><div class="lbl">পর্ব</div></div>'
         f'<div class="kpi"><div class="num">{bn_num(tot_views)}</div><div class="lbl">ভিউ</div>'
         f'<div class="kpi-sub">আজ {bn_num(today_views)}</div></div>'
-        f'<div class="kpi"><div class="num">{bn_num(tot_likes)}</div><div class="lbl">লাইক</div></div>'
+        f'<div class="kpi"><div class="num">{bn_num(tot_likes)}</div><div class="lbl">প্রতিক্রিয়া</div></div>'
         f'<div class="kpi"><div class="num">{bn_num(tot_cmts)}</div><div class="lbl">কমেন্ট</div></div>'
         f'<div class="kpi hot"><div class="num">{_taka2(er["total"])}</div><div class="lbl">মোট আয়</div></div>'
         '</div>'
@@ -6340,6 +6504,52 @@ def admin_home(data):
         "".join(_adm_ad_card_html(a) for a in ads[:3]),
         "এখনো কোনো চালু বিজ্ঞাপন নেই।", "সব বিজ্ঞাপন দেখুন", "/ads")
 
+    # ভালোবাসা — অডিট লগ: কে, কাকে, কত, কোন TrxID, কখন নিশ্চিত হলো,
+    # প্রমাণের লিংক। ৩০ দিন পেরোনো প্রমাণ এখানে আর দেখায় না (লেখা
+    # হিসাব থেকে যায়)। অ্যাডমিনের শেষ কথা এখানেই দেখা যায়।
+    _dn_all = sorted(data.get("donations", []),
+                     key=lambda d: (d.get("created", ""), d.get("id", 0)), reverse=True)
+    _dn_rows = ""
+    for d in _dn_all:
+        _st = "নিশ্চিত" if (d.get("status") or "pending") == "confirmed" else "অপেক্ষায়"
+        _cf = (f' · {escape(d.get("confirmed_at", ""))} — {escape(d.get("confirmed_by", ""))}'
+               if (d.get("status") or "pending") == "confirmed" else "")
+        _proof = (f' <a href="{escape(d.get("proof_url"))}" target="_blank" rel="noopener">প্রমাণ দেখুন</a>'
+                  if d.get("proof_url") else "")
+        _dn_rows += (
+            f'<div class="adm-row">{avatar_cm(d.get("donor_name", ""))}'
+            f'<span class="er-body">'
+            f'<span class="er-name">{escape(d.get("donor_name", ""))} → {escape(d.get("writer_name", ""))} · {_taka2(d.get("amount", 0))}</span>'
+            f'<span class="er-meta">TrxID {escape(d.get("trxid", ""))} · {escape(d.get("created", ""))} · {_st}{_cf}</span>'
+            f'</span>{_proof}</div>'
+        )
+    _dn_confirmed = sum(1 for d in _dn_all if (d.get("status") or "pending") == "confirmed")
+    donations_card = (
+        '<section class="adm-sec"><div class="adm-sec-head"><h3>ভালোবাসা</h3>'
+        + (f'<span class="adm-count-pill">{bn_num(_dn_confirmed)} নিশ্চিত</span>' if _dn_confirmed else '')
+        + '</div>'
+        + (_dn_rows or '<p class="adm-empty">এখনো কোনো ভালোবাসা আসেনি।</p>')
+        + '</section>'
+    )
+
+    # চিঠি — সব লেখকের সব চিঠি, নতুন থেকে পুরনো; অ্যাডমিন এখানেই
+    # দেখে, গল্পের পাতায় গিয়ে উত্তর দেয়। নেভে চিঠি নেই।
+    _all_letters = sorted(data.get("letters", []),
+                          key=lambda lt: (lt.get("created", ""), lt.get("id", 0)), reverse=True)
+    if _all_letters:
+        letters_card = (
+            '<section class="adm-sec"><div class="adm-sec-head"><h3>চিঠি</h3>'
+            f'<span class="adm-count-pill">{bn_num(len(_all_letters))}</span></div>'
+            '<div class="letter-stack">' + _letters_stack_html(data, _all_letters) + '</div>'
+            + '</section>'
+        )
+    else:
+        letters_card = (
+            '<section class="adm-sec"><div class="adm-sec-head"><h3>চিঠি</h3></div>'
+            '<p class="adm-empty">এখনো কোনো চিঠি আসেনি।</p>'
+            + '</section>'
+        )
+
     # ব্যাকআপ বাটন — চাপলে /admin/backup-now ডাকে; হলে নিচে
     # "ব্যাকআপ হয়েছে" দেখায়, না হলে নরমভাবে আবার চেষ্টা করতে বলে।
     # একবারে না হলে একবার আবার চেষ্টা করে, তারপর হার মানে।
@@ -6374,7 +6584,7 @@ def admin_home(data):
     return (
         '<div class="adm-home">'
         + earn_card + lead + (kpi if stories else "") + quick + backup
-        + writers_card + recent + top_html + ads_card
+        + writers_card + letters_card + recent + top_html + ads_card + donations_card
         + backup_js
         + '</div>'
     )
@@ -6394,6 +6604,12 @@ def home():
         return page("হোম", "/",
                     '<p class="empty">ডেটা পাওয়া যাচ্ছে না, একটু পরে আবার চেষ্টা করো</p>',
                     wide=True), 503
+    # ৩০ দিন পেরোনো প্রমাণ-ছবি দেখার সময়ই মুছে যায় (লেখা হিসাব থাকে)।
+    if _expire_donation_proofs(data):
+        try:
+            save_data(data)
+        except Exception:
+            pass
     # অ্যাডমিনের হোম আলাদা — লেখকের হিরো/পরিসংখ্যান/আয় এখানে নেই।
     if is_admin():
         return page("হোম", "/", admin_home(data), wide=True)
@@ -6403,7 +6619,7 @@ def home():
         w = writer_name()
         stories = [s for s in stories if (s.get("author") or "").strip() == w.strip()]
     chapters = sum(len(s.get("chapters", [])) for s in stories)
-    likes = sum(s.get("likes", 0) for s in stories)
+    likes = sum(_total_reactions(s) for s in stories)
     comments = sum(len(s.get("comments", [])) for s in stories)
     views = sum(s.get("views", 0) for s in stories)
     ordered = [s for _, s in sorted(
@@ -6431,8 +6647,8 @@ def home():
                 _full_html = "".join(f'<p>{str(escape(p))}</p>' for p in _feed_preview_paras(s))
                 _text_html = (
                     f'<div class="feed-text" ondblclick="if(event.target.closest(\'button\'))return;feedToggleText({s["id"]})">'
-                    f'<div id="feed-prev-{s["id"]}"><p class="wh-cap">{str(escape(" ".join(_lines)))}</p>'
-                    f'<button type="button" class="feed-more" onclick="feedToggleText({s["id"]}, true)">আরও পড়ুন</button></div>'
+                    f'<div id="feed-prev-{s["id"]}"><p class="wh-cap">{str(escape(" ".join(_lines)))}'
+                    f' <button type="button" class="feed-more" onclick="feedToggleText({s["id"]}, true)">আরও পড়ুন</button></p></div>'
                     f'<div id="feed-full-{s["id"]}" class="feed-full" hidden>{_full_html}'
                     f'<button type="button" class="feed-more" onclick="feedToggleText({s["id"]}, false)">কম পড়ুন</button></div>'
                     f'</div>'
@@ -6524,7 +6740,7 @@ def home():
         '<div class="earn-detail"><span>আমার ভালোবাসা</span><span>' + ICON_LOVE_HEART + ' ' + bn_num(_me_points) + '</span></div>'
         '<div class="earn-detail"><span>আজকের আয়</span><span>' + _taka2(er["today_total"]) + '</span></div>'
         '<div class="earn-detail"><span>আজকের ভাগ</span><span>' + _taka2(_me_today) + '</span></div>'
-        '<p class="earn-policy">মোট আয় → ওয়েবসাইট ২০% → ভ্যাট ১৫% → বাকি ৬৫% লেখিকাদের, ভালোবাসা অনুযায়ী (ভিউ ১ · লাইক ৩ · কমেন্ট ৪)।</p>'
+        '<p class="earn-policy">মোট আয় → ওয়েবসাইট ২০% → ভ্যাট ১৫% → বাকি ৬৫% লেখিকাদের, ভালোবাসা অনুযায়ী।</p>'
         '</div>'
     )
     # অ্যাডমিনের বার্তা — সম্পাদনার অনুরোধ / রেস্ট্রিকশন। লেখক হোমে
@@ -6558,16 +6774,74 @@ def home():
                     save_data(data)
                 except Exception:
                     pass
+    # ভালোবাসা — লেখকের নিজের পাতা: নিশ্চিত ভালোবাসার সংখ্যা (কতবার
+    # পাঠানো হয়েছে — টাকার অঙ্ক নয়)। নিশ্চিতের অপেক্ষায় থাকাগুলো
+    # কনফার্মেশন বাটনের নিচে লুকিয়ে থাকে — বাটনে চাপলে ফর্ম খোলে
+    # (বিকাশের মেসেজের স্ক্রিনশট + টিক, দুটোই লাগে; ছাড়া নিশ্চিত
+    # হয় না, তাই ফাঁকা ভালোবাসা জমে না)।
+    _donations_html = ""
+    if session_user() and not is_admin():
+        _me_id = (session_user() or {}).get("id")
+        _mine_dn = _donations_for_writer(data, writer_id=_me_id, writer_name=me)
+        _dn_count = sum(1 for d in _mine_dn if (d.get("status") or "pending") == "confirmed")
+        _pend_rows = ""
+        for d in _mine_dn:
+            if (d.get("status") or "pending") != "pending":
+                continue
+            _pend_rows += (
+                f'<div class="adm-row">{avatar_cm(d.get("donor_name", ""))}'
+                f'<span class="er-body">'
+                f'<span class="er-name">{escape(d.get("donor_name", ""))} · {_taka2(d.get("amount", 0))}</span>'
+                f'<span class="er-meta">TrxID {escape(d.get("trxid", ""))} · {escape(d.get("sender_mobile", ""))} · {escape(d.get("created", ""))}</span>'
+                f'<form method="post" action="/donations/{d.get("id", 0)}/confirm" enctype="multipart/form-data" class="don-confirm">'
+                f'<label class="don-file">বিকাশের মেসেজের স্ক্রিনশট<input type="file" name="proof" accept="image/*" required></label>'
+                f'<label class="don-tick"><input type="checkbox" name="received" value="1" required>টাকা পেয়েছি</label>'
+                f'<button type="submit" class="adm-ok">নিশ্চিত করুন</button>'
+                f'</form></span></div>'
+            )
+        _pend_n = sum(1 for d in _mine_dn if (d.get("status") or "pending") == "pending")
+        _donations_html = (
+            '<div class="sec"><span>ভালোবাসা</span></div>'
+            '<div class="card list don-box">'
+            f'<div class="don-total">{ICON_LOVE_HEART} <b>{bn_num(_dn_count)}</b></div>'
+            '<details class="don-confirm-box">'
+            '<summary class="don-confirm-btn">কনফার্মেশন'
+            + (f' <span class="don-pend">{bn_num(_pend_n)}</span>' if _pend_n else '')
+            + '</summary><div class="don-pend-list">'
+            + (_pend_rows or '<p class="adm-empty">নিশ্চিতের অপেক্ষায় কিছু নেই।</p>')
+            + '</div></details></div>'
+        )
+    # চিঠি — লেখকের সব গল্পের সব চিঠি, নতুন থেকে পুরনো; এখানেই পড়ে,
+    # এখানেই উত্তর দেয়। গল্পের পাতার চিঠিও একই নকশায় থাকে।
+    _letters_html = ""
+    if session_user() and not is_admin():
+        _my_ids = {s.get("id") for s in stories}
+        _mine_lt = sorted(
+            [lt for lt in data.get("letters", [])
+             if lt.get("story_id") in _my_ids
+             or (lt.get("writer_name", "") or "").strip() == (me or "").strip()],
+            key=lambda lt: (lt.get("created", ""), lt.get("id", 0)), reverse=True)
+        if _mine_lt:
+            _letters_html = (f'<div class="sec"><span>চিঠি</span><span class="letter-count">{bn_num(len(_mine_lt))}</span></div>'
+                             '<div class="letter-stack">' + _letters_stack_html(data, _mine_lt) + '</div>')
+        else:
+            _letters_html = ('<div class="sec"><span>চিঠি</span></div>'
+                             f'<div class="letter-empty"><span class="letter-seal">{LETTER_ICON}</span>'
+                             '<p>এখনো কোনো চিঠি আসেনি</p></div>')
+    # ক্রম: হিসাব (পরিসংখ্যান + আয় + ভালোবাসা কনফার্মেশন) সবার ওপরে,
+    # তার ঠিক নিচে চিঠি, তারপর অ্যাডমিনের বার্তা, তারপর আমার গল্প।
     body = f"""
-{_notices_html}
 <div class="stats home-stats">
   <div class="stat stat-views"><div class="num">{bn_num(views)}</div><div class="lbl">ভিউ</div></div>
   <div class="stat"><div class="num">{bn_num(len(stories))}</div><div class="lbl">গল্প</div></div>
   <div class="stat"><div class="num">{bn_num(chapters)}</div><div class="lbl">পর্ব</div></div>
-  <div class="stat"><div class="num">{bn_num(likes)}</div><div class="lbl">লাইক</div></div>
+  <div class="stat"><div class="num">{bn_num(likes)}</div><div class="lbl">প্রতিক্রিয়া</div></div>
   <div class="stat"><div class="num">{bn_num(comments)}</div><div class="lbl">কমেন্ট</div></div>
 </div>
 {earn_html}
+{_donations_html}
+{_letters_html}
+{_notices_html}
 <div class="sec"><span>আমার গল্প</span></div>
 {feed_html}
 """
@@ -6612,12 +6886,12 @@ def manage_stories():
     else:
         total_ch = sum(len(s.get("chapters", [])) for s in stories)
         total_views = sum(s.get("views", 0) for s in stories)
-        total_likes = sum(s.get("likes", 0) for s in stories)
+        total_likes = sum(_total_reactions(s) for s in stories)
         total_cmts = sum(len(s.get("comments", [])) for s in stories)
         pills = (f'<div class="stat-pills"><span><b>{bn_num(len(stories))}</b>গল্প</span>'
                  f'<span><b>{bn_num(total_ch)}</b>পর্ব</span>'
                  f'<span><b>{bn_num(total_views)}</b>ভিউ</span>'
-                 f'<span><b>{bn_num(total_likes)}</b>লাইক</span>'
+                 f'<span><b>{bn_num(total_likes)}</b>প্রতিক্রিয়া</span>'
                  f'<span><b>{bn_num(total_cmts)}</b>কমেন্ট</span></div>')
         items = ""
         for s in stories:
@@ -6642,7 +6916,7 @@ def manage_stories():
                 f'{ex_html}'
                 f'<span class="row-counts">{bn_num(len(s.get("chapters", [])))} পর্ব • '
                 f'{bn_num(s.get("views", 0))} ভিউ • '
-                f'♥ {bn_num(s.get("likes", 0))} • '
+                f'♥ {bn_num(_total_reactions(s))} • '
                 f'{bn_num(len(s.get("comments", [])))} কমেন্ট</span>'
                 f'{chip}{pin}'
                 f'</span></a>'
@@ -6696,7 +6970,7 @@ def _card_footer(s):
     কী দিয়েছে দেখায়। আলাদা Love-সারি নেই — Love প্রতিক্রিয়ারই
     এক ধরন, প্রতিক্রিয়ার ভেতরেই থাকে।"""
     r = _reactions_of(s)
-    total = r["like"] + r["love"] + r["sad"] + r["haha"]
+    total = _total_reactions(s)
     _pick = "".join(
         f'<form method="post" action="/story/{s["id"]}/react">'
         f'<input type="hidden" name="kind" value="{_k}">'
@@ -6754,7 +7028,7 @@ def reaction_row(s, show_comment=True):
         f'<span class="react-ic" data-react-ic>{ICON_REACT_LIKE_OFF}</span></button></form>'
         f'<div class="react-picker" data-react-picker>{_pick}</div>'
         f'<button type="button" class="react-count" data-react-who '
-        f'aria-label="কে প্রতিক্রিয়া দিয়েছে">{bn_num(r["like"] + r["love"] + r["sad"] + r["haha"])}</button>'
+        f'aria-label="কে প্রতিক্রিয়া দিয়েছে">{bn_num(_total_reactions(s))}</button>'
         f'<div class="react-who" data-react-who-box hidden></div>'
         f'<span class="react-counts">{counts}</span></div>'
         f'{_cm}'
@@ -6830,6 +7104,38 @@ def _comments_thread_html(s, data, author_gender, feed=False):
     return comments_html
 
 
+def _letters_stack_html(data, letters, show_story=True):
+    """চিঠির স্তূপ — গল্পের পাতা, লেখক-হোম আর অ্যাডমিন-হোম, তিন জায়গায়
+    একই নকশা: কাগজ-চিঠি, মোমের সিল, উত্তর-ঘর। show_story হলে ওপরে
+    কোন গল্পের চিঠি, তার চিপ থাকে। উত্তরের নিচে যে উত্তর দিয়েছে তার
+    নাম থাকে (আগের চিঠিতে নাম না থাকলে গল্পের লেখকের নাম)।"""
+    by_id = {s.get("id"): s for s in data.get("stories", [])}
+    rows = ""
+    for lt in letters:
+        s = by_id.get(lt.get("story_id")) or {}
+        author = (s.get("author") or lt.get("writer_name") or "").strip()
+        reply_by = (lt.get("reply_by") or author).strip()
+        reply = (f'<div class="letter-reply"><b>{escape(reply_by)}</b> '
+                 f'<span class="meta">{escape(lt.get("reply_created", ""))}</span>'
+                 f'<p>{escape(lt.get("reply", ""))}</p></div>'
+                 if lt.get("reply") else
+                 f'<form method="post" action="/story/{lt.get("story_id", 0)}/letter/{lt["id"]}/reply" class="cbox-body letter-reply-form">'
+                 f'<textarea name="reply" rows="2" placeholder="উত্তর লিখুন…" aria-label="উত্তর" required></textarea>'
+                 f'<div class="cbox-foot"><button type="submit">উত্তর পাঠান</button></div></form>')
+        story_chip = ""
+        if show_story and s:
+            story_chip = (f'<a class="letter-story" href="/story/{s["id"]}">'
+                          f'{escape(s.get("title", ""))}</a>')
+        rows += (f'<article class="letter-paper">'
+                 f'<span class="letter-seal">{LETTER_ICON}</span>'
+                 f'<div class="letter-head">{commenter_avatar(lt.get("reader_name", ""))}'
+                 f'<div class="letter-who"><b>{escape(lt.get("reader_name", "পাঠক"))}</b>'
+                 f'<span class="meta">{escape(lt.get("created", ""))}</span></div></div>'
+                 f'{story_chip}'
+                 f'<p class="letter-text">{escape(lt.get("text", ""))}</p>{reply}</article>')
+    return rows
+
+
 @app.route("/story/<int:story_id>")
 def story_detail(story_id):
     data = load_data()
@@ -6866,23 +7172,8 @@ def story_detail(story_id):
         [lt for lt in data.get("letters", []) if lt.get("story_id") == s["id"]],
         key=lambda lt: (lt.get("created", ""), lt.get("id", 0)), reverse=True)
     if my_letters:
-        rows = ""
-        for lt in my_letters:
-            reply = (f'<div class="letter-reply"><b>{escape(s.get("author", ""))}</b> '
-                     f'<span class="meta">{escape(lt.get("reply_created", ""))}</span>'
-                     f'<p>{escape(lt.get("reply", ""))}</p></div>'
-                     if lt.get("reply") else
-                     f'<form method="post" action="/story/{s["id"]}/letter/{lt["id"]}/reply" class="cbox-body letter-reply-form">'
-                     f'<textarea name="reply" rows="2" placeholder="উত্তর লিখুন…" aria-label="উত্তর" required></textarea>'
-                     f'<div class="cbox-foot"><button type="submit">উত্তর পাঠান</button></div></form>')
-            rows += (f'<article class="letter-paper">'
-                     f'<span class="letter-seal">{LETTER_ICON}</span>'
-                     f'<div class="letter-head">{commenter_avatar(lt.get("reader_name", ""))}'
-                     f'<div class="letter-who"><b>{escape(lt.get("reader_name", "পাঠক"))}</b>'
-                     f'<span class="meta">{escape(lt.get("created", ""))}</span></div></div>'
-                     f'<p class="letter-text">{escape(lt.get("text", ""))}</p>{reply}</article>')
         letters_html = (f'<div class="sec"><span>চিঠি</span><span class="letter-count">{bn_num(len(my_letters))}</span></div>'
-                        '<div class="letter-stack">' + rows + '</div>')
+                        '<div class="letter-stack">' + _letters_stack_html(data, my_letters, show_story=False) + '</div>')
     else:
         letters_html = ('<div class="sec"><span>চিঠি</span></div>'
                         f'<div class="letter-empty"><span class="letter-seal">{LETTER_ICON}</span>'
@@ -6945,6 +7236,9 @@ def letter_reply(story_id, letter_id):
             if reply:
                 lt["reply"] = reply
                 lt["reply_created"] = now_str()
+                # উত্তর কে দিল — লেখক হলে তার নাম, অ্যাডমিন হলে অ্যাডমিনের
+                # নাম; নইলে উত্তরের নিচে গল্পের লেখকের নামই দেখাত।
+                lt["reply_by"] = ((session_user() or {}).get("name", "") or "").strip() or "অ্যাডমিন"
                 save_data(data)
                 flash("উত্তর পাঠানো হয়েছে")
             break
@@ -8103,7 +8397,7 @@ def api_stories():
             "cover": st.get("cover", ""), "created": st.get("created", ""),
             "pinned": bool(st.get("pinned")),
             "views": int(st.get("views", 0) or 0),
-            "likes": int(st.get("likes", 0) or 0),
+            "likes": _total_reactions(st),
             "comments": len(st.get("comments", [])),
             "comments_list": [_api_comment(c, st["id"], i)
                               for i, c in enumerate(st.get("comments", []) or [])],
@@ -8139,6 +8433,8 @@ def api_writers():
             "gender": (u.get("gender") or "").strip(),
             "stories": int(st["stories"]),
             "views": int(st["views"]),
+            "donations": _confirmed_donation_count(
+                data, writer_id=u.get("id"), writer_name=name),
         })
     out.sort(key=lambda w: (-w["views"], w["name"]))
     return jsonify({"writers": out})
@@ -8265,6 +8561,126 @@ def api_letters():
     except Exception:
         return jsonify({"error": "save failed"}), 503
     return jsonify({"ok": True, "id": lid}), 201
+
+
+@app.route("/api/donations", methods=["POST"])
+def api_donations_create():
+    """গেটওয়ে থেকে ভালোবাসা — লেখকের প্রোফাইলের ফর্ম থেকে। টাকা
+    সরাসরি লেখকের বিকাশে যায়; এখানে শুধু হিসাবটা জমা হয় — অবস্থা
+    'অপেক্ষায়', লেখক নিশ্চিত করলেই তবে গোনা হয়। একই TrxID দুইবার
+    চলে না।"""
+    try:
+        data = load_data()
+    except Exception:
+        return jsonify({"ok": False, "error": "unavailable"}), 503
+    payload = request.get_json(silent=True) or {}
+    try:
+        writer_id = int(payload.get("writer_id") or request.form.get("writer_id") or 0)
+    except (TypeError, ValueError):
+        writer_id = 0
+    writer = next((u for u in data.get("users", [])
+                   if int(u.get("id") or 0) == writer_id and u.get("active", True)), None)
+    if not writer:
+        return jsonify({"ok": False, "error": "writer not found"}), 404
+    donor = (payload.get("donor_name") or request.form.get("donor_name") or "").strip()[:40]
+    sender = _valid_mobile(payload.get("sender_mobile") or request.form.get("sender_mobile") or "")
+    trxid = _norm_trxid(payload.get("trxid") or request.form.get("trxid") or "")
+    try:
+        amount = float(payload.get("amount") or request.form.get("amount") or 0)
+    except (TypeError, ValueError):
+        amount = 0.0
+    if not donor:
+        return jsonify({"ok": False, "error": "name required"}), 400
+    if not sender:
+        return jsonify({"ok": False, "error": "bad mobile"}), 400
+    if amount <= 0 or amount > 100000:
+        return jsonify({"ok": False, "error": "bad amount"}), 400
+    if not trxid or len(trxid) < 4 or len(trxid) > 30:
+        return jsonify({"ok": False, "error": "bad trxid"}), 400
+    for d in data.get("donations", []):
+        if _norm_trxid(d.get("trxid", "")) == trxid:
+            return jsonify({"ok": False, "error": "duplicate trxid"}), 409
+    did = data.get("next_donation_id", 1)
+    data["donations"].append({
+        "id": did, "writer_id": writer_id,
+        "writer_name": writer.get("name", ""),
+        "donor_name": donor, "sender_mobile": sender,
+        "amount": round(amount, 2), "trxid": trxid,
+        "status": "pending", "created": now_str(),
+        "confirmed_at": "", "confirmed_by": "",
+        "proof_url": "", "proof_expires": "",
+    })
+    data["next_donation_id"] = did + 1
+    try:
+        save_data(data)
+    except Exception:
+        return jsonify({"ok": False, "error": "save failed"}), 503
+    return jsonify({"ok": True, "id": did}), 201
+
+
+@app.route("/api/writers/<int:user_id>/donate")
+def api_writer_donate(user_id):
+    """ভালোবাসার ফর্মের জন্য এক লেখকের তথ্য — নাম, ছবি, বিকাশ নম্বর
+    (join-এ দেওয়া মোবাইল), আর নিশ্চিত ভালোবাসার সংখ্যা। বিকাশ নম্বর
+    শুধু এই ফর্মের জন্যই দেখায় — লেখকের তালিকায় কখনো নয়।"""
+    try:
+        data = load_data()
+    except Exception:
+        return jsonify({"error": "unavailable"}), 503
+    writer = next((u for u in data.get("users", [])
+                   if int(u.get("id") or 0) == user_id and u.get("active", True)), None)
+    if not writer:
+        return jsonify({"error": "not found"}), 404
+    return jsonify({
+        "id": writer.get("id"), "name": writer.get("name", ""),
+        "photo": (writer.get("photo") or "").strip(),
+        "bkash": (writer.get("mobile") or "").strip(),
+        "donations": _confirmed_donation_count(data, writer_id=user_id,
+                                               writer_name=writer.get("name", "")),
+    })
+
+
+@app.route("/donations/<int:donation_id>/confirm", methods=["POST"])
+@login_required
+def donation_confirm(donation_id):
+    """লেখকের নিশ্চিতকরণ — বিকাশের মেসেজের স্ক্রিনশট + টিক, দুটোই
+    লাগে; একটা ছাড়া নিশ্চিত হয় না। TrxID আবার লিখতে হয় না — যিনি
+    পাঠিয়েছেন তিনিই দিয়েছেন। নিশ্চিত হলেই প্রোফাইলের ভালোবাসা ১ বাড়ে।"""
+    data = load_data()
+    dn = next((d for d in data.get("donations", [])
+               if int(d.get("id") or 0) == donation_id), None)
+    if not dn:
+        flash("এই ভালোবাসাটি পাওয়া যায়নি")
+        return redirect(url_for("home"))
+    if is_admin():
+        flash("নিশ্চিতকরণ লেখকই করবেন")
+        return redirect(url_for("home"))
+    me = session_user() or {}
+    if int(dn.get("writer_id") or 0) != int(me.get("id") or 0):
+        flash("এই ভালোবাসাটি আপনার নয়")
+        return redirect(url_for("home"))
+    if (dn.get("status") or "pending") != "pending":
+        flash("এটি আগেই নিশ্চিত হয়েছে")
+        return redirect(url_for("home"))
+    if request.form.get("received") != "1":
+        flash("টাকা পেয়েছেন — টিক দিন")
+        return redirect(url_for("home"))
+    proof = request.files.get("proof")
+    if not proof or not getattr(proof, "filename", ""):
+        flash("বিকাশের মেসেজের স্ক্রিনশট দিন")
+        return redirect(url_for("home"))
+    url, err = upload_to_cloudinary(proof)
+    if not url:
+        flash(_upload_error_message(err) if err else "ছবিটি ওঠেনি, আবার চেষ্টা করো")
+        return redirect(url_for("home"))
+    dn["status"] = "confirmed"
+    dn["confirmed_at"] = now_str()
+    dn["confirmed_by"] = writer_name()
+    dn["proof_url"] = url
+    dn["proof_expires"] = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
+    save_data(data)
+    flash("ভালোবাসা জমা হয়েছে")
+    return redirect(url_for("home"))
 
 
 @app.route("/api/ads")
