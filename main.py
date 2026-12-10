@@ -18,6 +18,7 @@ import os
 import secrets
 import threading
 import time
+import unicodedata
 from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from functools import wraps
@@ -68,13 +69,13 @@ VIDEO_EXT = {"mp4", "webm", "mov"}
 
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # সর্বোচ্চ ১৬ MB
 
-# --- আয়ের হিসাব (মালিকের সিদ্ধান্ত ২০২৬-১২-০৫) ---
-# মোট বিজ্ঞাপন আয় = মোট ভিউ / ১০০০ × ad_rate; তারপর ভ্যাট ১৫% আর
-# ওয়েবসাইটের ভাগ ২০% বাদ দিয়ে বাকি ৬৫% সব লেখকের ভালোবাসা অনুযায়ী
-# ভাগ হয় — ১ ভিউ ১, ১ লাইক ৩, ১ কমেন্ট ৪ ভালোবাসা (শেয়ার পরে ৫ হবে)।
-# বিজ্ঞাপনের হার (ad_rate) এখনো ঠিক হয়নি — সেটা হলে আয় গণনা শুরু হবে।
+# --- আয়ের হিসাব (মালিকের সিদ্ধান্ত ২০২৬-১২-০৫; সংশোধন ২০২৬-১২-১০) ---
+# মোট আয় = চালু হওয়া বিজ্ঞাপনের আসল টাকা (অনুমোদিত বুকিং থেকে তৈরি
+# বিজ্ঞাপনগুলোর amount-এর যোগফল) — ভিউ × হার / ১০০০-এর পুরোনো হিসাব
+# মৃত; হার আর আয়ে কোনো ভূমিকা রাখে না। তারপর ভ্যাট ১৫% আর ওয়েবসাইটের
+# ভাগ ২০% বাদ দিয়ে বাকি ৬৫% সব লেখকের ভালোবাসা অনুযায়ী ভাগ হয় —
+# ১ ভিউ ১, ১ প্রতিক্রিয়া ৩, ১ কমেন্ট ৪ ভালোবাসা (শেয়ার পরে ৫ হবে)।
 # হারগুলো settings-এ বসে — /admin/settings থেকে বদলানো যায়।
-EARNINGS_AD_RATE_PER_1000_VIEWS = 0.0  # ৳ প্রতি ১০০০ ভিউ — হার এখনো ঠিক হয়নি
 EARNINGS_VAT_RATE = 0.15  # মোট আয়ের ১৫% — মালিকের সিদ্ধান্ত ২০২৬-১২-০৫
 EARNINGS_SITE_SHARE_RATE = 0.20  # মোট আয়ের ২০% — মালিকের সিদ্ধান্ত ২০২৬-১২-০৫ (৩% বা ১০% নয়)
 
@@ -846,7 +847,7 @@ def _turso_save(data):
         _scols = ["id", "title", "author", "genre", "cover", "pinned", "created", "likes", "views", "views_by_date"]
         _svals = [s["id"], s.get("title", ""), s.get("author", ""), s.get("genre", ""),
                   s.get("cover", ""), 1 if s.get("pinned") else 0,
-                  s.get("created", ""), s.get("likes", 0), s.get("views", 0),
+                  s.get("created", ""), _total_reactions(s), s.get("views", 0),
                   json.dumps(s.get("views_by_date") or {}, ensure_ascii=False)]
         if _TURSO_STORY_REACTIONS:
             _scols.append("reactions")
@@ -1055,6 +1056,13 @@ def load_data():
     else:
         data = _load_json()
     _attach_author_photos(data)
+    # সংখ্যার একক উৎস: জমা থাকা পুরনো likes ঘর reactions-এর যোগফলের
+    # চেয়ে পেছনে থাকতে পারে (যেমন reactions ২৬৫ বনাম likes ২৬০) —
+    # লোডের সময়ই reactions-কে আসল ধরে likes মিলিয়ে নেওয়া হয়, যাতে
+    # মেমরিতে আর কোনো জায়গায় বাসি likes না থাকে।
+    for s in data.get("stories", []):
+        s["reactions"] = _reactions_of(s)
+        s["likes"] = _total_reactions(s)
     return data
 
 
@@ -1067,6 +1075,10 @@ def save_data(data):
     global _LAST_GOOD_DATA
     for s in data.get("stories", []):
         s.pop("author_photo", None)  # জোড়া লাগানো ছবি জমা হয় না
+        # জমা দেওয়ার সীমানায়ও likes মিলিয়ে নেওয়া হয় — reactions
+        # সরাসরি বদলে গেলেও (likes না মিলিয়ে) বাসি likes আর জমা হয় না।
+        s["reactions"] = _reactions_of(s)
+        s["likes"] = _total_reactions(s)
     try:
         _save_json(data)
         if USE_TURSO:
@@ -1866,7 +1878,8 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 .card-ic { display: inline-flex; align-items: center; gap: 5px; color: var(--her-pink); text-decoration: none; font-size: .92rem; font-weight: 600; }
 .card-ic svg { width: 20px; height: 20px; display: block; }
 .card-ic b { font-weight: 700; color: var(--her-pink); }
-.card-views svg path { fill: var(--her-pink); }
+.card-views svg path { fill: var(--rose); }
+html[data-theme="dark"] .card-views svg path { fill: #f28bab; }
 a.card-ic:hover, a.card-ic:active { color: var(--purple); }
 a.card-ic:hover b, a.card-ic:active b { color: var(--purple); }
 .react-who { position: absolute; left: 0; bottom: calc(100% + 8px); min-width: 180px; max-width: 260px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 28px rgba(142, 42, 70, .18); padding: 10px 12px; z-index: 30; }
@@ -2125,7 +2138,8 @@ button:active, .btn:active { transform: translateY(0); }
 .wc-email { font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; padding-left: 10px; }
 .wc-stats { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 16px; color: var(--muted); font-size: .85rem; padding-left: 10px; }
 .wc-stat { display: inline-flex; align-items: center; gap: 7px; }
-.wc-stat svg { width: 17px; height: 17px; display: block; color: var(--her-pink); }
+.wc-stat svg { width: 17px; height: 17px; display: block; color: var(--rose); }
+html[data-theme="dark"] .wc-stat svg { color: #f28bab; }
 .wc-stat b { font-weight: 400; color: var(--ink); }
 .wc-admin { display: flex; gap: 14px; margin-top: 8px; }
 .wc-admin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: var(--blush-2); border: 1.5px solid var(--rose); color: var(--rose); border-radius: 999px; padding: 11px 20px; font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(142, 42, 70, .08); }
@@ -2735,7 +2749,7 @@ button:active, .btn:active { transform: translateY(0); }
 .sc-cap { margin: 8px 0 0; padding-left: 10px; padding-right: 10px; font-size: .92rem; color: var(--ink); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* ——— অ্যাডমিন হোম: আয়ের হিসাব ———
    হিরো সংখ্যা + ৩ চিপ + মাসের হিসাব + লেখকভিত্তিক আয়। সব সংখ্যা
-   আসল (মোট ভিউ × হার); হার ঠিক না হলে সব ৳০, কিছু বানানো নয়। */
+   আসল (চালু বিজ্ঞাপনের টাকা); বিজ্ঞাপন না চললে সব ৳০, কিছু বানানো নয়। */
 .earn-hero { text-align: center; padding: 16px 0 4px; }
 .earn-hero .eh-lbl { font-size: .92rem; color: var(--muted); }
 .earn-hero .eh-amt { display: block; font-size: 2.4rem; font-weight: 700; color: var(--rose); line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -4229,6 +4243,7 @@ function replyTo(idx, name) {
 }
 """
 
+
 # প্রতিক্রিয়া — চেপে ধরলে (মোবাইল) বা হোভারে (কম্পিউটার) পিকার খোলে;
 # পছন্দ localStorage-এ মনে থাকে, পরের বার বোতামে সেই প্রতিক্রিয়াই দেখায়।
 REACT_JS = """
@@ -4967,6 +4982,7 @@ def handle_preflight():
 _PUBLIC_ENDPOINTS = {"health", "api_ads", "api_stories", "api_story_view",
                     "api_writers",
                     "api_letters", "api_donations_create", "api_writer_donate",
+                    "api_writer_by_name",
                     "uploaded_file", "advertise",
                     "join", "login", "logout", "static"}
 
@@ -5449,9 +5465,13 @@ def _edit_photo_field_html(photo_url):
 
 
 def _writer_stats(data, name):
-    """একজন লেখকের গল্প/পর্ব/ভিউ/প্রতিক্রিয়া/কমেন্ট — শুধু নিজের গল্প থেকে।"""
+    """একজন লেখকের গল্প/পর্ব/ভিউ/প্রতিক্রিয়া/কমেন্ট — শুধু নিজের গল্প থেকে।
+    নাম _norm_name-এ মেলানো হয় (ভেতরের বাড়তি ফাঁকা / ইউনিকোডের ফারাক
+    সহ্য করে) — নইলে users-এর নাম আর গল্পের author একটু আলাদা হলে
+    (যেমন "ফারহানা  ইসলাম" বনাম "ফারহানা ইসলাম") এই লেখকের গল্প ০
+    দেখাত, অথচ /api/writers-এর গল্প-লেখক তালিকায় সে থাকত।"""
     mine = [s for s in data.get("stories", [])
-            if (s.get("author") or "").strip() == (name or "").strip()]
+            if _norm_name(s.get("author")) == _norm_name(name)]
     return {
         "stories": len(mine),
         "chapters": sum(len(s.get("chapters", [])) for s in mine),
@@ -5511,8 +5531,7 @@ def _earn_settings(data):
         except (TypeError, ValueError):
             return default
 
-    return {"ad_rate": _f("ad_rate", EARNINGS_AD_RATE_PER_1000_VIEWS),
-            "vat_rate": _f("vat_rate", EARNINGS_VAT_RATE),
+    return {"vat_rate": _f("vat_rate", EARNINGS_VAT_RATE),
             "site_share_rate": _f("site_share_rate", EARNINGS_SITE_SHARE_RATE)}
 
 
@@ -5567,7 +5586,7 @@ def _donations_for_writer(data, writer_id=None, writer_name=None):
     for d in data.get("donations", []):
         if writer_id is not None and int(d.get("writer_id") or 0) != int(writer_id):
             continue
-        if writer_name is not None and (d.get("writer_name", "") or "").strip() != (writer_name or "").strip():
+        if writer_name is not None and _norm_name(d.get("writer_name", "")) != _norm_name(writer_name):
             continue
         out.append(d)
     out.sort(key=lambda d: (d.get("created", ""), d.get("id", 0)), reverse=True)
@@ -5620,7 +5639,7 @@ def _delete_cloudinary(url):
 
 
 def _expire_donation_proofs(data):
-    """৩০ দিন পেরোনো প্রমাণ-ছবি মুছে দেয় — ছবি Cloudinary থেকে,
+    """১০ দিন পেরোনো প্রমাণ-ছবি মুছে দেয় — ছবি Cloudinary থেকে,
     লিংক রেকর্ড থেকে; কে, কখন, কত, কোন TrxID — লেখা হিসাব থেকে যায়।
     ভালোবাসার তালিকা দেখার সময়ই চলে (আলাদা ক্রন লাগে না)।
     বদল হলে True ফেরে।"""
@@ -5638,20 +5657,47 @@ def _expire_donation_proofs(data):
     return changed
 
 
+def _ad_income_total(data):
+    """চালু হওয়া বিজ্ঞাপনের আসল টাকা — অনুমোদিত বুকিং থেকে তৈরি
+    প্রতিটি বিজ্ঞাপনের amount-এর যোগফল। ভিউ বা হার থেকে নয়: বিজ্ঞাপন
+    একটাও না চললে আয় ৳০। মেয়াদ শেষ হওয়া বিজ্ঞাপনের টাকাও থাকে —
+    সেটা চলেছে বলেই টাকাটা এসেছে।"""
+    total = 0.0
+    for a in data.get("ads", []):
+        try:
+            total += float(a.get("amount") or 0)
+        except (TypeError, ValueError):
+            continue
+    return float(_round2(total))
+
+
+def _ad_income_today(data, today=None):
+    """আজকের বিজ্ঞাপনের টাকা — আজ চালু হওয়া (start_date = আজ)
+    বিজ্ঞাপনগুলোর amount-এর যোগফল। গতকাল চালু হওয়া বিজ্ঞাপনের
+    টাকা আজকে আবার গোনা হয় না — একবারই গোনা হয়, শুরুর দিনে।"""
+    if today is None:
+        today = datetime.now().strftime("%Y-%m-%d")
+    total = 0.0
+    for a in data.get("ads", []):
+        if (a.get("start_date") or "").strip() != today:
+            continue
+        try:
+            total += float(a.get("amount") or 0)
+        except (TypeError, ValueError):
+            continue
+    return float(_round2(total))
+
+
 def _earnings(data, stories):
     """মোট বিজ্ঞাপন আয় → ভ্যাট → ওয়েবসাইটের ভাগ → বাকিটা ভালোবাসা অনুযায়ী।
-    মোট আয় এখনো ভিউ × হার / ১০০০। হার ০ হলে মোট আয় ০ — কোনো অঙ্ক
-    বানানো হয় না। বিজ্ঞাপন একটাও না চললে আয় ৳০ — ভিউ যতই থাকুক,
-    হার যতই থাকুক। ভাগ largest remainder নিয়মে ২ দশমিকে — ভাগগুলোর
-    যোগফল pool-এর সমান হয়, পয়সা হারায় না। আজকের ভাগও একই নিয়মে,
-    শুধু আজকের ভালোবাসা থেকে।"""
+    মোট আয় = চালু হওয়া বিজ্ঞাপনের আসল টাকা (অনুমোদিত বুকিং থেকে তৈরি
+    বিজ্ঞাপনগুলোর amount-এর যোগফল)। ভিউ × হার / ১০০০-এর পুরোনো হিসাব
+    মৃত — হার আর আয়ে কোনো ভূমিকা রাখে না। বিজ্ঞাপন একটাও না চললে
+    আয় ৳০ — ভিউ যতই থাকুক। ভাগ largest remainder নিয়মে ২ দশমিকে —
+    ভাগগুলোর যোগফল pool-এর সমান হয়, পয়সা হারায় না। আজকের ভাগও একই
+    নিয়মে — আজকের বিজ্ঞাপনের টাকা আজকের ভালোবাসা অনুযায়ী।"""
     cfg = _earn_settings(data)
-    if not any(_ad_is_live(a) for a in data.get("ads", [])):
-        return {"total": 0.0, "vat": 0.0, "site": 0.0, "rest": 0.0,
-                "shares": {}, "today_total": 0.0, "today_shares": {},
-                "rate_set": cfg["ad_rate"] > 0, "cfg": cfg}
-    total_views = sum(int(s.get("views", 0) or 0) for s in stories)
-    total = float(_round2(total_views * cfg["ad_rate"] / 1000.0)) if cfg["ad_rate"] > 0 else 0.0
+    total = _ad_income_total(data)
     vat = float(_round2(total * cfg["vat_rate"]))
     site = float(_round2(total * cfg["site_share_rate"]))
     rest = max(0.0, round(total - vat - site, 2))
@@ -5661,10 +5707,7 @@ def _earnings(data, stories):
         by_points[a] = by_points.get(a, 0) + _story_points(st)
     shares = _split_largest_remainder(rest, by_points)
     today = datetime.now().strftime("%Y-%m-%d")
-    today_views = sum(int((st.get("views_by_date") or {}).get(today, 0) or 0)
-                      for st in stories)
-    today_total = (float(_round2(today_views * cfg["ad_rate"] / 1000.0))
-                   if cfg["ad_rate"] > 0 else 0.0)
+    today_total = _ad_income_today(data, today)
     today_vat = float(_round2(today_total * cfg["vat_rate"]))
     today_site = float(_round2(today_total * cfg["site_share_rate"]))
     today_rest = max(0.0, round(today_total - today_vat - today_site, 2))
@@ -5675,25 +5718,7 @@ def _earnings(data, stories):
     today_shares = _split_largest_remainder(today_rest, today_by)
     return {"total": total, "vat": vat, "site": site, "rest": rest,
             "shares": shares, "today_total": today_total,
-            "today_shares": today_shares, "rate_set": cfg["ad_rate"] > 0,
-            "cfg": cfg}
-
-
-def _count_view(data, story):
-    """গল্প খুললে ভিউ — এক সেশনে একবারই। আজকের ভিউও আলাদা করে জমে,
-    যাতে 'আজকের আয়' হিসাব করা যায়।"""
-    key = "viewed_%s" % story["id"]
-    if session.get(key):
-        return
-    session[key] = True
-    story["views"] = int(story.get("views", 0) or 0) + 1
-    today = datetime.now().strftime("%Y-%m-%d")
-    vbd = story.get("views_by_date")
-    if not isinstance(vbd, dict):
-        vbd = {}
-        story["views_by_date"] = vbd
-    vbd[today] = int(vbd.get(today, 0) or 0) + 1
-    save_data(data)
+            "today_shares": today_shares, "cfg": cfg}
 
 
 def _rename_author(data, old_name, new_name):
@@ -5962,7 +5987,7 @@ def writer_profile(user_id):
     # ভিউ: ডিজাইনের প্রথম সংখ্যাটা ভিউ (৫k) — লেখকের সব গল্পের মোট ভিউ।
     views_stat = f'<span class="wc-stat">{ICON_INSTAGRAM}<b>{_compact_num(st["views"])}</b> ভিউ</span>'
     mine = [x for x in data.get("stories", [])
-            if (x.get("author") or "").strip() == name]
+            if _norm_name(x.get("author")) == _norm_name(name)]
     mine.sort(key=lambda x: x.get("created", ""), reverse=True)
     feed = ""
     for s2 in mine:
@@ -6154,7 +6179,7 @@ def delete_writer(user_id):
     u = next((x for x in data.get("users", []) if x.get("id") == user_id), None)
     if u:
         mine = [s for s in data.get("stories", [])
-                if (s.get("author") or "").strip() == (u.get("name") or "").strip()]
+                if _norm_name(s.get("author")) == _norm_name(u.get("name"))]
         if mine:
             flash("এই লেখকের গল্প আছে — আগে গল্পগুলো সরান, তারপর লেখক মোছা যাবে")
         else:
@@ -6239,10 +6264,6 @@ def admin_settings():
             if new_pw:
                 settings["admin_password_hash"] = generate_password_hash(new_pw)
             try:
-                settings["ad_rate"] = float(request.form.get("ad_rate") or 0)
-            except (TypeError, ValueError):
-                pass
-            try:
                 settings["vat_rate"] = float(request.form.get("vat_rate") or 0) / 100.0
             except (TypeError, ValueError):
                 pass
@@ -6266,8 +6287,6 @@ def admin_settings():
     <input type="password" name="new_password" placeholder="নতুন পাসওয়ার্ড">
     <label>নতুন পাসওয়ার্ড আবার</label>
     <input type="password" name="confirm_password" placeholder="নতুন পাসওয়ার্ড আবার">
-    <label>বিজ্ঞাপনের হার (৳ / ১০০০ ভিউ)</label>
-    <input type="number" name="ad_rate" step="0.01" min="0" value="{cfg["ad_rate"]}">
     <label>ভ্যাট — মোট আয়ের শতাংশ</label>
     <input type="number" name="vat_rate" step="0.1" min="0" max="100" value="{round(cfg["vat_rate"] * 100, 1)}">
     <label>ওয়েবসাইটের ভাগ — মোট আয়ের শতাংশ</label>
@@ -6308,11 +6327,6 @@ def admin_home(data):
                                   (u.get("name") or "").lower()))
     ads = sorted([a for a in data.get("ads", []) if _ad_is_live(a, today)],
                  key=lambda a: (a.get("created", ""), a.get("id", 0)), reverse=True)
-    try:
-        rate_set = float(data.get("settings", {}).get("ad_rate") or 0) > 0
-    except (TypeError, ValueError):
-        rate_set = False
-    rate_tag = "" if rate_set else '<span class="earn-rate-tag">হার ঠিক হয়নি</span>'
     er = _earnings(data, stories)
 
     # ১. অনুমোদনের অপেক্ষায় — লিড। আবেদন আর বুকিং দুটোই এখান থেকে
@@ -6428,13 +6442,11 @@ def admin_home(data):
         "এখনো কোনো গল্প নেই।", "সব গল্প দেখুন", "/manage/stories")
 
     # ৩. আয়ের হিসাব — পুরো চওড়া: হিরো সংখ্যা + ৩ চিপ + মাসের হিসাব
-    # + লেখকভিত্তিক আয়। হার ঠিক না হলে সব ৳০ — কিছু বানানো হয় না।
+    # + লেখকভিত্তিক আয়। বিজ্ঞাপন না চললে সব ৳০ — কিছু বানানো হয় না।
     total = er["total"]
     fees = er["vat"] + er["site"]
     start_bal = 0.0  # আগের হিসাবের জের — এখনো জমে না, তাই ৳০
     end_bal = max(0.0, start_bal + total - fees)
-    rate = er["cfg"]["ad_rate"]
-    rate_txt = (_taka(rate) + " / ১০০০ ভিউ") if rate > 0 else "৳—"
     fees_txt = ("−" + _taka2(fees)) if fees > 0 else _taka2(0)
     chips = (
         '<div class="earn-chips">'
@@ -6446,7 +6458,7 @@ def admin_home(data):
         '</div>'
     )
     zero_line = ('<p class="earn-zero">বিজ্ঞাপন চললে এখানে আয় দেখাবে</p>'
-                 if not rate_set else "")
+                 if total == 0 else "")
     by_author = {}
     for s in stories:
         a = (s.get("author") or "").strip() or "শব্দের শহর"
@@ -6473,10 +6485,9 @@ def admin_home(data):
         )
     earn_card = (
         '<section class="adm-sec"><div class="adm-sec-head"><h3>আয়ের হিসাব</h3>'
-        '<span class="adm-count-pill">সবসময়</span>' + rate_tag + '</div>'
+        '<span class="adm-count-pill">সবসময়</span></div>'
         '<div class="earn-hero"><span class="eh-lbl">মোট আয়</span>'
         f'<b class="eh-amt">{_taka2(total)}</b>'
-        + (f'<span class="eh-sub">প্রতি ১০০০ ভিউ {rate_txt}</span>' if rate > 0 else '')
         + '</div>'
         + zero_line + chips
         + '<div class="earn-month">'
@@ -6486,7 +6497,7 @@ def admin_home(data):
         f'<div class="adm-split"><span>শেষ ব্যালেন্স</span><b>{_taka2(end_bal)}</b></div>'
         '</div>'
         + earn_rows
-        + '<p class="earn-policy">মোট আয় → ওয়েবসাইট ২০% → ভ্যাট ১৫% → বাকি ৬৫% লেখিকাদের, ভালোবাসা অনুযায়ী (ভিউ ১ · লাইক ৩ · কমেন্ট ৪)।</p>'
+        + '<p class="earn-policy">মোট আয় = চালু বিজ্ঞাপনের আসল টাকা → ভ্যাট ১৫% → ওয়েবসাইট ২০% → বাকি ৬৫% লেখিকাদের, ভালোবাসা অনুযায়ী (ভিউ ১ · লাইক ৩ · কমেন্ট ৪)।</p>'
         + '</section>'
     )
 
@@ -6505,7 +6516,7 @@ def admin_home(data):
         "এখনো কোনো চালু বিজ্ঞাপন নেই।", "সব বিজ্ঞাপন দেখুন", "/ads")
 
     # ভালোবাসা — অডিট লগ: কে, কাকে, কত, কোন TrxID, কখন নিশ্চিত হলো,
-    # প্রমাণের লিংক। ৩০ দিন পেরোনো প্রমাণ এখানে আর দেখায় না (লেখা
+    # প্রমাণের লিংক। ১০ দিন পেরোনো প্রমাণ এখানে আর দেখায় না (লেখা
     # হিসাব থেকে যায়)। অ্যাডমিনের শেষ কথা এখানেই দেখা যায়।
     _dn_all = sorted(data.get("donations", []),
                      key=lambda d: (d.get("created", ""), d.get("id", 0)), reverse=True)
@@ -6604,7 +6615,7 @@ def home():
         return page("হোম", "/",
                     '<p class="empty">ডেটা পাওয়া যাচ্ছে না, একটু পরে আবার চেষ্টা করো</p>',
                     wide=True), 503
-    # ৩০ দিন পেরোনো প্রমাণ-ছবি দেখার সময়ই মুছে যায় (লেখা হিসাব থাকে)।
+    # ১০ দিন পেরোনো প্রমাণ-ছবি দেখার সময়ই মুছে যায় (লেখা হিসাব থাকে)।
     if _expire_donation_proofs(data):
         try:
             save_data(data)
@@ -6617,7 +6628,7 @@ def home():
     # লেখক হোমে শুধু নিজের গল্প, নিজের পরিসংখ্যান, নিজের আয় দেখে।
     if session_user() and not is_admin():
         w = writer_name()
-        stories = [s for s in stories if (s.get("author") or "").strip() == w.strip()]
+        stories = [s for s in stories if _norm_name(s.get("author")) == _norm_name(w)]
     chapters = sum(len(s.get("chapters", [])) for s in stories)
     likes = sum(_total_reactions(s) for s in stories)
     comments = sum(len(s.get("comments", [])) for s in stories)
@@ -6718,21 +6729,18 @@ def home():
 
     # আয় — লেখিকার নিজের হিসাব, সব বিবরণ এক জায়গায়: কত এলো, কত গেল
     # (ভ্যাট + ওয়েবসাইটের ভাগ), বাকিটা আর আমার ভাগ, আজকের হিসাব।
-    # হার এখনো ঠিক হয়নি, তাই সব ৳০ — কোনো অঙ্ক বানানো হয় না।
-    # "হার ঠিক হয়নি" ট্যাগটা শুধু হার না-থাকা পর্যন্ত দেখায়।
-    try:
-        rate_set = float(data.get("settings", {}).get("ad_rate") or 0) > 0
-    except (TypeError, ValueError):
-        rate_set = False
-    rate_tag = "" if rate_set else '<span class="earn-rate-tag">হার ঠিক হয়নি</span>'
-    er = _earnings(data, stories)
+    # বিজ্ঞাপন না চললে সব ৳০ — কোনো অঙ্ক বানানো হয় না।
+    # ভাগ সব লেখকের ভালোবাসা অনুযায়ী — উপরের `stories` নিজের গল্পে
+    # ছেঁকে নেওয়া; সেটা দিয়ে হিসাব করলে নিজেই ১০০% পেয়ে যেত।
+    # তাই আয়ের হিসাব সবসময় সব গল্প দিয়ে, নিজের ভাগটা তারপর বেছে নেওয়া।
+    er = _earnings(data, data["stories"])
     _me_share = er["shares"].get(me, 0.0) if me else er["rest"]
     _me_today = er["today_shares"].get(me, 0.0) if me else er["today_total"]
     _me_points = sum(_story_points(s) for s in stories)
     earn_html = (
         '<div class="sec"><span>আয়ের হিসাব</span></div>'
         '<div class="earn-card">'
-        '<div class="earn-total"><span>আমার মোট আয়' + rate_tag + '</span>'
+        '<div class="earn-total"><span>আমার মোট আয়</span>'
         '<span class="et-amt">' + _taka2(er["total"]) + '</span></div>'
         '<div class="earn-detail"><span>ভ্যাট (১৫%)</span><span>' + _taka2(er["vat"]) + '</span></div>'
         '<div class="earn-detail"><span>ওয়েবসাইটের ভাগ (২০%)</span><span>' + _taka2(er["site"]) + '</span></div>'
@@ -6877,7 +6885,7 @@ def manage_stories():
     stories = [s for _, s in sorted(enumerate(data["stories"]), key=lambda t: (t[1].get("created", ""), t[0]), reverse=True)]
     if session_user() and not is_admin():
         w = writer_name()
-        stories = [s for s in stories if (s.get("author") or "").strip() == w.strip()]
+        stories = [s for s in stories if _norm_name(s.get("author")) == _norm_name(w)]
     if not stories:
         body = ('<h2>গল্প পরিচালনা</h2>'
                 '<div class="empty-hero">'
@@ -7146,7 +7154,8 @@ def story_detail(story_id):
     if not user_can_story(s):
         flash("এই গল্পটি আপনার নয়")
         return redirect(url_for("home"))
-    _count_view(data, s)
+    # ভিউ এখানে গোনা হয় না — ভিউ গোনে শুধু গেটওয়ে (গল্প খোলা রেখে
+    # ৬০ সেকেন্ড পড়লে); ড্যাশবোর্ড শুধু সংখ্যাটা দেখায়।
     chapters_html = ""
     for ch in s.get("chapters", []):
         chapters_html += (
@@ -7275,7 +7284,7 @@ def react_story(story_id):
         save_data(data)
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return jsonify({"ok": True, "kind": kind, "reactions": r,
-                            "likes": s["likes"]})
+                            "likes": _total_reactions(s)})
         flash("প্রতিক্রিয়া সরানো হয়েছে" if not kind else "প্রতিক্রিয়া দেওয়া হয়েছে")
     return redirect(url_for("story_detail", story_id=story_id))
 
@@ -8408,23 +8417,65 @@ def api_stories():
     return jsonify({"stories": out})
 
 
+def _norm_name(v):
+    """লেখকের নাম এক রূপে আনে — আগের-পরের ফাঁকা, ভেতরের বাড়তি ফাঁকা
+    আর ইউনিকোডের (NFD) ফারাক মুছে যায়। গল্পের author আর users-এর
+    name দেখতে এক হলেও বানান একটু আলাদা হলে (যেমন ড় এক অক্ষরে না
+    লিখে ড + ় লেখা) মিলে যায়; নইলে গল্পের লেখক তালিকায় আসে না।
+    NFD, NFC নয় — ড়-এর মতো অক্ষর NFC-তে এক হয় না, NFD-তে হয়।"""
+    return " ".join(unicodedata.normalize(
+        "NFD", str(v or "")).split()).lower()
+
+
+def _find_user_by_name(data, name):
+    """users-এ নাম দিয়ে লেখক খোঁজা — _norm_name-এর ফারাক সহ্য করে;
+    সক্রিয় লেখক আগে, তারপর নিষ্ক্রিয়। না মিললে None।"""
+    key = _norm_name(name)
+    if not key:
+        return None
+    found = None
+    for u in data.get("users", []):
+        if _norm_name(u.get("name", "")) == key:
+            if u.get("active", True):
+                return u
+            if found is None:
+                found = u
+    return found
+
+
+# গল্পের লেখক হিসেবে আসতে পারে, কিন্তু ভালোবাসা পাওয়ার লেখক নয় —
+# অ্যাডমিনের গল্প "অ্যাডমিন" নামে যায়, আর নাম না থাকলে গেটওয়ে
+# "শব্দের শহর" বসায়; এদের জন্য ভালোবাসার এন্ট্রি বানানো হয় না।
+_NON_WRITER_AUTHORS = ("অ্যাডমিন", "শব্দের শহর")
+
+
 @app.route("/api/writers")
 def api_writers():
     """লেখকদের তালিকা — গেটওয়ের লেখক লেখিকা পাতার জন্য, গল্প না
     থাকলেও লেখক দেখায়। শুধু প্রকাশ্য তথ্যই ফেরে (নাম, ছবি, গল্পের
     সংখ্যা, ভিউ, লিঙ্গ) — মোবাইল, NID, ঠিকানা, ইমেইল, পাসওয়ার্ড
-    কখনোই ফেরে না; ওগুলো শুধু অ্যাডমিনের, @admin_required পাতাতেই থাকে।"""
+    কখনোই ফেরে না; ওগুলো শুধু অ্যাডমিনের, @admin_required পাতাতেই থাকে।
+    গল্পের লেখকও থাকে: users-এ তার রেকর্ড না থাকলে, নিষ্ক্রিয় হলে বা
+    নামের বানান একটু আলাদা হলে আগের তালিকায় সে আসত না — তাই তার
+    প্রোফাইলে ভালোবাসা বোতামও আসত না। এখন গল্পের author নাম থেকেও
+    এন্ট্রি বানানো হয় — users-এ মিললে তার আসল id দিয়ে (donate কলের
+    জন্য), না মিললে id ছাড়া (donate_by_name=True) নামে গোনা নিশ্চিত
+    ভালোবাসার সংখ্যাসহ।"""
     try:
         data = load_data()
     except Exception:
         return jsonify({"writers": []}), 503
     out = []
+    seen = set()
     for u in data.get("users", []):
         if not u.get("active", True):
             continue
         name = (u.get("name") or "").strip()
         if not name:
             continue
+        # ভেতরের বাড়তি ফাঁকা চাপা হয় — নইলে গল্পের author
+        # ("ফারহানা ইসলাম") আর তালিকার নাম ("ফারহানা  ইসলাম") মেলে না।
+        name = " ".join(name.split())
         st = _writer_stats(data, name)
         out.append({
             "id": u.get("id"),
@@ -8433,8 +8484,53 @@ def api_writers():
             "gender": (u.get("gender") or "").strip(),
             "stories": int(st["stories"]),
             "views": int(st["views"]),
+            "likes": int(st["likes"]),
+            "comments": int(st["comments"]),
             "donations": _confirmed_donation_count(
                 data, writer_id=u.get("id"), writer_name=name),
+            "donate_by_name": False,
+        })
+        seen.add(_norm_name(name))
+    # গল্পের লেখক — users-এর তালিকায় যারা আসেনি, তাদের এখানে ধরা হয়।
+    by_name = {}
+    for u in data.get("users", []):
+        n = (u.get("name") or "").strip()
+        if n:
+            by_name.setdefault(_norm_name(n), u)
+    authors = sorted({(s.get("author") or "").strip()
+                      for s in data.get("stories", [])})
+    for author in authors:
+        if not author or author in _NON_WRITER_AUTHORS:
+            continue
+        if _norm_name(author) in seen:
+            continue
+        seen.add(_norm_name(author))
+        u = by_name.get(_norm_name(author))
+        st = _writer_stats(data, author)
+        photo = (u.get("photo") or "").strip() if u else ""
+        if not photo:
+            for s in data.get("stories", []):
+                if ((s.get("author") or "").strip() == author
+                        and (s.get("author_photo") or "").strip()):
+                    photo = s["author_photo"].strip()
+                    break
+        if u is not None:
+            donations = _confirmed_donation_count(
+                data, writer_id=u.get("id"))
+        else:
+            donations = _confirmed_donation_count(
+                data, writer_name=author)
+        out.append({
+            "id": u.get("id") if u is not None else None,
+            "name": author,
+            "photo": photo,
+            "gender": (u.get("gender") or "").strip() if u else "",
+            "stories": int(st["stories"]),
+            "views": int(st["views"]),
+            "likes": int(st["likes"]),
+            "comments": int(st["comments"]),
+            "donations": donations,
+            "donate_by_name": u is None,
         })
     out.sort(key=lambda w: (-w["views"], w["name"]))
     return jsonify({"writers": out})
@@ -8442,7 +8538,9 @@ def api_writers():
 
 @app.route("/api/stories/<int:story_id>/view", methods=["POST"])
 def api_story_view(story_id):
-    """গেটওয়ে থেকে ভিউ গোনা — গেটওয়ে এক সেশনে একবারই পাঠায়।"""
+    """গেটওয়ে থেকে ভিউ গোনা — শুধু গেটওয়েই গোনে। গেটওয়ে গল্প খোলা
+    রেখে ৬০ সেকেন্ড পড়ার পর এক সেশনে (এক ট্যাবে) একবার পাঠায়।
+    ড্যাশবোর্ড কখনো ভিউ গোনে না — শুধু সংখ্যাটা দেখায়।"""
     try:
         data = load_data()
     except Exception:
@@ -8486,7 +8584,7 @@ def api_story_react(story_id):
         return jsonify({"ok": False, "error": "no identity"}), 400
     r = _apply_reaction(st, kind, key)
     save_data(data)
-    return jsonify({"ok": True, "kind": kind, "reactions": r, "likes": st["likes"]})
+    return jsonify({"ok": True, "kind": kind, "reactions": r, "likes": _total_reactions(st)})
 
 
 @app.route("/api/stories/<int:story_id>/comment", methods=["POST"])
@@ -8578,10 +8676,20 @@ def api_donations_create():
         writer_id = int(payload.get("writer_id") or request.form.get("writer_id") or 0)
     except (TypeError, ValueError):
         writer_id = 0
+    # লেখক মেলানো — id দিয়ে, না মিললে নাম দিয়ে (গেটওয়ে ফলব্যাক
+    # writer_name-ও পাঠায়)। active এখানে শর্ত নয়: active লগইনের
+    # শর্ত, প্রকাশিত গল্পের লেখকের বিকাশে ভালোবাসা যাওয়ার শর্ত নয়;
+    # গেটওয়ে বোতাম দেখায় শুধু গল্প আছে এমন লেখকেরই। মিললে জমা
+    # রেকর্ডে লেখকের আসল id-ই বসে, যাতে নিশ্চিতকরণ মেলে।
     writer = next((u for u in data.get("users", [])
-                   if int(u.get("id") or 0) == writer_id and u.get("active", True)), None)
+                   if int(u.get("id") or 0) == writer_id), None) if writer_id else None
+    if not writer:
+        wname = (payload.get("writer_name") or request.form.get("writer_name") or "").strip()
+        if wname:
+            writer = _find_user_by_name(data, wname)
     if not writer:
         return jsonify({"ok": False, "error": "writer not found"}), 404
+    writer_id = int(writer.get("id") or 0)
     donor = (payload.get("donor_name") or request.form.get("donor_name") or "").strip()[:40]
     sender = _valid_mobile(payload.get("sender_mobile") or request.form.get("sender_mobile") or "")
     trxid = _norm_trxid(payload.get("trxid") or request.form.get("trxid") or "")
@@ -8627,8 +8735,10 @@ def api_writer_donate(user_id):
         data = load_data()
     except Exception:
         return jsonify({"error": "unavailable"}), 503
+    # active এখানে শর্ত নয় — /api/donations-এর মন্তব্য দেখো: গল্প আছে
+    # এমন লেখকের প্রোফাইলের বোতাম যাতে নিষ্ক্রিয় হলেও ফর্ম খুলতে পারে।
     writer = next((u for u in data.get("users", [])
-                   if int(u.get("id") or 0) == user_id and u.get("active", True)), None)
+                   if int(u.get("id") or 0) == user_id), None)
     if not writer:
         return jsonify({"error": "not found"}), 404
     return jsonify({
@@ -8637,6 +8747,42 @@ def api_writer_donate(user_id):
         "bkash": (writer.get("mobile") or "").strip(),
         "donations": _confirmed_donation_count(data, writer_id=user_id,
                                                writer_name=writer.get("name", "")),
+    })
+
+
+@app.route("/api/writers/by-name")
+def api_writer_by_name():
+    """নাম দিয়ে এক লেখকের ভালোবাসা-তথ্য — গেটওয়ে ফলব্যাক: /api/writers-এ
+    লেখক না থাকলেও (বা নামের বানান একটু আলাদা হলেও) প্রোফাইলের ভালোবাসা
+    বোতাম যাতে বিকাশ নম্বরসহ ফর্ম খুলতে পারে। users-এ মিললে তার id +
+    /join-এর মোবাইল (বিকাশ) ফেরে; না মিললে id ছাড়া নাম + গল্পের ছবি +
+    নামে নিশ্চিত ভালোবাসার সংখ্যা ফেরে — বিকাশ নম্বর না থাকায় তখন
+    ফর্ম খোলে না, গেটওয়ে নরম বার্তা দেখায় (টাকা কোথায় যাবে, তা না
+    জেনে ফর্ম খোলা হয় না)।"""
+    try:
+        data = load_data()
+    except Exception:
+        return jsonify({"error": "unavailable"}), 503
+    name = (request.args.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "name required"}), 400
+    writer = _find_user_by_name(data, name)
+    if writer is not None:
+        return jsonify({
+            "id": writer.get("id"), "name": writer.get("name", ""),
+            "photo": (writer.get("photo") or "").strip(),
+            "bkash": (writer.get("mobile") or "").strip(),
+            "donations": _confirmed_donation_count(data, writer_id=writer.get("id")),
+        })
+    photo = ""
+    for s in data.get("stories", []):
+        if ((s.get("author") or "").strip() == name
+                and (s.get("author_photo") or "").strip()):
+            photo = s["author_photo"].strip()
+            break
+    return jsonify({
+        "id": None, "name": name, "photo": photo, "bkash": "",
+        "donations": _confirmed_donation_count(data, writer_name=name),
     })
 
 
@@ -8677,7 +8823,7 @@ def donation_confirm(donation_id):
     dn["confirmed_at"] = now_str()
     dn["confirmed_by"] = writer_name()
     dn["proof_url"] = url
-    dn["proof_expires"] = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
+    dn["proof_expires"] = (datetime.now() + timedelta(days=10)).strftime("%Y-%m-%d")
     save_data(data)
     flash("ভালোবাসা জমা হয়েছে")
     return redirect(url_for("home"))
