@@ -359,8 +359,8 @@ _TURSO_SCHEMA = [
     "CREATE TABLE IF NOT EXISTS chapters (story_id INTEGER NOT NULL, cid INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, cid))",
     "CREATE TABLE IF NOT EXISTS comments (story_id INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, pos))",
     "CREATE TABLE IF NOT EXISTS comment_replies (story_id INTEGER NOT NULL, comment_pos INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, comment_pos, pos))",
-    "CREATE TABLE IF NOT EXISTS ads (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, trxid TEXT NOT NULL DEFAULT '', days INTEGER NOT NULL DEFAULT 0, start_date TEXT NOT NULL DEFAULT '', end_date TEXT NOT NULL DEFAULT '', payer TEXT NOT NULL DEFAULT '')",
-    "CREATE TABLE IF NOT EXISTS ad_bookings (id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, trxid TEXT NOT NULL DEFAULT '', days INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS ads (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, trxid TEXT NOT NULL DEFAULT '', days INTEGER NOT NULL DEFAULT 0, start_date TEXT NOT NULL DEFAULT '', end_date TEXT NOT NULL DEFAULT '', payer TEXT NOT NULL DEFAULT '', demo INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS ad_bookings (id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, trxid TEXT NOT NULL DEFAULT '', days INTEGER NOT NULL DEFAULT 0, demo INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', photo TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', nid TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', samples TEXT NOT NULL DEFAULT '[]', active INTEGER NOT NULL DEFAULT 1, gender TEXT NOT NULL DEFAULT '')",
     "CREATE TABLE IF NOT EXISTS writer_applications (id INTEGER PRIMARY KEY, username TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', gender TEXT NOT NULL DEFAULT '', photo TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL DEFAULT '', mobile TEXT NOT NULL DEFAULT '', nid TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', samples TEXT NOT NULL DEFAULT '[]', created TEXT NOT NULL DEFAULT '')",
 ]
@@ -369,7 +369,9 @@ _TURSO_USER_GENDER = False  # users-এ gender কলাম আছে কি ন
 _TURSO_STORY_REACTIONS = False  # stories-এ reactions কলাম আছে কি না
 _TURSO_STORY_REACTION_NAMES = False  # stories-এ reaction_names কলাম আছে কি না
 _TURSO_ADS_PAY = False  # ads-এ টাকার কলাম (amount/trxid/days/তারিখ/দাতা) আছে কি না
+_TURSO_ADS_DEMO = False  # ads-এ demo কলাম আছে কি না
 _TURSO_BOOKING_PAY = False  # ad_bookings-এ টাকার কলাম (amount/trxid/days) আছে কি না
+_TURSO_BOOKING_DEMO = False  # ad_bookings-এ demo কলাম আছে কি না
 _TURSO_COMMENT_ROLE = False  # comments-এ role কলাম আছে কি না
 _TURSO_REPLY_ROLE = False  # comment_replies-এ role কলাম আছে কি না
 _TURSO_LETTER_REPLY_BY = False  # letters-এ reply_by কলাম আছে কি না
@@ -565,7 +567,7 @@ def _reactor_name():
 
 def _turso_ensure_ready():
     """টেবিল বানানো + প্রথমবার stories.json থেকে মাইগ্রেশন — প্রসেসে একবার।"""
-    global _TURSO_READY, _TURSO_USER_GENDER, _TURSO_STORY_REACTIONS, _TURSO_STORY_REACTION_NAMES, _TURSO_ADS_PAY, _TURSO_BOOKING_PAY, _TURSO_COMMENT_ROLE, _TURSO_REPLY_ROLE, _TURSO_LETTER_REPLY_BY
+    global _TURSO_READY, _TURSO_USER_GENDER, _TURSO_STORY_REACTIONS, _TURSO_STORY_REACTION_NAMES, _TURSO_ADS_PAY, _TURSO_ADS_DEMO, _TURSO_BOOKING_PAY, _TURSO_BOOKING_DEMO, _TURSO_COMMENT_ROLE, _TURSO_REPLY_ROLE, _TURSO_LETTER_REPLY_BY
     if _TURSO_READY:
         return
     reqs = [{"type": "execute", "stmt": {"sql": sql}} for sql in _TURSO_SCHEMA]
@@ -587,9 +589,11 @@ def _turso_ensure_ready():
                 "ALTER TABLE ads ADD COLUMN start_date TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE ads ADD COLUMN end_date TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE ads ADD COLUMN payer TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE ads ADD COLUMN demo INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE ad_bookings ADD COLUMN amount REAL NOT NULL DEFAULT 0",
                 "ALTER TABLE ad_bookings ADD COLUMN trxid TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE ad_bookings ADD COLUMN days INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE ad_bookings ADD COLUMN demo INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE comments ADD COLUMN role TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE comment_replies ADD COLUMN role TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE letters ADD COLUMN reply_by TEXT NOT NULL DEFAULT ''"):
@@ -605,8 +609,10 @@ def _turso_ensure_ready():
         _TURSO_STORY_REACTION_NAMES = any(c.get("name") == "reaction_names" for c in cols)
         cols = _turso_query("PRAGMA table_info(ads)")
         _TURSO_ADS_PAY = any(c.get("name") == "trxid" for c in cols)
+        _TURSO_ADS_DEMO = any(c.get("name") == "demo" for c in cols)
         cols = _turso_query("PRAGMA table_info(ad_bookings)")
         _TURSO_BOOKING_PAY = any(c.get("name") == "trxid" for c in cols)
+        _TURSO_BOOKING_DEMO = any(c.get("name") == "demo" for c in cols)
         cols = _turso_query("PRAGMA table_info(comments)")
         _TURSO_COMMENT_ROLE = any(c.get("name") == "role" for c in cols)
         cols = _turso_query("PRAGMA table_info(comment_replies)")
@@ -637,8 +643,8 @@ def _turso_load():
         {"type": "execute", "stmt": {"sql": "SELECT story_id, cid, title, text, created FROM chapters ORDER BY story_id, cid"}},
         {"type": "execute", "stmt": {"sql": "SELECT story_id, pos, name, text, created, likes" + (", role" if _TURSO_COMMENT_ROLE else "") + " FROM comments ORDER BY story_id, pos"}},
         {"type": "execute", "stmt": {"sql": "SELECT story_id, comment_pos, pos, name, text, created, likes" + (", role" if _TURSO_REPLY_ROLE else "") + " FROM comment_replies ORDER BY story_id, comment_pos, pos"}},
-        {"type": "execute", "stmt": {"sql": "SELECT id, title, text, image_url, video_url, link, active, created" + (", amount, trxid, days, start_date, end_date, payer" if _TURSO_ADS_PAY else "") + " FROM ads ORDER BY id"}},
-        {"type": "execute", "stmt": {"sql": "SELECT id, name, mobile, title, text, image_url, video_url, link, status, created" + (", amount, trxid, days" if _TURSO_BOOKING_PAY else "") + " FROM ad_bookings ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT id, title, text, image_url, video_url, link, active, created" + (", amount, trxid, days, start_date, end_date, payer" if _TURSO_ADS_PAY else "") + (", demo" if _TURSO_ADS_DEMO else "") + " FROM ads ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT id, name, mobile, title, text, image_url, video_url, link, status, created" + (", amount, trxid, days" if _TURSO_BOOKING_PAY else "") + (", demo" if _TURSO_BOOKING_DEMO else "") + " FROM ad_bookings ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, username, name, photo, password_hash, mobile, nid, address, samples, active" + (", gender" if _TURSO_USER_GENDER else "") + " FROM users ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, username, name, gender, photo, password_hash, mobile, nid, address, samples, created FROM writer_applications ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, story_id, writer_name, reader_name, text, created, reply, reply_created" + (", reply_by" if _TURSO_LETTER_REPLY_BY else "") + " FROM letters ORDER BY id"}},
@@ -706,6 +712,8 @@ def _turso_load():
             "start_date": (row[11] or "") if len(row) > 11 else "",
             "end_date": (row[12] or "") if len(row) > 12 else "",
             "payer": (row[13] or "") if len(row) > 13 else "",
+            "demo": bool(row[8 + (6 if _TURSO_ADS_PAY else 0)])
+                    if len(row) > 8 + (6 if _TURSO_ADS_PAY else 0) else False,
         })
     for row in results[5]["rows"]:
         data["ad_bookings"].append({
@@ -717,6 +725,8 @@ def _turso_load():
             "amount": float(row[10] or 0) if len(row) > 10 else 0.0,
             "trxid": (row[11] or "") if len(row) > 11 else "",
             "days": int(row[12] or 0) if len(row) > 12 else 0,
+            "demo": bool(row[10 + (3 if _TURSO_BOOKING_PAY else 0)])
+                    if len(row) > 10 + (3 if _TURSO_BOOKING_PAY else 0) else False,
         })
     for row in results[6]["rows"]:
         try:
@@ -897,6 +907,9 @@ def _turso_save(data):
             _avals += [float(a.get("amount") or 0), a.get("trxid", "") or "",
                        int(a.get("days") or 0), a.get("start_date", "") or "",
                        a.get("end_date", "") or "", a.get("payer", "") or ""]
+        if _TURSO_ADS_DEMO:
+            _acols += ["demo"]
+            _avals += [1 if a.get("demo") else 0]
         reqs.append(ex(
             "INSERT INTO ads (%s) VALUES (%s)"
             % (", ".join(_acols), ", ".join("?" * len(_acols))),
@@ -910,6 +923,9 @@ def _turso_save(data):
             _bcols += ["amount", "trxid", "days"]
             _bvals += [float(b.get("amount") or 0), b.get("trxid", "") or "",
                        int(b.get("days") or 0)]
+        if _TURSO_BOOKING_DEMO:
+            _bcols += ["demo"]
+            _bvals += [1 if b.get("demo") else 0]
         reqs.append(ex(
             "INSERT INTO ad_bookings (%s) VALUES (%s)"
             % (", ".join(_bcols), ", ".join("?" * len(_bcols))),
@@ -1353,7 +1369,7 @@ def user_can_story(story):
     if is_admin():
         return True
     w = writer_name()
-    return bool(w) and (story.get("author") or "").strip() == w.strip()
+    return bool(w) and _author_names_match(w, story.get("author", ""))
 
 
 def login_required(f):
@@ -1695,7 +1711,9 @@ html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-togg
   padding: 6px 2px; background: none; border: none; border-bottom: 1px solid var(--line);
   font: inherit; font-size: .95rem; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
 .pd-opt:last-child { border-bottom: none; }
-.pd-opt:hover, .pd-opt:active { color: #fff; }
+/* চাপলে/হোভারে লেখা সাদা হয় — সঙ্গে গোলাপি পটভূমিও আসে, নইলে
+   হালকা কার্ডে সাদা লেখা মিলিয়ে যেত (আগের ভুল)। */
+.pd-opt:hover, .pd-opt:active { color: #fff; background: linear-gradient(135deg, #fd358a, #c11397); border-radius: 10px; }
 .pd-opt.danger { color: var(--rose); }
 .pd-opt.danger:hover, .pd-opt.danger:active { color: #fff; }
 .pd-opt svg { width: 20px; height: 20px; flex: none; color: var(--her-pink); }
@@ -1811,6 +1829,7 @@ h3 { color: var(--rose); margin: 0 0 4px; font-size: 1.1rem; }
 }
 .pill-on { background: #f3e8c8; color: #7a5c14; border: 1px solid #e3cd9a; }
 .pill-off { background: #f0e6e8; color: var(--muted); border: 1px solid #e0cdd2; }
+.pill-demo { display: inline-block; border-radius: 999px; padding: 1px 11px; font-size: .82rem; background: #fdeef3; color: var(--rose-deep); border: 1px solid var(--line); }
 
 /* ——— পর্ব: খোলা পড়ার পাতা, রেখা দিয়ে আলাদা ——— */
 .card.read {
@@ -2292,6 +2311,7 @@ html[data-theme="dark"] .wc-stat svg { color: #f28bab; }
 #mediaRemove:hover, #mediaRemove:active { background: transparent; color: var(--purple); transform: none; box-shadow: none; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 4px; }
 .switch-row .sw-text b { display: block; color: var(--rose); font-weight: 600; font-size: .95rem; }
+.switch-row .sw-text span { display: block; color: var(--muted); font-size: .82rem; }
 .switch { position: relative; width: 52px; height: 30px; flex: none; margin: 0; }
 .switch input[type=checkbox] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .switch .knob { position: absolute; inset: 0; background: #e8cdd4; border-radius: 999px; transition: background .2s ease; }
@@ -2857,21 +2877,32 @@ a.adm-count { color: inherit; text-decoration: none; }
   .hero-mark { font-size: 6.5rem; top: -14px; }
 }
 
-/* ——— প্রোফাইল ছবি ক্রপার — মোবাইল (Amar Khata) ফ্লোয়ের ওয়েব রূপ ——— */
+/* ——— প্রোফাইল ছবি ক্রপার — নমুনা (ছবি বদলান) কার্ডের হুবহু রূপ ———
+   হালকা কার্ড #fffdfc, গোলাপি #8e2a46, কালি #4a2c35, মিউটেড #8a6a72।
+   চওড়া (১২০০×৬২৮) মোড আগের মতোই গাঢ় থাকে — শুধু বর্গাকার
+   প্রোফাইল ক্রপ (.crop-light) নমুনার হালকা কার্ড পায়। */
 .cropper { margin-bottom: 4px; }
 .crop-avatar { position: relative; width: 96px; height: 96px; padding: 0; border: none; border-radius: 50%; background: transparent; cursor: pointer; display: block; }
 .crop-avatar-img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; display: block; border: 2px solid var(--line); }
 .crop-avatar-initial { width: 96px; height: 96px; border-radius: 50%; background: var(--rose); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; border: 2px solid var(--line); }
 .crop-badge { position: absolute; right: 0; bottom: 2px; width: 30px; height: 30px; border-radius: 50%; background: var(--rose); color: #fff; border: 2px solid var(--card); display: inline-flex; align-items: center; justify-content: center; }
-.crop-avatar:hover .crop-badge, .crop-avatar:active .crop-badge { background: var(--purple); }
+.crop-avatar:hover .crop-badge, .crop-avatar:active .crop-badge { background: var(--rose-deep); }
 .crop-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(74,44,53,.28); }
-.crop-sheet { position: fixed; width: min(280px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; background: var(--card); border-radius: 16px; padding: 8px 12px 10px; box-shadow: 0 12px 32px rgba(74,44,53,.30); }
+.crop-sheet { position: fixed; width: min(300px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; background: var(--card); border-radius: 20px; padding: 14px 14px 12px; box-shadow: 0 12px 32px rgba(74,44,53,.30); }
 .crop-grabber { display: none; }
-.crop-sheet-title { font-size: 1rem; font-weight: 700; color: var(--ink); margin: 2px 0 4px; }
-.crop-act { display: flex; width: 100%; align-items: center; min-height: 46px; padding: 6px 2px; background: none; border: none; border-bottom: 1px solid var(--line); font: inherit; font-size: .95rem; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
-.crop-act:hover, .crop-act:active { color: #fff; }
+.crop-sheet-head { display: flex; align-items: center; gap: 10px; margin: 2px 2px 8px; }
+.crop-sheet-head svg { width: 22px; height: 22px; flex: none; color: var(--rose); }
+.crop-sheet-title { flex: 1; font-size: 1.1rem; font-weight: 700; color: var(--ink); margin: 0; }
+.crop-sheet-x { width: 34px; height: 34px; flex: none; border: none; border-radius: 50%; background: none; color: var(--muted); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.crop-sheet-x:hover, .crop-sheet-x:active { background: var(--blush-2); color: var(--rose); }
+.crop-act { display: flex; width: 100%; align-items: center; min-height: 46px; padding: 6px 10px; background: none; border: none; border-bottom: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: .95rem; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
+/* চাপলে/হোভারে লেখা সাদা হয় — সঙ্গে গোলাপি পটভূমিও আসে, নইলে
+   হালকা কার্ডে সাদা লেখা মিলিয়ে যেত (আগের ভুল)। */
+.crop-act:hover, .crop-act:active { color: #fff; background: linear-gradient(135deg, #fd358a, #c11397); }
 .crop-act.danger { color: var(--rose); }
-.crop-cancel { display: block; width: 100%; height: 48px; margin-top: 10px; background: none; border: none; font: inherit; color: var(--muted); cursor: pointer; }
+.crop-act.danger:hover, .crop-act.danger:active { color: #fff; }
+.crop-cancel { display: block; width: 100%; height: 48px; margin-top: 10px; background: none; border: none; border-radius: 10px; font: inherit; color: var(--muted); cursor: pointer; }
+.crop-cancel:hover, .crop-cancel:active { background: var(--blush-2); color: var(--rose); }
 .crop-viewer { position: fixed; inset: 0; z-index: 70; background: rgba(8,12,9,.96); display: flex; align-items: center; justify-content: center; }
 .crop-viewer img { max-width: 92vw; max-height: 72vh; border-radius: 16px; }
 .crop-view-close { position: absolute; top: 20px; right: 20px; width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,.15); color: #fff; font-size: 1.6rem; cursor: pointer; }
@@ -2908,8 +2939,61 @@ a.adm-count { color: inherit; text-decoration: none; }
 .crop-foot { min-height: 76px; padding: 12px 20px; border-top: 1px solid #343936; display: flex; gap: 12px; }
 .crop-foot button { height: 50px; border-radius: 13px; font: inherit; cursor: pointer; }
 .crop-foot .crop-cancelbtn { flex: 1; background: none; border: 1px solid #515752; color: #fff; }
-.crop-foot .crop-savebtn { flex: 1.5; background: linear-gradient(135deg, var(--purple), var(--purple-deep)); border: none; color: #fff; font-weight: 700; }
-.crop-foot .crop-savebtn:hover, .crop-foot .crop-savebtn:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); }
+.crop-foot .crop-savebtn { flex: 1.5; background: linear-gradient(135deg, #8e2a46, #6e1e35); border: none; color: #fff; font-weight: 700; }
+.crop-foot .crop-savebtn:hover, .crop-foot .crop-savebtn:active { background: linear-gradient(135deg, #fd358a, #c11397); }
+/* ——— নমুনার হালকা কার্ড (বর্গাকার প্রোফাইল ক্রপ) ———
+   মোবাইলে নিচ থেকে ওঠা কার্ড (৯২vw); কম্পিউটারে অ্যাভাটারের নিচে
+   তীরসহ ছোট পপওভার (JS বসায় — .crop-anchored)। */
+.crop-modal.crop-light .crop-side, .crop-modal.crop-light .crop-zoomrow { display: none; }
+.crop-modal:not(.crop-light) .crop-prev-label, .crop-modal:not(.crop-light) .crop-prev-row,
+.crop-modal:not(.crop-light) .crop-hint, .crop-modal:not(.crop-light) .crop-err { display: none; }
+.crop-modal.crop-light .crop-head .crop-reset { display: none; }
+.crop-modal:not(.crop-light) .crop-cam-ic { display: none; }
+.crop-modal.crop-light { background: #fffdfc; color: #4a2c35; box-shadow: 0 0 0 9999px rgba(74,44,53,.28), 0 18px 48px rgba(74,44,53,.25); width: min(92vw, 360px); }
+.crop-modal.crop-light .crop-head { padding: 14px 16px 4px; min-height: 48px; }
+.crop-modal.crop-light .crop-head .crop-cam-ic { width: 22px; height: 22px; flex: none; color: #8e2a46; }
+.crop-modal.crop-light .crop-head-t { text-align: left; }
+.crop-modal.crop-light .crop-head-t b { font-size: 1.1rem; color: #4a2c35; }
+.crop-modal.crop-light .crop-head .crop-x { color: #8a6a72; font-size: 1.6rem; width: 34px; text-align: center; border-radius: 50%; }
+.crop-modal.crop-light .crop-head .crop-x:hover { background: #f9e8ec; color: #8e2a46; }
+.crop-modal.crop-light .crop-body { padding: 8px 18px 4px; gap: 14px; }
+.crop-modal.crop-light .crop-stage { width: min(72vw, 280px); height: min(72vw, 280px); background: #f9e8ec; }
+.crop-modal.crop-light .crop-ring { border-color: #fffdfc; box-shadow: 0 0 0 999px rgba(74,44,53,.42); }
+.crop-grid { position: absolute; inset: 0; pointer-events: none; opacity: .45; }
+.crop-grid::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, transparent calc(33.333% - .5px), rgba(255,255,255,.8) calc(33.333% - .5px) calc(33.333% + .5px), transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(255,255,255,.8) calc(66.666% - .5px) calc(66.666% + .5px), transparent calc(66.666% + .5px)); }
+.crop-grid::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent calc(33.333% - .5px), rgba(255,255,255,.8) calc(33.333% - .5px) calc(33.333% + .5px), transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(255,255,255,.8) calc(66.666% - .5px) calc(66.666% + .5px), transparent calc(66.666% + .5px)); }
+.crop-stage.dragging .crop-grid { opacity: .9; }
+.crop-modal.crop-light .crop-zoomctl { width: min(72vw, 280px); gap: 12px; }
+.crop-modal.crop-light .crop-zoomctl button { width: 40px; height: 40px; border: 1px solid #f0d4da; border-radius: 12px; background: none; color: #8e2a46; font-size: 1.35rem; }
+.crop-modal.crop-light .crop-zoomctl button:hover { background: #f9e8ec; }
+.crop-modal.crop-light .crop-zoomctl input[type=range] { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; background: linear-gradient(to right, #8e2a46 var(--fill, 0%), #f0d4da var(--fill, 0%)); outline: none; }
+.crop-modal.crop-light .crop-zoomctl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid #8e2a46; box-shadow: 0 2px 6px rgba(74,44,53,.25); cursor: pointer; }
+.crop-modal.crop-light .crop-zoomctl input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #8e2a46; box-shadow: 0 2px 6px rgba(74,44,53,.25); cursor: pointer; }
+.crop-prev-label { margin: 0; font-size: .85rem; color: #8a6a72; text-align: center; }
+.crop-prev-row { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.crop-prev-sq { width: 56px; height: 56px; border-radius: 12px; overflow: hidden; position: relative; background: #f9e8ec; }
+.crop-prev-ci { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; position: relative; background: #f9e8ec; }
+.crop-prev-sq img, .crop-prev-ci img { position: absolute; left: 50%; top: 50%; max-width: none; }
+.crop-hint { margin: 0; font-size: .82rem; color: #8a6a72; text-align: center; }
+.crop-modal.crop-light .crop-foot { border-top: none; padding: 6px 18px 16px; min-height: 66px; }
+.crop-modal.crop-light .crop-foot .crop-cancelbtn { flex: 1; border: none; color: #8e2a46; font-weight: 600; }
+.crop-modal.crop-light .crop-foot .crop-cancelbtn:hover { background: #f9e8ec; }
+.crop-modal.crop-light .crop-foot .crop-savebtn { flex: 1.6; border-radius: 999px; background: linear-gradient(135deg, #8e2a46, #6e1e35); }
+.crop-modal.crop-light .crop-foot .crop-savebtn:hover, .crop-modal.crop-light .crop-foot .crop-savebtn:active { background: linear-gradient(135deg, #fd358a, #c11397); }
+.crop-modal.crop-light .crop-foot .crop-savebtn:disabled { opacity: .65; }
+.crop-modal.crop-light.crop-uploading .crop-prev-row { outline: 2px solid #8e2a46; outline-offset: 4px; border-radius: 12px; }
+.crop-modal.crop-anchored { transform: none; }
+.crop-modal.crop-anchored::before { content: ""; position: absolute; top: -7px; left: var(--arrow-x, 24px); width: 14px; height: 14px; background: #fffdfc; transform: rotate(45deg); border-top: 1px solid #f0d4da; border-left: 1px solid #f0d4da; }
+.crop-err { display: none; margin: 0; font-size: .9rem; color: #8e2a46; text-align: center; }
+.crop-err.show { display: block; }
+@media (max-width: 640px) {
+  .crop-modal.crop-light { left: 50%; top: auto !important; bottom: 0; transform: translateX(-50%); width: 92vw; max-width: 360px; border-radius: 20px 20px 0 0; max-height: 94vh; }
+  .crop-modal.crop-light::before { display: none; }
+  .crop-modal.crop-light .crop-zoomctl button { width: 44px; height: 44px; }
+  .crop-modal.crop-light .crop-foot button { min-height: 50px; }
+}
+/* Undo টোস্টের বোতাম — টোস্টের ভেতরে ছোট গোলাপি লেখা। */
+.toast button { pointer-events: auto; background: none; border: none; font: inherit; font-weight: 700; color: var(--rose); cursor: pointer; padding: 0 0 0 8px; }
 """
 
 def _icon(paths, size=15):
@@ -3389,17 +3473,18 @@ def commenter_avatar(name, role="", photo=""):
 
 def _comment_photo(c, s, data):
     """কমেন্ট/রিপ্লাইয়ের লেখক/অ্যাডমিনের ছবি — কমেন্টকারীর নাম
-    দিয়ে লেখকদের তালিকা থেকে খোঁজা হয়; পাঠকের ছবি নেই।"""
-    role = c.get("role", "") or ""
-    if role not in ("writer", "admin"):
+    দিয়ে লেখকদের তালিকা থেকে খোঁজা হয়; পাঠকের ছবি নেই। জমা role
+    নামের সঙ্গে না মিললে ছবিও মেলে না (ব্যাজের মতোই যাচাই)।"""
+    role = _validated_comment_role(c, s)
+    if not role:
         return ""
-    name = (c.get("name", "") or "").strip().lower()
-    if role == "writer" and name == (s.get("author", "") or "").strip().lower():
+    name = (c.get("name", "") or "").strip()
+    if role == "writer" and _author_names_match(name, s.get("author", "")):
         return s.get("author_photo", "") or ""
     for u in data.get("users", []):
         if role == "admin" and u.get("role") == "admin":
             return (u.get("photo") or "").strip()
-        if role == "writer" and (u.get("name", "") or "").strip().lower() == name:
+        if role == "writer" and _norm_name(u.get("name", "")) == _norm_name(name):
             return (u.get("photo") or "").strip()
     return ""
 
@@ -3772,7 +3857,9 @@ CROP_JS = """
   var menu = $('cropMenu'), viewer = $('cropViewer'), modal = $('cropModal');
   if (!menu || !viewer || !modal) return;
   var stage = $('cropStage'), stageImg = $('cropImg'), prevImg = $('cropPrevImg'),
-      sizeEl = $('cropSize'), zoomEl = $('cropZoom'), zoomPct = $('cropZoomPct');
+      prevSq = $('cropPrevSq'), prevCi = $('cropPrevCi'),
+      sizeEl = $('cropSize'), zoomEl = $('cropZoom'), zoomPct = $('cropZoomPct'),
+      errEl = $('cropErr');
   var active = null;          // বর্তমান .cropper
   var work = null;            // {cv, w, h} কাজের কপি (সর্বোচ্চ 1600px)
   var fileName = 'profile.jpg';
@@ -3781,12 +3868,21 @@ CROP_JS = """
 
   function show(el) { el.style.display = ''; }
   function hide(el) { el.style.display = 'none'; }
-  function toast(msg) {
+  function toast(msg, opts) {
     var box = document.querySelector('.toasts');
     if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
-    var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+    var t = document.createElement('div'); t.className = 'toast';
+    t.textContent = msg;
+    var ms = (opts && opts.ms) || 2800, timer = null;
+    function dismiss() { if (timer) clearTimeout(timer); t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 400); }
+    if (opts && opts.action) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = opts.action;
+      b.addEventListener('click', function () { dismiss(); if (opts.onAction) opts.onAction(); });
+      t.appendChild(b);
+    }
     box.appendChild(t);
-    setTimeout(function () { t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 400); }, 2800);
+    timer = setTimeout(dismiss, ms);
+    return dismiss;
   }
   function hasPhoto() {
     if (!active) return false;
@@ -3872,20 +3968,65 @@ CROP_JS = """
   viewer.querySelector('.crop-view-close').addEventListener('click', function () { hide(viewer); });
   viewer.querySelector('.crop-view-change').addEventListener('click', function () { hide(viewer); if (active) openMenu(active); });
   viewer.addEventListener('click', function (e) { if (e.target === viewer) hide(viewer); });
+  var removeTimer = null;
+  function cancelPendingRemove() {
+    if (removeTimer) { clearTimeout(removeTimer); removeTimer = null; }
+  }
   function removePhoto() {
     if (!active) return;
     var fi = active.querySelector('.crop-file');
-    if (fi) fi.value = '';
     var rem = active.querySelector('input[name="remove_photo"]');
+    var oldPhoto = active.getAttribute('data-photo') || '';
+    var pf = active.closest('#profileDrop form');
+    // প্রোফাইল ড্রপডাউন: সঙ্গে সঙ্গে মুছে যায়, কিন্তু সার্ভারে
+    // জমা হয় ৬ সেকেন্ড পর — এর মধ্যে "ফিরিয়ে নিন" চাপলে আগের
+    // ছবি ফিরে আসে, সার্ভারে কিছুই যায় না। কনফার্ম ডায়ালগ নেই।
+    if (pf) {
+      cancelPendingRemove();
+      if (fi) fi.value = '';
+      if (rem) rem.value = '1';
+      active.setAttribute('data-photo', '');
+      setAvatar('');
+      toast('ছবি সরানো হয়েছে', { ms: 6000, action: 'ফিরিয়ে নিন',
+        onAction: function () {
+          cancelPendingRemove();
+          if (rem) rem.value = '';
+          active.setAttribute('data-photo', oldPhoto);
+          setAvatar(oldPhoto);
+        } });
+      removeTimer = setTimeout(function () {
+        removeTimer = null;
+        var fd = new FormData(pf);
+        fetch(pf.action, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'fetch' } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d && d.ok) { toast('ছবি সরানো হয়েছে'); }
+            else {
+              if (rem) rem.value = '';
+              active.setAttribute('data-photo', oldPhoto);
+              setAvatar(oldPhoto);
+              toast('ছবিটি সরানো যায়নি, আবার চেষ্টা করো');
+            }
+          })
+          .catch(function () {
+            if (rem) rem.value = '';
+            active.setAttribute('data-photo', oldPhoto);
+            setAvatar(oldPhoto);
+            toast('ছবিটি সরানো যায়নি, আবার চেষ্টা করো');
+          });
+      }, 6000);
+      return;
+    }
+    if (fi) fi.value = '';
     if (rem) rem.value = '1';
     active.setAttribute('data-photo', '');
     setAvatar('');
-    // প্রোফাইল ড্রপডাউন থেকে সরালে সঙ্গে সঙ্গে সংরক্ষণ হয়।
-    var pf = active.closest('#profileDrop form');
-    if (pf) { toast('ছবি সরানো হয়েছে'); pf.submit(); }
+    toast('ছবি সরানো হয়েছে');
   }
   function loadFile(file, ratio) {
-    if (file.size > MAX) { toast('ছবিটি বড় — ১৫ MB-এর কম আকারের ছবি বেছে নিন।'); return; }
+    cancelPendingRemove();
+    var limit = ratio ? MAX : 8 * 1024 * 1024;
+    if (file.size > limit) { toast('ছবিটি বড় — ' + (ratio ? '১৫' : '৮') + ' MB-এর কম আকারের ছবি বেছে নিন।'); return; }
     fileName = (file.name || 'profile').replace(/\\.[^.]+$/, '') + '.jpg';
     var url = URL.createObjectURL(file);
     var im = new Image();
@@ -3896,6 +4037,25 @@ CROP_JS = """
   function openCrop(im, url, ratio) {
     cropRatio = ratio || 1;
     modal.classList.toggle('crop-wide', cropRatio > 1);
+    modal.classList.toggle('crop-light', cropRatio <= 1);
+    // নমুনার কার্ড — মোবাইলে নিচ থেকে ওঠা কার্ড, কম্পিউটারে
+    // অ্যাভাটারের নিচে তীরসহ ছোট পপওভার (একই লেআউট স্কেল নয়)।
+    modal.classList.remove('crop-anchored');
+    modal.style.left = ''; modal.style.top = '';
+    if (cropRatio <= 1 && window.innerWidth > 640 && active) {
+      var btn = active.querySelector('.crop-avatar');
+      var r = btn ? btn.getBoundingClientRect() : null;
+      if (r) {
+        modal.classList.add('crop-anchored');
+        var mw = Math.min(window.innerWidth * 0.92, 360);
+        var left = Math.max(8, Math.min(r.left + r.width / 2 - mw / 2, window.innerWidth - mw - 8));
+        var top = r.bottom + 12;
+        if (top + 520 > window.innerHeight - 8) top = Math.max(8, r.top - 520 - 12);
+        modal.style.left = left + 'px';
+        modal.style.top = top + 'px';
+        modal.style.setProperty('--arrow-x', Math.max(16, Math.min(mw - 24, r.left + r.width / 2 - left - 7)) + 'px');
+      }
+    }
     var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
     if (!W || !H) { URL.revokeObjectURL(url); toast('ছবিটি খোলা যায়নি — অন্য ছবি দিন।'); return; }
     var scale = Math.min(1, 1600 / Math.max(W, H));
@@ -3910,6 +4070,9 @@ CROP_JS = """
     zoom = 1; off = { x: 0, y: 0 };
     stageImg.src = cv.toDataURL('image/jpeg', 0.92);
     prevImg.src = stageImg.src;
+    if (prevSq) prevSq.src = stageImg.src;
+    if (prevCi) prevCi.src = stageImg.src;
+    if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
     show(modal);
     requestAnimationFrame(function () {
       stageW = stage.clientWidth || 272;
@@ -3932,6 +4095,7 @@ CROP_JS = """
     var b = base();
     var dw = work.w * b, dh = work.h * b;
     var tf = function (el, w, h, k) {
+      if (!el) return;
       el.style.width = w + 'px'; el.style.height = h + 'px';
       el.style.transform = 'translate(calc(-50% + ' + (off.x * k) + 'px), calc(-50% + ' + (off.y * k) + 'px))';
     };
@@ -3939,11 +4103,18 @@ CROP_JS = """
     var pw = (prevImg.parentElement && prevImg.parentElement.clientWidth) || 64;
     var k = pw / stageW;
     tf(prevImg, dw * k, dh * k, k);
+    var sq = (prevSq && prevSq.parentElement && prevSq.parentElement.clientWidth) || 56;
+    var ks = sq / stageW;
+    tf(prevSq, dw * ks, dh * ks, ks);
+    var ci = (prevCi && prevCi.parentElement && prevCi.parentElement.clientWidth) || 36;
+    var kc = ci / stageW;
+    tf(prevCi, dw * kc, dh * kc, kc);
     zoomEl.value = String(zoom);
-    zoomPct.textContent = bn(Math.round(zoom * 100)) + '%';
+    zoomEl.style.setProperty('--fill', ((zoom - 1) / 3 * 100) + '%');
+    if (zoomPct) zoomPct.textContent = bn(Math.round(zoom * 100)) + '%';
     scheduleSize();
   }
-  function setZoom(z) { zoom = Math.max(1, Math.min(3, z)); update(); }
+  function setZoom(z) { zoom = Math.max(1, Math.min(4, z)); update(); }
   function cropRect() {
     var b = base();
     var cw = Math.min(work.w, stageW / b), ch = Math.min(work.h, stageH / b);
@@ -3974,6 +4145,7 @@ CROP_JS = """
   }
   stage.addEventListener('pointerdown', function (e) {
     e.preventDefault();
+    stage.classList.add('dragging');
     try { stage.setPointerCapture(e.pointerId); } catch (err) {}
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
@@ -4002,6 +4174,7 @@ CROP_JS = """
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
     if (pointers.size === 0) {
+      stage.classList.remove('dragging');
       var now = Date.now();
       if (moved < 10 && now - lastTap < 300) { zoom = 1; off = { x: 0, y: 0 }; update(); lastTap = 0; }
       else lastTap = now;
@@ -4010,6 +4183,7 @@ CROP_JS = """
   });
   stage.addEventListener('pointercancel', function (e) {
     pointers.delete(e.pointerId);
+    stage.classList.remove('dragging');
     pinch = null; drag = null;
   });
   stage.addEventListener('dblclick', function () { zoom = 1; off = { x: 0, y: 0 }; update(); });
@@ -4037,18 +4211,72 @@ CROP_JS = """
   function closeCrop() {
     if (modal.style.display === 'none') return;
     hide(modal);
-    modal.classList.remove('crop-wide');
+    modal.classList.remove('crop-wide', 'crop-light', 'crop-anchored', 'crop-uploading');
+    modal.style.left = ''; modal.style.top = '';
+    modal.style.removeProperty('--arrow-x');
     cropRatio = 1;
     work = null;
     pointers.clear(); pinch = null; drag = null;
+    if (stage) stage.classList.remove('dragging');
+  }
+  function setNavAvatar(url) {
+    var img = document.querySelector('.nav-avatar');
+    var init = document.querySelector('.nav-avatar-initial');
+    if (img) {
+      if (url) { img.src = url; img.style.display = ''; }
+      else { img.removeAttribute('src'); img.style.display = 'none'; }
+    }
+    if (init) init.style.display = url ? 'none' : '';
+  }
+  function showCropErr(msg) {
+    if (errEl) { errEl.textContent = msg; errEl.classList.add('show'); }
+    else toast(msg);
   }
   function saveCrop() {
     if (!work || !active) return;
     var btn = modal.querySelector('[data-crop="save"]');
-    btn.disabled = true; btn.textContent = 'সংরক্ষণ হচ্ছে…';
+    var pf = active.closest('#profileDrop form');
+    btn.disabled = true; btn.textContent = 'উঠছে…';
+    modal.classList.add('crop-uploading');
     exportBlob(function (blob) {
-      btn.disabled = false; btn.textContent = 'ছবি ব্যবহার করুন';
-      if (!blob) { toast('ছবি সংরক্ষণ হয়নি — আবার চেষ্টা করুন।'); return; }
+      if (!blob) {
+        btn.disabled = false; btn.textContent = 'সংরক্ষণ করুন';
+        modal.classList.remove('crop-uploading');
+        showCropErr('ছবিটি ওঠেনি, আবার চেষ্টা করো');
+        return;
+      }
+      // প্রোফাইল ড্রপডাউন: সরাসরি fetch-এ Cloudinary-তে জমা হয় —
+      // পাতা রিলোড হয় না, ব্যর্থ হলে একই ক্রপ রেখে আবার চেষ্টা করা যায়।
+      if (pf) {
+        cancelPendingRemove();
+        var fd = new FormData();
+        fd.append('photo_file', new File([blob], fileName, { type: 'image/jpeg' }));
+        fetch('/profile', { method: 'POST', body: fd, headers: { 'X-Requested-With': 'fetch' } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            btn.disabled = false; btn.textContent = 'সংরক্ষণ করুন';
+            modal.classList.remove('crop-uploading');
+            if (d && d.ok && d.photo) {
+              var rem = active.querySelector('input[name="remove_photo"]');
+              if (rem) rem.value = '';
+              active.setAttribute('data-photo', d.photo);
+              setAvatar(d.photo);
+              setNavAvatar(d.photo);
+              closeCrop();
+              toast('ছবি বদলে গেছে');
+            } else {
+              showCropErr((d && d.error) || 'ছবিটি ওঠেনি, আবার চেষ্টা করো');
+            }
+          })
+          .catch(function () {
+            btn.disabled = false; btn.textContent = 'সংরক্ষণ করুন';
+            modal.classList.remove('crop-uploading');
+            showCropErr('ছবিটি ওঠেনি, আবার চেষ্টা করো');
+          });
+        return;
+      }
+      btn.disabled = false; btn.textContent = 'সংরক্ষণ করুন';
+      modal.classList.remove('crop-uploading');
       if (!window.DataTransfer) { toast('এই ব্রাউজারে ক্রপ চলে না — সরাসরি ছবি যোগ করুন।'); return; }
       var f = new File([blob], fileName, { type: 'image/jpeg' });
       var dt = new DataTransfer(); dt.items.add(f);
@@ -4067,15 +4295,8 @@ CROP_JS = """
       if (rem) rem.value = '';
       var url = URL.createObjectURL(blob);
       active.setAttribute('data-photo', url);
-      // প্রোফাইল ড্রপডাউন থেকে ক্রপ করলে সঙ্গে সঙ্গে সংরক্ষণ হয় — ছবি
-      // সার্ভার জমা নিশ্চিত করার পরেই (পাতা নতুন করে লোডে) দেখাবে, আগের
-      // অনুমান-ছবি নয়। /join-এডিটে প্রিভিউ সঙ্গে সঙ্গে বদলায়।
-      var pf = active.closest('#profileDrop form');
-      if (!pf) setAvatar(url);
+      setAvatar(url);
       closeCrop();
-      // প্রোফাইল ড্রপডাউন থেকে ক্রপ করলে সঙ্গে সঙ্গে সংরক্ষণ হয় —
-      // আর কোনো বোতাম চাপতে হয় না।
-      if (pf) pf.submit();
     });
   }
   modal.querySelectorAll('[data-crop]').forEach(function (b) {
@@ -4171,7 +4392,7 @@ CROP_OVERLAYS = """
 <div class="crop-scrim" id="cropMenu" style="display:none">
   <div class="crop-sheet" role="dialog" aria-label="প্রোফাইল ছবি">
     <div class="crop-grabber"></div>
-    <p class="crop-sheet-title">প্রোফাইল ছবি</p>
+    <div class="crop-sheet-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><p class="crop-sheet-title">ছবি বদলান</p><button type="button" class="crop-sheet-x" data-act="close" aria-label="বন্ধ করুন">×</button></div>
     <button type="button" class="crop-act" data-act="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>ছবি দেখুন</button>
     <button type="button" class="crop-act" data-act="gallery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>ছবি বেছে নিন</button>
     <button type="button" class="crop-act" data-act="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>ব্রাউজার থেকে বাছুন</button>
@@ -4187,22 +4408,30 @@ CROP_OVERLAYS = """
 </div>
 <div class="crop-modal" id="cropModal" style="display:none">
   <div class="crop-head">
+    <svg class="crop-cam-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    <div class="crop-head-t"><b>ছবি বদলান</b></div>
     <button type="button" class="crop-x" data-crop="close" aria-label="বন্ধ করুন">×</button>
-    <div class="crop-head-t"><b>ছবি ক্রপ করুন</b><span>ছবিটি টেনে ঠিকভাবে বসান</span></div>
     <button type="button" class="crop-reset" data-crop="reset">রিসেট</button>
   </div>
   <div class="crop-body">
     <div class="crop-wrap">
-      <div class="crop-stage" id="cropStage" tabindex="0" aria-label="ছবি ক্রপ করুন — টেনে বসান, জুম করুন"><img id="cropImg" alt=""><div class="crop-ring"></div></div>
+      <div class="crop-stage" id="cropStage" tabindex="0" aria-label="ছবি ক্রপ করুন — টেনে বসান, জুম করুন"><img id="cropImg" alt=""><div class="crop-ring"></div><div class="crop-grid"></div></div>
       <div class="crop-side">
         <div class="crop-preview"><img id="cropPrevImg" alt=""></div>
         <p class="crop-size" id="cropSize"></p>
       </div>
+      <p class="crop-prev-label">এভাবে দেখাবে</p>
+      <div class="crop-prev-row">
+        <div class="crop-prev-sq"><img id="cropPrevSq" alt=""></div>
+        <div class="crop-prev-ci"><img id="cropPrevCi" alt=""></div>
+      </div>
+      <p class="crop-hint">টেনে সরান • দুই আঙুলে বড়-ছোট করুন</p>
+      <p class="crop-err" id="cropErr"></p>
     </div>
     <div class="crop-zoomrow"><span>জুম</span><span id="cropZoomPct">১০০%</span></div>
-    <div class="crop-zoomctl"><button type="button" data-zoom="-" aria-label="জুম কমান">−</button><input type="range" id="cropZoom" min="1" max="3" step="0.1" value="1" aria-label="জুম"><button type="button" data-zoom="+" aria-label="জুম বাড়ান">＋</button></div>
+    <div class="crop-zoomctl"><button type="button" data-zoom="-" aria-label="জুম কমান">−</button><input type="range" id="cropZoom" min="1" max="4" step="0.1" value="1" aria-label="জুম"><button type="button" data-zoom="+" aria-label="জুম বাড়ান">＋</button></div>
   </div>
-  <div class="crop-foot"><button type="button" class="crop-cancelbtn" data-crop="close">বাতিল</button><button type="button" class="crop-savebtn" data-crop="save">ছবি ব্যবহার করুন</button></div>
+  <div class="crop-foot"><button type="button" class="crop-cancelbtn" data-crop="close">বাতিল</button><button type="button" class="crop-savebtn" data-crop="save">সংরক্ষণ করুন</button></div>
 </div>
 """
 
@@ -4983,6 +5212,9 @@ _PUBLIC_ENDPOINTS = {"health", "api_ads", "api_stories", "api_story_view",
                     "api_writers",
                     "api_letters", "api_donations_create", "api_writer_donate",
                     "api_writer_by_name",
+                    # গেটওয়ে থেকে পাঠকের মন্তব্য — নাম-মাত্র, অ্যাকাউন্ট
+                    # ছাড়া (api_story_comment-এর ডকস্ট্রিং দেখো)।
+                    "api_story_comment",
                     "uploaded_file", "advertise",
                     "join", "login", "logout", "static"}
 
@@ -5661,9 +5893,13 @@ def _ad_income_total(data):
     """চালু হওয়া বিজ্ঞাপনের আসল টাকা — অনুমোদিত বুকিং থেকে তৈরি
     প্রতিটি বিজ্ঞাপনের amount-এর যোগফল। ভিউ বা হার থেকে নয়: বিজ্ঞাপন
     একটাও না চললে আয় ৳০। মেয়াদ শেষ হওয়া বিজ্ঞাপনের টাকাও থাকে —
-    সেটা চলেছে বলেই টাকাটা এসেছে।"""
+    সেটা চলেছে বলেই টাকাটা এসেছে। ডেমো বিজ্ঞাপন (demo=True) আয়ে
+    গোনা হয় না — সেটা শুধু পরীক্ষার জন্য। আসল বিজ্ঞাপন যতই ডেমোর
+    মতো দেখাক, demo চিহ্ন না থাকলে তার টাকা সবসময় গোনা হয়।"""
     total = 0.0
     for a in data.get("ads", []):
+        if a.get("demo"):
+            continue
         try:
             total += float(a.get("amount") or 0)
         except (TypeError, ValueError):
@@ -5679,6 +5915,8 @@ def _ad_income_today(data, today=None):
         today = datetime.now().strftime("%Y-%m-%d")
     total = 0.0
     for a in data.get("ads", []):
+        if a.get("demo"):
+            continue
         if (a.get("start_date") or "").strip() != today:
             continue
         try:
@@ -6000,11 +6238,12 @@ def writer_profile(user_id):
         cmt_html = ""
         for c in cmts[:2]:
             cname = (c.get("name", "") or "").strip() or "বেনামে"
+            crole = _validated_comment_role(c, s2)
             cmt_html += (
-                f'<div class="cmt"><div class="comment">{commenter_avatar(c.get("name", ""), c.get("role", ""), _comment_photo(c, s2, data))}'
+                f'<div class="cmt"><div class="comment">{commenter_avatar(c.get("name", ""), crole, _comment_photo(c, s2, data))}'
                 f'<div class="cbody"><div class="cbubble">'
                 f'<b>{escape(cname)}</b>'
-                f'{comment_badge(c.get("role", ""), author_gender)} '
+                f'{comment_badge(crole, author_gender)} '
                 f'<span class="meta">{escape(c.get("created", ""))}</span>'
                 f'<p>{escape(c.get("text", ""))}</p></div></div></div></div>')
         if cmts:
@@ -6194,9 +6433,23 @@ def delete_writer(user_id):
 def my_profile():
     """প্রোফাইল পেজ নেই — এটা শুধু ছবি বদলানোর জমার ঠিকানা।
     GET এলে হোমে পাঠায়; প্রোফাইল ড্রপডাউনের ফর্ম ছবি এখানে জমা দেয়।
-    নাম/ইমেইল/পাসওয়ার্ড এখানে বদলানো যায় না।"""
+    নাম/ইমেইল/পাসওয়ার্ড এখানে বদলানো যায় না। fetch-জমা
+    (X-Requested-With: fetch) এলে JSON ফেরে — পাতা রিলোড হয় না,
+    ব্যর্থ হলে একই ক্রপ রেখে আবার চেষ্টা করা যায়।"""
     if request.method != "POST":
         return redirect(url_for("home"))
+    want_json = request.headers.get("X-Requested-With") == "fetch"
+
+    def _done(ok, photo="", err=""):
+        if want_json:
+            return jsonify({"ok": bool(ok), "photo": photo,
+                            "error": err or ""})
+        if not ok and err:
+            flash(err)
+        elif ok:
+            flash("ছবি বদলানো হয়েছে")
+        return redirect(url_for("home"))
+
     data = load_data()
     if is_admin():
         settings = data.setdefault("settings", {})
@@ -6206,13 +6459,12 @@ def my_profile():
         elif (request.form.get("remove_photo") or "") == "1":
             settings["admin_photo"] = ""
         elif up_err and up_err != "no_file":
-            flash(_upload_error_message(up_err))
-            return redirect(url_for("home"))
+            return _done(False, err=_upload_error_message(up_err))
         else:
-            flash("ছবিটি ওঠেনি, আবার চেষ্টা করো")
-            return redirect(url_for("home"))
+            return _done(False, err="ছবিটি ওঠেনি, আবার চেষ্টা করো")
         save_data(data)
         session["writer_photo"] = settings.get("admin_photo", "")
+        return _done(True, photo=session["writer_photo"])
     else:
         u = next((x for x in data.get("users", [])
                   if x.get("id") == session_user()["id"]), None)
@@ -6225,15 +6477,12 @@ def my_profile():
         elif (request.form.get("remove_photo") or "") == "1":
             u["photo"] = ""
         elif up_err and up_err != "no_file":
-            flash(_upload_error_message(up_err))
-            return redirect(url_for("home"))
+            return _done(False, err=_upload_error_message(up_err))
         else:
-            flash("ছবিটি ওঠেনি, আবার চেষ্টা করো")
-            return redirect(url_for("home"))
+            return _done(False, err="ছবিটি ওঠেনি, আবার চেষ্টা করো")
         save_data(data)
         session["writer_photo"] = u["photo"]
-    flash("ছবি বদলানো হয়েছে")
-    return redirect(url_for("home"))
+        return _done(True, photo=u["photo"])
 
 
 @app.route("/admin/settings", methods=["GET", "POST"])
@@ -6946,6 +7195,51 @@ def manage_stories():
     return page("গল্প পরিচালনা", "/manage/stories", body, back=("/", "হোম"))
 
 
+# লেখকের নামের লাতিন↔বাংলা রূপ — গল্পের author লাতিনে (Zakiya
+# Shanta) আর লেখকের অ্যাকাউন্টের নাম বাংলায় (জাকিয়া শান্তা) হলে
+# দুটোকে একই লেখক বলে চেনা যায়। গেটওয়ের AUTHOR_ALIASES-এর সঙ্গে
+# মিলিয়ে রাখো; নতুন লাতিন-নামের লেখক এলে এখানেও তার বাংলা রূপ যোগ করো।
+AUTHOR_ALIASES = {"Zakiya Shanta": ["জাকিয়া শান্তা", "জাকিয়া", "শান্তা"]}
+
+
+def _author_names_match(a, b):
+    """দুটি নাম একই লেখক কি না — ফাঁকা/ইউনিকোডের ফারাক (_norm_name)
+    আর লাতিন↔বাংলা রূপ (AUTHOR_ALIASES) সহ্য করে। খালি নাম কখনো মেলে না।"""
+    na, nb = _norm_name(a), _norm_name(b)
+    if not na or not nb:
+        return False
+    if na == nb:
+        return True
+
+    def _variants(n):
+        vs = {n}
+        for key, aliases in AUTHOR_ALIASES.items():
+            nk = _norm_name(key)
+            aks = {_norm_name(x) for x in aliases}
+            if n == nk:
+                vs |= aks
+            elif n in aks:
+                vs.add(nk)
+        return vs
+
+    return bool(_variants(na) & _variants(nb))
+
+
+def _validated_comment_role(c, story):
+    """জমা রাখা role আদৌ বিশ্বাসযোগ্য কি না — নাম দিয়ে যাচাই।
+    ব্যাজ কখনো টাইপ করা নাম থেকে আসে না; জমা role-ও নামের সঙ্গে
+    না মিললে ধরা হয় না — পুরোনো ভুল role থাকলেও ব্যাজ/ছবি ওঠে না।
+    লেখক-ব্যাজ: নাম গল্পের লেখকের নাম (বা তার রূপ) হতে হবে;
+    অ্যাডমিন-ব্যাজ: নাম 'অ্যাডমিন' হতে হবে।"""
+    role = (c.get("role", "") or "")
+    name = (c.get("name", "") or "").strip()
+    if role == "admin":
+        return "admin" if name == "অ্যাডমিন" else ""
+    if role == "writer":
+        return "writer" if _author_names_match(name, story.get("author", "")) else ""
+    return ""
+
+
 def _commenter_role(story):
     """কমেন্ট/রিপ্লাই দেওয়ার সময় পোস্টারের পরিচয় — সেশন থেকেই,
     টাইপ করা নাম থেকে নয়। লগইন করা অ্যাডমিন বা এই গল্পের লেখক
@@ -6956,14 +7250,15 @@ def _commenter_role(story):
     if u.get("role") == "admin":
         return "অ্যাডমিন", "admin"
     w = (u.get("name") or "").strip()
-    if w and w == (story.get("author") or "").strip():
+    if w and _author_names_match(w, story.get("author", "")):
         return w, "writer"
     return w, ""
 
 
 def comment_badge(role, gender=""):
-    """কমেন্ট/রিপ্লাইয়ের পাশের ব্যাজ — জমা রাখা role থেকেই, নাম
-    মেলানো থেকে নয়। লেখক/লেখিকা বা অ্যাডমিন ছাড়া ব্যাজ নেই।"""
+    """কমেন্ট/রিপ্লাইয়ের পাশের ব্যাজ — যাচাই-করা role থেকে
+    (_validated_comment_role দিয়ে নাম মিলিয়ে দেওয়া); কাঁচা জমা
+    role এখানে সরাসরি আসে না। লেখক/লেখিকা বা অ্যাডমিন ছাড়া ব্যাজ নেই।"""
     if role == "admin":
         return '<span class="author-badge">অ্যাডমিন</span>'
     if role == "writer":
@@ -7066,10 +7361,11 @@ def _comments_thread_html(s, data, author_gender, feed=False):
         for ridx, r in enumerate(c.get("replies", [])):
             rlikes = r.get("likes", 0)
             rname = (r.get("name", "") or "").strip() or "বেনামে"
+            rrole = _validated_comment_role(r, s)
             replies_html += (
-                f'<div class="reply">{commenter_avatar(r.get("name", ""), r.get("role", ""), _comment_photo(r, s, data))}'
+                f'<div class="reply">{commenter_avatar(r.get("name", ""), rrole, _comment_photo(r, s, data))}'
                 f'<div class="cbody"><div class="cbubble">'
-                f'<b>{escape(rname)}</b>{comment_badge(r.get("role", ""), author_gender)} '
+                f'<b>{escape(rname)}</b>{comment_badge(rrole, author_gender)} '
                 f'<span class="meta">{escape(r.get("created", ""))}</span>'
                 f'<p>{escape(r["text"])}</p></div>'
                 f'<div class="c-actions">'
@@ -7083,10 +7379,11 @@ def _comments_thread_html(s, data, author_gender, feed=False):
         if replies_html:
             replies_html = f'<div class="replies">{replies_html}</div>'
         cname = (c.get("name", "") or "").strip() or "বেনামে"
+        crole = _validated_comment_role(c, s)
         comments_html += (
-            f'<div class="cmt" id="{_cid(idx)}"><div class="comment">{commenter_avatar(c.get("name", ""), c.get("role", ""), _comment_photo(c, s, data))}'
+            f'<div class="cmt" id="{_cid(idx)}"><div class="comment">{commenter_avatar(c.get("name", ""), crole, _comment_photo(c, s, data))}'
             f'<div class="cbody"><div class="cbubble">'
-            f'<b>{escape(cname)}</b>{comment_badge(c.get("role", ""), author_gender)} '
+            f'<b>{escape(cname)}</b>{comment_badge(crole, author_gender)} '
             f'<span class="meta">{escape(c.get("created", ""))}</span>'
             f'<p>{escape(c["text"])}</p></div>'
             f'<div class="c-actions">'
@@ -7168,7 +7465,7 @@ def story_detail(story_id):
     author = (s.get("author", "") or "").strip()
     author_gender = next(
         (u.get("gender", "") for u in data.get("users", [])
-         if (u.get("name", "") or "").strip().lower() == author.lower()),
+         if _author_names_match(u.get("name", ""), author)),
         "")
     comments_html = _comments_thread_html(s, data, author_gender)
     detail_cover = (
@@ -7834,6 +8131,7 @@ def ads_page():
         link = (request.form.get("link") or "").strip()
         link = normalize_ad_link(link, (request.form.get("button_type") or "website").strip())
         active = request.form.get("active") == "on"
+        _demo = request.form.get("demo") == "on"
         _days, _amount = _ad_days_amount(request.form)
         _trxid = (request.form.get("trxid") or "").strip()[:40]
         _start, _end = _ad_dates(_days)
@@ -7869,6 +8167,7 @@ def ads_page():
                 "start_date": _start,
                 "end_date": _end,
                 "payer": "",
+                "demo": _demo,
             })
             data["next_ad_id"] = ad_id + 1
             save_data(data)
@@ -7915,6 +8214,8 @@ def ads_page():
             badge = ('<span class="pill-off">মেয়াদ শেষ</span>' if _expired
                      else '<span class="pill-on">চালু</span>' if a.get("active")
                      else '<span class="pill-off">বন্ধ</span>')
+            if a.get("demo"):
+                badge += ' <span class="pill-demo">ডেমো</span>'
             media = ""
             if a.get("video_url"):
                 media = (f'<video src="{escape(a["video_url"])}" controls preload="metadata"></video>')
@@ -7924,6 +8225,9 @@ def ads_page():
             actions = f"""
 <form method="post" action="/ads/{a["id"]}/toggle" style="display:inline">
   <button type="submit" class="btn light">{"বন্ধ করুন" if a.get("active") else "চালু করুন"}</button>
+</form>
+<form method="post" action="/ads/{a["id"]}/demo" style="display:inline">
+  <button type="submit" class="btn light">{"ডেমো তুলুন" if a.get("demo") else "ডেমো করুন"}</button>
 </form>
 <form method="post" action="/ads/{a["id"]}/delete" style="display:inline"
       onsubmit="return confirm('এই বিজ্ঞাপনটি মুছে ফেলবেন?')">
@@ -7948,6 +8252,10 @@ def ads_page():
             actions = f"""
 <form method="post" action="/ads/bookings/{b["id"]}/approve" style="display:inline">
   <button type="submit">অনুমোদন করুন</button>
+</form>
+<form method="post" action="/ads/bookings/{b["id"]}/approve" style="display:inline">
+  <input type="hidden" name="demo" value="1">
+  <button type="submit" class="btn light">ডেমো হিসেবে অনুমোদন</button>
 </form>
 <form method="post" action="/ads/bookings/{b["id"]}/delete" style="display:inline"
       onsubmit="return confirm('এই অনুরোধটি মুছে ফেলবেন?')">
@@ -8123,6 +8431,10 @@ def ads_page():
       <div class="sw-text"><b>চালু</b></div>
       <label class="switch" for="adActive"><input type="checkbox" id="adActive" name="active" checked><span class="knob"></span></label>
     </div>
+    <div class="switch-row">
+      <div class="sw-text"><b>ডেমো</b><span>আয়ে গোনা হবে না</span></div>
+      <label class="switch" for="adDemo"><input type="checkbox" id="adDemo" name="demo"><span class="knob"></span></label>
+    </div>
     <button type="submit">যোগ করুন</button>
   </form>
 </div>
@@ -8143,6 +8455,22 @@ def toggle_ad(ad_id):
         if a["id"] == ad_id:
             a["active"] = not a.get("active", False)
             flash("বিজ্ঞাপন চালু হয়েছে" if a["active"] else "বিজ্ঞাপন বন্ধ হয়েছে")
+            save_data(data)
+            break
+    return redirect(url_for("ads_page"))
+
+
+@app.route("/ads/<int:ad_id>/demo", methods=["POST"])
+@admin_required
+def toggle_ad_demo(ad_id):
+    """ডেমো চিহ্ন উল্টানো — আগের ডেমো বিজ্ঞাপনেও চিহ্ন বসানো যায়,
+    আবার তুলে দেওয়াও যায়। চিহ্ন থাকলে আয়ে গোনা হয় না।"""
+    data = load_data()
+    for a in data.get("ads", []):
+        if a["id"] == ad_id:
+            a["demo"] = not a.get("demo", False)
+            flash("ডেমো হিসেবে চিহ্নিত হয়েছে — আয়ে গোনা হবে না"
+                  if a["demo"] else "ডেমো চিহ্ন তুলে দেওয়া হয়েছে")
             save_data(data)
             break
     return redirect(url_for("ads_page"))
@@ -8196,6 +8524,7 @@ def advertise():
             "text": text, "image_url": image_url, "video_url": "",
             "link": link, "status": "pending", "created": now_str(),
             "amount": _amount, "trxid": _trxid, "days": _days,
+            "demo": False,
         })
         data["next_booking_id"] = bid + 1
         try:
@@ -8311,6 +8640,9 @@ def approve_booking(bid):
             ad_id = data.get("next_ad_id", 1)
             _days = int(b.get("days") or 0)
             _start, _end = _ad_dates(_days)
+            # ডেমো হিসেবে অনুমোদন — বুকিংয়ে চিহ্ন থাকলে, বা অনুমোদনের
+            # বোতামে demo=1 দিলে, বিজ্ঞাপনটাও ডেমো হয়; আয়ে গোনা হয় না।
+            _demo = bool(b.get("demo")) or (request.form.get("demo") or "") == "1"
             data.setdefault("ads", []).append({
                 "id": ad_id,
                 "title": b.get("title", ""),
@@ -8326,9 +8658,11 @@ def approve_booking(bid):
                 "start_date": _start,
                 "end_date": _end,
                 "payer": (b.get("name") or "").strip(),
+                "demo": _demo,
             })
             data["next_ad_id"] = ad_id + 1
             b["status"] = "approved"
+            b["demo"] = _demo
             save_data(data)
             flash("বিজ্ঞাপন চালু হয়েছে")
             break
@@ -8345,22 +8679,24 @@ def delete_booking(bid):
     return redirect(url_for("ads_page"))
 
 
-def _api_comment(c, sid, idx):
-    """গেটওয়ের জন্য মন্তব্য — আইডিসহ, যাতে উত্তর দেওয়া যায়।"""
+def _api_comment(c, sid, idx, story):
+    """গেটওয়ের জন্য মন্তব্য — আইডিসহ, যাতে উত্তর দেওয়া যায়।
+    role নাম দিয়ে যাচাই করে দেওয়া হয় (ব্যাজের নিয়ম একই) —
+    টাইপ করা নামে ব্যাজ নেই, গেটওয়েতেও নয়।"""
     return {
         "id": "s%d-%d" % (sid, idx),
         "name": c.get("name", "") or "",
         "text": c.get("text", "") or "",
         "created": c.get("created", "") or "",
         "likes": int(c.get("likes", 0) or 0),
-        "role": c.get("role", "") or "",
+        "role": _validated_comment_role(c, story),
         "replies": [{
             "id": "s%d-%d-r%d" % (sid, idx, j),
             "name": r.get("name", "") or "",
             "text": r.get("text", "") or "",
             "created": r.get("created", "") or "",
             "likes": int(r.get("likes", 0) or 0),
-            "role": r.get("role", "") or "",
+            "role": _validated_comment_role(r, story),
         } for j, r in enumerate(c.get("replies", []) or [])],
     }
 
@@ -8408,7 +8744,7 @@ def api_stories():
             "views": int(st.get("views", 0) or 0),
             "likes": _total_reactions(st),
             "comments": len(st.get("comments", [])),
-            "comments_list": [_api_comment(c, st["id"], i)
+            "comments_list": [_api_comment(c, st["id"], i, st)
                               for i, c in enumerate(st.get("comments", []) or [])],
             "chapters": [{"id": c.get("id", 0), "title": c.get("title", ""),
                           "text": c.get("text", ""), "created": c.get("created", "")}
@@ -8623,7 +8959,7 @@ def api_story_comment(story_id):
                      "likes": 0, "role": "", "replies": []})
     save_data(data)
     return jsonify({"ok": True, "comments": len(cmts),
-                    "comments_list": [_api_comment(c, story_id, i)
+                    "comments_list": [_api_comment(c, story_id, i, st)
                                       for i, c in enumerate(cmts)]})
 
 
