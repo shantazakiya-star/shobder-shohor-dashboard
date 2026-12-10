@@ -288,6 +288,7 @@ def _empty_data():
             "letters": [], "next_letter_id": 1,
             "writer_notices": [], "next_notice_id": 1,
             "donations": [], "next_donation_id": 1,
+            "withdrawals": [], "next_withdrawal_id": 1,
             "settings": {}}
 
 
@@ -356,6 +357,7 @@ _TURSO_SCHEMA = [
     "CREATE TABLE IF NOT EXISTS letters (id INTEGER PRIMARY KEY, story_id INTEGER NOT NULL DEFAULT 0, writer_name TEXT NOT NULL DEFAULT '', reader_name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', reply TEXT NOT NULL DEFAULT '', reply_created TEXT NOT NULL DEFAULT '', reply_by TEXT NOT NULL DEFAULT '')",
     "CREATE TABLE IF NOT EXISTS writer_notices (id INTEGER PRIMARY KEY, writer_name TEXT NOT NULL DEFAULT '', type TEXT NOT NULL DEFAULT '', story_id INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', read INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY, writer_id INTEGER NOT NULL DEFAULT 0, writer_name TEXT NOT NULL DEFAULT '', donor_name TEXT NOT NULL DEFAULT '', sender_mobile TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, trxid TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created TEXT NOT NULL DEFAULT '', confirmed_at TEXT NOT NULL DEFAULT '', confirmed_by TEXT NOT NULL DEFAULT '', proof_url TEXT NOT NULL DEFAULT '', proof_expires TEXT NOT NULL DEFAULT '')",
+    "CREATE TABLE IF NOT EXISTS withdrawals (id INTEGER PRIMARY KEY, writer_id INTEGER NOT NULL DEFAULT 0, writer_name TEXT NOT NULL DEFAULT '', bkash TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created TEXT NOT NULL DEFAULT '', paid_at TEXT NOT NULL DEFAULT '', paid_by TEXT NOT NULL DEFAULT '', trxid TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS chapters (story_id INTEGER NOT NULL, cid INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, cid))",
     "CREATE TABLE IF NOT EXISTS comments (story_id INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, pos))",
     "CREATE TABLE IF NOT EXISTS comment_replies (story_id INTEGER NOT NULL, comment_pos INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, comment_pos, pos))",
@@ -651,6 +653,7 @@ def _turso_load():
         {"type": "execute", "stmt": {"sql": "SELECT key, value FROM meta"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, writer_name, type, story_id, text, created, read FROM writer_notices ORDER BY id"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, writer_id, writer_name, donor_name, sender_mobile, amount, trxid, status, created, confirmed_at, confirmed_by, proof_url, proof_expires FROM donations ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT id, writer_id, writer_name, bkash, status, created, paid_at, paid_by, trxid, amount FROM withdrawals ORDER BY id"}},
     ])
     data = _empty_data()
     by_story = {}
@@ -790,6 +793,15 @@ def _turso_load():
         })
         if data["donations"][-1]["id"] >= data["next_donation_id"]:
             data["next_donation_id"] = data["donations"][-1]["id"] + 1
+    for row in results[12]["rows"]:
+        data["withdrawals"].append({
+            "id": row[0], "writer_id": row[1] or 0, "writer_name": row[2] or "",
+            "bkash": row[3] or "", "status": row[4] or "pending", "created": row[5] or "",
+            "paid_at": row[6] or "", "paid_by": row[7] or "", "trxid": row[8] or "",
+            "amount": float(row[9] or 0),
+        })
+        if data["withdrawals"][-1]["id"] >= data["next_withdrawal_id"]:
+            data["next_withdrawal_id"] = data["withdrawals"][-1]["id"] + 1
     for row in results[9]["rows"]:
         if row[0] == "next_id":
             try:
@@ -831,6 +843,11 @@ def _turso_load():
                 data["next_donation_id"] = int(row[1])
             except (TypeError, ValueError):
                 pass
+        elif row[0] == "next_withdrawal_id":
+            try:
+                data["next_withdrawal_id"] = int(row[1])
+            except (TypeError, ValueError):
+                pass
         elif row[0] == "settings":
             try:
                 data["settings"] = json.loads(row[1] or "{}")
@@ -851,7 +868,7 @@ def _turso_save(data):
     for sql in ("DELETE FROM comment_replies", "DELETE FROM comments", "DELETE FROM chapters",
                 "DELETE FROM stories", "DELETE FROM ads", "DELETE FROM ad_bookings",
                 "DELETE FROM users", "DELETE FROM writer_applications", "DELETE FROM letters",
-                "DELETE FROM writer_notices", "DELETE FROM donations"):
+                "DELETE FROM writer_notices", "DELETE FROM donations", "DELETE FROM withdrawals"):
         reqs.append(ex(sql))
     for s in data.get("stories", []):
         _scols = ["id", "title", "author", "genre", "cover", "pinned", "created", "likes", "views", "views_by_date"]
@@ -987,6 +1004,14 @@ def _turso_save(data):
              dn.get("status", "pending"), dn.get("created", ""),
              dn.get("confirmed_at", "") or "", dn.get("confirmed_by", "") or "",
              dn.get("proof_url", "") or "", dn.get("proof_expires", "") or "")))
+    for w in data.get("withdrawals", []):
+        reqs.append(ex(
+            "INSERT INTO withdrawals (id, writer_id, writer_name, bkash, status, created, paid_at, paid_by, trxid, amount)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (w["id"], int(w.get("writer_id") or 0), w.get("writer_name", ""),
+             w.get("bkash", "") or "", w.get("status", "pending"), w.get("created", ""),
+             w.get("paid_at", "") or "", w.get("paid_by", "") or "",
+             w.get("trxid", "") or "", float(w.get("amount") or 0))))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_notice_id', ?)",
                    (str(data.get("next_notice_id", 1)),)))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_application_id', ?)",
@@ -995,6 +1020,8 @@ def _turso_save(data):
                    (str(data.get("next_letter_id", 1)),)))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_donation_id', ?)",
                    (str(data.get("next_donation_id", 1)),)))
+    reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_withdrawal_id', ?)",
+                   (str(data.get("next_withdrawal_id", 1)),)))
     reqs.append(ex("INSERT OR REPLACE INTO meta (key, value) VALUES ('settings', ?)",
                    (json.dumps(data.get("settings", {}), ensure_ascii=False),)))
     reqs.append(ex("COMMIT"))
@@ -2102,6 +2129,8 @@ button:active, .btn:active { transform: translateY(0); }
 .cbox-body { flex: 1; min-width: 0; background: var(--blush-2); border-radius: 16px; padding: 10px 12px 8px; }
 .cbox-body input[type=text] { border: none; background: transparent; padding: 4px 2px; font-weight: 700; color: var(--rose); font-size: .95rem; box-shadow: none; }
 .cbox-body textarea { border: none; background: transparent; padding: 4px 2px; min-height: 64px; font-size: .98rem; line-height: 1.8; box-shadow: none; resize: vertical; }
+/* মন্তব্য-ঘর ছোট — ফিডের মন্তব্য-ঘরের মতো এক লাইন; উত্তর-ঘর যেমন ছিল তেমনই। */
+.cbox > .cbox-body textarea { min-height: 40px; }
 .cbox-body input[type=text]:focus, .cbox-body textarea:focus { border: none; outline: none; box-shadow: none; }
 .cbox-foot { display: flex; justify-content: flex-end; }
 .cbox-foot button { margin-top: 6px; min-height: 38px; padding: 7px 20px; font-size: .92rem; }
@@ -2646,13 +2675,14 @@ html[data-theme="dark"] .wc-stat svg { color: #f28bab; }
 .letter-reply { position: relative; z-index: 1; margin: 16px 0 0; padding: 12px 14px; background: var(--blush-2); border-radius: 4px 14px 14px 14px; }
 .letter-reply b { color: var(--rose); }
 .letter-reply p { margin: 3px 0 0; line-height: 1.8; white-space: pre-wrap; overflow-wrap: break-word; }
-.letter-reply-form { position: relative; z-index: 1; margin: 16px 0 0; }
 .letter-empty { text-align: center; padding: 30px 18px 26px; background: var(--card); border: 1px dashed var(--line); border-radius: 18px; color: var(--muted); }
 .letter-empty .letter-seal { position: static; margin: 0 auto 10px; }
 .letter-empty p { margin: 0; }
 @media (max-width: 520px) {
-  .letter-paper { padding: 16px 14px 14px; }
+  .letter-stack { gap: 12px; }
+  .letter-paper { padding: 14px 14px 12px; }
   .letter-head { padding-right: 48px; }
+  .letter-text { font-size: .98rem; }
 }
 .list .cmt { padding: 18px 0; }
 @media (max-width: 520px) {
@@ -2699,7 +2729,11 @@ html[data-theme="dark"] .wc-stat svg { color: #f28bab; }
 .earn-total .et-amt { font-size: 1.6rem; font-weight: 700; color: var(--rose); }
 
 /* ——— আয়ের হিসাব (লেখক হোম): কত এলো, কত গেল, আমার ভাগ ——— */
-.earn-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px 18px 14px; }
+.earn-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px 18px 14px; box-shadow: 0 10px 28px rgba(142,42,70,.08); }
+@media (max-width: 520px) {
+  .earn-card { padding: 6px 14px 12px; }
+  .earn-total .et-amt { font-size: 1.4rem; }
+}
 .earn-detail { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: .95rem; }
 .earn-detail > span:first-child { color: var(--muted); }
 .earn-detail > span:last-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
@@ -2812,23 +2846,48 @@ a.adm-count { color: inherit; text-decoration: none; }
 .adm-row .er-meta { display: block; font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-row a.er-body { color: inherit; text-decoration: none; }
 .adm-row a.er-body:hover .er-name { color: var(--rose); }
-/* ভালোবাসা — নিশ্চিতকরণের ফর্ম আর মোট সংখ্যা */
-.don-total { display: flex; align-items: center; gap: 8px; padding: 12px 2px; font-size: 1.05rem; color: var(--ink); }
+/* ——— ভালোবাসা — নিশ্চিতকরণ: কাগজ-চিঠির মতোই পরিষ্কার; মোবাইলে এক কলাম। ——— */
+.don-box { padding: 14px 16px; }
+.don-total { display: flex; align-items: center; gap: 8px; padding: 4px 2px 12px; font-size: 1.05rem; color: var(--ink); border-bottom: 1px solid var(--line); }
 .don-total .love-ic { width: 1.2em; height: 1.2em; }
-.don-confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-.don-file { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .88rem; color: var(--muted); cursor: pointer; }
-.don-file input[type=file] { max-width: 100%; font-size: .85rem; color: var(--muted); }
-.don-tick { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; color: var(--ink); cursor: pointer; }
-/* ——— চিঠির গল্প-চিপ, ভালোবাসা কনফার্মেশন বাটন, প্রোফাইলের ভালোবাসা-লাইন ———
-   চিঠি হোমে কোন গল্পের, তার ছোট চিপ; কনফার্মেশন বাটন চাপলে ফর্ম
-   খোলে (details — কোনো JS নয়); প্রোফাইলে ভালোবাসার সংখ্যা। */
-.letter-story { position: relative; z-index: 1; display: inline-block; margin-top: 12px; font-size: .82rem; color: var(--rose); background: var(--blush-2); padding: 2px 10px; border-radius: 999px; text-decoration: none; }
 .don-confirm-box { margin-top: 12px; }
 .don-confirm-box summary { list-style: none; cursor: pointer; }
 .don-confirm-box summary::-webkit-details-marker { display: none; }
-.don-confirm-btn { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, var(--rose), var(--rose-deep)); color: #fff; border-radius: 999px; padding: 9px 20px; font: inherit; font-size: .92rem; font-weight: 700; }
-.don-pend { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #fff; color: var(--rose); font-size: .8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
-.don-pend-list { margin-top: 12px; }
+.don-confirm-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--blush-2); border: 1px solid var(--line); color: var(--rose); border-radius: 999px; padding: 8px 18px; font: inherit; font-size: .92rem; font-weight: 700; }
+.don-confirm-box[open] .don-confirm-btn { background: linear-gradient(135deg, var(--rose), var(--rose-deep)); border-color: transparent; color: #fff; }
+.don-pend { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--rose); color: #fff; font-size: .8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.don-confirm-box[open] .don-pend { background: #fff; color: var(--rose); }
+.don-pend-list { margin-top: 12px; display: grid; gap: 12px; }
+.don-row { display: flex; gap: 12px; background: var(--blush-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.don-row .avatar { flex: none; width: 40px; height: 40px; }
+.don-row-body { flex: 1; min-width: 0; }
+.don-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.don-row-top b { color: var(--ink); }
+.don-amt { font-weight: 700; color: var(--rose); white-space: nowrap; }
+.don-row-meta { font-size: .85rem; color: var(--muted); margin-top: 2px; overflow-wrap: break-word; }
+.don-confirm { display: grid; gap: 8px; margin-top: 10px; }
+.don-file { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .88rem; color: var(--muted); cursor: pointer; }
+.don-file input[type=file] { max-width: 100%; font-size: .85rem; color: var(--muted); }
+.don-tick { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; color: var(--ink); cursor: pointer; }
+.don-note { margin: 12px 2px 0; font-size: .85rem; color: var(--muted); }
+/* ——— সাব-নেভিগেশন — হোমের অংশগুলো একবারে একটা করে: হিসাব,
+   ভালোবাসা, চিঠি… মূল নেভিগেশন যেমন ছিল তেমনই আছে। ——— */
+.subnav { display: flex; gap: 8px; overflow-x: auto; padding: 6px 2px 14px; scrollbar-width: none; }
+.subnav::-webkit-scrollbar { display: none; }
+.subnav-btn { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--rose); border-radius: 999px; padding: 8px 18px; font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.subnav-btn.active { background: linear-gradient(135deg, var(--rose), var(--rose-deep)); border-color: transparent; color: #fff; }
+.subsec[hidden] { display: none; }
+/* ——— টাকা তোলা — হিসাবের ভেতরে একটাই বোতাম; অ্যাডমিনের তালিকায় TrxID-ঘর। ——— */
+.wd-box { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+.earn-detail.earn-avail > span:last-child { color: var(--rose); font-size: 1.1rem; }
+.wd-form { margin: 12px 0 4px; }
+.wd-btn { display: block; width: 100%; background: linear-gradient(135deg, var(--rose), var(--rose-deep)); color: #fff; border: 0; border-radius: 999px; padding: 12px 20px; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.wd-btn:active { transform: translateY(1px); }
+.wd-status { margin: 12px 0 4px; padding: 10px 14px; background: var(--blush-2); border: 1px solid var(--line); border-radius: 12px; color: var(--rose); font-weight: 700; font-size: .92rem; text-align: center; }
+.wd-note { margin: 8px 2px 2px; font-size: .85rem; color: var(--muted); text-align: center; }
+.wd-pay { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wd-pay input[type=text] { flex: 1; min-width: 140px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: .9rem; background: var(--card); color: var(--ink); }
+.letter-story { position: relative; z-index: 1; display: inline-block; margin-top: 12px; font-size: .82rem; color: var(--rose); background: var(--blush-2); padding: 2px 10px; border-radius: 999px; text-decoration: none; }
 .writer-profile .don-line { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; color: var(--ink); font-size: .9rem; }
 .writer-profile .don-line .love-ic { width: 1em; height: 1em; }
 .adm-row .avatar, .adm-row .avatar-img, .adm-row .adm-thumb, .adm-row .cover-img-thumb { flex: none; }
@@ -5828,6 +5887,24 @@ def _donations_for_writer(data, writer_id=None, writer_name=None):
     return out
 
 
+WITHDRAW_MIN = 500.0  # ৳৫০০-র ওপরে হলেই অ্যাডমিন পুরো টাকা দেন; এর নিচে অপেক্ষা
+
+
+def _withdraw_paid_total(data, writer_name):
+    """এই লেখককে এ পর্যন্ত দেওয়া হয়েছে কত (নিশ্চিত টাকা তোলা)।"""
+    return round(sum(float(w.get("amount") or 0)
+                     for w in data.get("withdrawals", [])
+                     if (w.get("status") or "") == "paid"
+                     and _norm_name(w.get("writer_name", "")) == _norm_name(writer_name)), 2)
+
+
+def _writer_available(data, writer_name):
+    """লেখকের তোলা যাবে এমন টাকা — আমার ভাগ (৬৫%) থেকে দেওয়া হয়ে যাওয়া বাদ।"""
+    er = _earnings(data, data.get("stories", []))
+    share = float(er["shares"].get(writer_name, 0.0) or 0)
+    return max(0.0, round(share - _withdraw_paid_total(data, writer_name), 2))
+
+
 def _confirmed_donation_count(data, writer_id=None, writer_name=None):
     """নিশ্চিত ভালোবাসার সংখ্যা — কতবার পাঠানো হয়েছে (টাকার অঙ্ক নয়)।"""
     return sum(1 for d in _donations_for_writer(data, writer_id, writer_name)
@@ -6557,6 +6634,66 @@ def uploaded_file(filename):
     return send_from_directory(UPLOAD_DIR, filename)
 
 
+# সাব-নেভিগেশন — হোমের অংশগুলো একবারে একটা করে দেখায় (ট্যাবের মতো);
+# মূল নেভিগেশন যেমন ছিল তেমনই আছে। লেখক-হোম আর অ্যাডমিন-হোম দুটোতেই।
+_SUBNAV_JS = """<script>
+document.querySelectorAll('.subnav').forEach(function (nav) {
+  var btns = nav.querySelectorAll('[data-sub]');
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var root = nav.parentElement;
+      btns.forEach(function (x) { x.classList.toggle('active', x === b); });
+      root.querySelectorAll('[data-subsec]').forEach(function (sec) {
+        sec.hidden = (sec.getAttribute('data-subsec') !== b.getAttribute('data-sub'));
+      });
+    });
+  });
+});
+</script>"""
+
+
+def _withdrawals_card_html(data):
+    """টাকা তোলা — অ্যাডমিনের জন্য: অপেক্ষমাণ অনুরোধ (লেখক, তোলা যাবে
+    কত, বিকাশ, তারিখ, ৳৫০০ হয়েছে কি না) + দেওয়ার হিসাব।"""
+    reqs = sorted(data.get("withdrawals", []),
+                  key=lambda w: (w.get("created", ""), w.get("id", 0)), reverse=True)
+    pend = [w for w in reqs if (w.get("status") or "pending") == "pending"]
+    paid = [w for w in reqs if (w.get("status") or "") == "paid"]
+    rows = ""
+    for w in pend:
+        avail = _writer_available(data, w.get("writer_name", ""))
+        due = avail > WITHDRAW_MIN
+        rows += (
+            f'<div class="adm-row">{avatar_cm(w.get("writer_name", ""))}'
+            f'<span class="er-body">'
+            f'<span class="er-name">{escape(w.get("writer_name", ""))} · {_taka2(avail)}</span>'
+            f'<span class="er-meta">বিকাশ {escape(w.get("bkash", ""))} · {escape(w.get("created", ""))} · '
+            f'{"দেওয়ার সময় হয়েছে" if due else "এখনো ৳৫০০ হয়নি"}</span>'
+            f'</span>'
+            + (f'<form method="post" action="/withdrawals/{w.get("id", 0)}/pay" class="wd-pay">'
+               f'<input type="text" name="trxid" placeholder="বিকাশ TrxID" aria-label="বিকাশ TrxID" required>'
+               f'<button type="submit" class="adm-ok">দিয়েছি</button></form>' if due else '')
+            + '</div>'
+        )
+    log = ""
+    for w in paid:
+        log += (
+            f'<div class="adm-row">{avatar_cm(w.get("writer_name", ""))}'
+            f'<span class="er-body">'
+            f'<span class="er-name">{escape(w.get("writer_name", ""))} · {_taka2(w.get("amount", 0))}</span>'
+            f'<span class="er-meta">TrxID {escape(w.get("trxid", ""))} · {escape(w.get("paid_at", ""))} · {escape(w.get("paid_by", ""))}</span>'
+            f'</span></div>'
+        )
+    return (
+        '<section class="adm-sec"><div class="adm-sec-head"><h3>টাকা তোলা</h3>'
+        + (f'<span class="adm-count-pill">{bn_num(len(pend))} অনুরোধ</span>' if pend else '')
+        + '</div>'
+        + (rows or '<p class="adm-empty">কোনো অনুরোধ নেই।</p>')
+        + (('<div class="sec"><span>দেওয়ার হিসাব</span></div>' + log) if log else '')
+        + '</section>'
+    )
+
+
 def admin_home(data):
     """অ্যাডমিনের হোম — প্রথম পাতা (ড্যাশবোর্ড-গবেষণা থেকে)।
     ক্রম (মালিকের নির্দেশ ২০২৬-১২-০৫): আয়ের হিসাব → অনুমোদনের লিড →
@@ -6796,7 +6933,7 @@ def admin_home(data):
     )
 
     # চিঠি — সব লেখকের সব চিঠি, নতুন থেকে পুরনো; অ্যাডমিন এখানেই
-    # দেখে, গল্পের পাতায় গিয়ে উত্তর দেয়। নেভে চিঠি নেই।
+    # দেখে। চিঠি একমুখী — উত্তর-ঘর নেই; লেখক মন্তব্যে বা গল্পে উত্তর দেয়।
     _all_letters = sorted(data.get("letters", []),
                           key=lambda lt: (lt.get("created", ""), lt.get("id", 0)), reverse=True)
     if _all_letters:
@@ -6844,10 +6981,26 @@ def admin_home(data):
     )
     # গল্প না থাকলে KPI সারি (গল্প/পর্ব/ভিউ/লাইক/কমেন্ট) সব ০ হয় — অসমাপ্ত
     # ফিলারের মতো দেখায়, তাই লুকিয়ে রাখা হয়; গল্প এলে আসল সংখ্যায় ফেরে।
+    _wd_card = _withdrawals_card_html(data)
+    _sub_items = [("earn", "হিসাব"), ("approve", "অনুমোদন"), ("writers", "লেখক"),
+                  ("love", "ভালোবাসা"), ("withdraw", "টাকা তোলা"), ("letters", "চিঠি"),
+                  ("stories", "গল্প"), ("ads", "বিজ্ঞাপন")]
+    _subnav_html = ('<nav class="subnav" aria-label="হোমের অংশ">' + "".join(
+        f'<button type="button" class="subnav-btn{" active" if i == 0 else ""}" data-sub="{k}">{v}</button>'
+        for i, (k, v) in enumerate(_sub_items)) + '</nav>')
     return (
         '<div class="adm-home">'
-        + earn_card + lead + (kpi if stories else "") + quick + backup
-        + writers_card + letters_card + recent + top_html + ads_card + donations_card
+        + (kpi if stories else "") + quick + backup
+        + _subnav_html
+        + '<div class="subsec" data-subsec="earn">' + earn_card + '</div>'
+        + '<div class="subsec" data-subsec="approve" hidden>' + lead + '</div>'
+        + '<div class="subsec" data-subsec="writers" hidden>' + writers_card + '</div>'
+        + '<div class="subsec" data-subsec="love" hidden>' + donations_card + '</div>'
+        + '<div class="subsec" data-subsec="withdraw" hidden>' + _wd_card + '</div>'
+        + '<div class="subsec" data-subsec="letters" hidden>' + letters_card + '</div>'
+        + '<div class="subsec" data-subsec="stories" hidden>' + recent + top_html + '</div>'
+        + '<div class="subsec" data-subsec="ads" hidden>' + ads_card + '</div>'
+        + _SUBNAV_JS
         + backup_js
         + '</div>'
     )
@@ -6932,7 +7085,7 @@ def home():
         _comment_form = (
             f'<div class="cbox">{commenter_avatar(_me_name, _me_role, _me_cphoto)}'
             f'<form method="post" action="/story/{s["id"]}/comment" class="cbox-body">'
-            f'<textarea name="text" rows="2" placeholder="মন্তব্য লিখুন…" aria-label="মন্তব্য" required></textarea>'
+            f'<textarea name="text" rows="1" placeholder="মন্তব্য লিখুন…" aria-label="মন্তব্য" required></textarea>'
             f'<div class="cbox-foot"><button type="submit">পাঠান</button></div>'
             f'</form></div>'
         )
@@ -6989,6 +7142,28 @@ def home():
     _me_share = er["shares"].get(me, 0.0) if me else er["rest"]
     _me_today = er["today_shares"].get(me, 0.0) if me else er["today_total"]
     _me_points = sum(_story_points(s) for s in stories)
+    # টাকা তোলা — শুধু লগইন করা লেখকের জন্য: একটাই বোতাম, চাপলেই
+    # অ্যাডমিনকে খোঁচা যায়। বিকাশ নম্বর /join-এই দেওয়া আছে, আর
+    # চাওয়া হয় না। ৳৫০০-র ওপরে হলেই পুরো টাকা দেওয়া হয়।
+    _wd_html = ""
+    if session_user() and not is_admin() and me:
+        _wd_paid = _withdraw_paid_total(data, me)
+        _wd_avail = max(0.0, round(_me_share - _wd_paid, 2))
+        _wd_pend = next((w for w in data.get("withdrawals", [])
+                         if int(w.get("writer_id") or 0) == int((session_user() or {}).get("id") or 0)
+                         and (w.get("status") or "pending") == "pending"), None)
+        _wd_rows = ""
+        if _wd_paid > 0:
+            _wd_rows += '<div class="earn-detail"><span>তোলা হয়েছে</span><span>' + _taka2(_wd_paid) + '</span></div>'
+        _wd_rows += '<div class="earn-detail earn-avail"><span>তোলা যাবে</span><span>' + _taka2(_wd_avail) + '</span></div>'
+        if _wd_pend:
+            _wd_rows += '<div class="wd-status">অনুরোধ পাঠানো হয়েছে — অ্যাডমিন জানেন</div>'
+        else:
+            _wd_rows += ('<form method="post" action="/withdrawals/request" class="wd-form">'
+                         '<button type="submit" class="wd-btn">টাকা তুলুন</button></form>')
+        if _wd_avail <= WITHDRAW_MIN:
+            _wd_rows += '<p class="wd-note">৳৫০০ হলে টাকা তোলা যাবে</p>'
+        _wd_html = '<div class="wd-box">' + _wd_rows + '</div>'
     earn_html = (
         '<div class="sec"><span>আয়ের হিসাব</span></div>'
         '<div class="earn-card">'
@@ -7000,6 +7175,7 @@ def home():
         '<div class="earn-detail"><span>আমার ভালোবাসা</span><span>' + ICON_LOVE_HEART + ' ' + bn_num(_me_points) + '</span></div>'
         '<div class="earn-detail"><span>আজকের আয়</span><span>' + _taka2(er["today_total"]) + '</span></div>'
         '<div class="earn-detail"><span>আজকের ভাগ</span><span>' + _taka2(_me_today) + '</span></div>'
+        + _wd_html +
         '<p class="earn-policy">মোট আয় → ওয়েবসাইট ২০% → ভ্যাট ১৫% → বাকি ৬৫% লেখিকাদের, ভালোবাসা অনুযায়ী।</p>'
         '</div>'
     )
@@ -7049,15 +7225,16 @@ def home():
             if (d.get("status") or "pending") != "pending":
                 continue
             _pend_rows += (
-                f'<div class="adm-row">{avatar_cm(d.get("donor_name", ""))}'
-                f'<span class="er-body">'
-                f'<span class="er-name">{escape(d.get("donor_name", ""))} · {_taka2(d.get("amount", 0))}</span>'
-                f'<span class="er-meta">TrxID {escape(d.get("trxid", ""))} · {escape(d.get("sender_mobile", ""))} · {escape(d.get("created", ""))}</span>'
+                f'<div class="don-row">{avatar_cm(d.get("donor_name", ""))}'
+                f'<div class="don-row-body">'
+                f'<div class="don-row-top"><b>{escape(d.get("donor_name", ""))}</b>'
+                f'<span class="don-amt">{_taka2(d.get("amount", 0))}</span></div>'
+                f'<div class="don-row-meta">TrxID {escape(d.get("trxid", ""))} · {escape(d.get("sender_mobile", ""))} · {escape(d.get("created", ""))}</div>'
                 f'<form method="post" action="/donations/{d.get("id", 0)}/confirm" enctype="multipart/form-data" class="don-confirm">'
                 f'<label class="don-file">বিকাশের মেসেজের স্ক্রিনশট<input type="file" name="proof" accept="image/*" required></label>'
                 f'<label class="don-tick"><input type="checkbox" name="received" value="1" required>টাকা পেয়েছি</label>'
                 f'<button type="submit" class="adm-ok">নিশ্চিত করুন</button>'
-                f'</form></span></div>'
+                f'</form></div></div>'
             )
         _pend_n = sum(1 for d in _mine_dn if (d.get("status") or "pending") == "pending")
         _donations_html = (
@@ -7069,10 +7246,11 @@ def home():
             + (f' <span class="don-pend">{bn_num(_pend_n)}</span>' if _pend_n else '')
             + '</summary><div class="don-pend-list">'
             + (_pend_rows or '<p class="adm-empty">নিশ্চিতের অপেক্ষায় কিছু নেই।</p>')
-            + '</div></details></div>'
+            + '</div></details>'
+            '<p class="don-note">প্রমাণের ছবি ১০ দিন রাখা হয়</p></div>'
         )
-    # চিঠি — লেখকের সব গল্পের সব চিঠি, নতুন থেকে পুরনো; এখানেই পড়ে,
-    # এখানেই উত্তর দেয়। গল্পের পাতার চিঠিও একই নকশায় থাকে।
+    # চিঠি — লেখকের সব গল্পের সব চিঠি, নতুন থেকে পুরনো; এখানেই পড়ে।
+    # চিঠি একমুখী — উত্তর-ঘর নেই; লেখক মন্তব্যে বা গল্পে উত্তর দেয়।
     _letters_html = ""
     if session_user() and not is_admin():
         _my_ids = {s.get("id") for s in stories}
@@ -7090,6 +7268,22 @@ def home():
                              '<p>এখনো কোনো চিঠি আসেনি</p></div>')
     # ক্রম: হিসাব (পরিসংখ্যান + আয় + ভালোবাসা কনফার্মেশন) সবার ওপরে,
     # তার ঠিক নিচে চিঠি, তারপর অ্যাডমিনের বার্তা, তারপর আমার গল্প।
+    # সাব-নেভিগেশন — হোমের অংশগুলো একবারে একটা করে (ট্যাবের মতো);
+    # মূল নেভিগেশন যেমন ছিল তেমনই আছে। খালি অংশের বোতাম আসে না।
+    _sub_items = [("earn", "হিসাব")]
+    if _donations_html:
+        _sub_items.append(("love", "ভালোবাসা"))
+    if _letters_html:
+        _sub_items.append(("letters", "চিঠি"))
+    if _notices_html:
+        _sub_items.append(("notices", "বার্তা"))
+    _sub_items.append(("stories", "আমার গল্প"))
+    _subnav_html = ('<nav class="subnav" aria-label="হোমের অংশ">' + "".join(
+        f'<button type="button" class="subnav-btn{" active" if i == 0 else ""}" data-sub="{k}">{v}</button>'
+        for i, (k, v) in enumerate(_sub_items)) + '</nav>')
+    _love_sec = ('<div class="subsec" data-subsec="love" hidden>' + _donations_html + '</div>') if _donations_html else ''
+    _letters_sec = ('<div class="subsec" data-subsec="letters" hidden>' + _letters_html + '</div>') if _letters_html else ''
+    _notices_sec = ('<div class="subsec" data-subsec="notices" hidden>' + _notices_html + '</div>') if _notices_html else ''
     body = f"""
 <div class="stats home-stats">
   <div class="stat stat-views"><div class="num">{bn_num(views)}</div><div class="lbl">ভিউ</div></div>
@@ -7098,12 +7292,13 @@ def home():
   <div class="stat"><div class="num">{bn_num(likes)}</div><div class="lbl">প্রতিক্রিয়া</div></div>
   <div class="stat"><div class="num">{bn_num(comments)}</div><div class="lbl">কমেন্ট</div></div>
 </div>
-{earn_html}
-{_donations_html}
-{_letters_html}
-{_notices_html}
-<div class="sec"><span>আমার গল্প</span></div>
-{feed_html}
+{_subnav_html}
+<div class="subsec" data-subsec="earn">{earn_html}</div>
+{_love_sec}
+{_letters_sec}
+{_notices_sec}
+<div class="subsec" data-subsec="stories" hidden><div class="sec"><span>আমার গল্প</span></div>{feed_html}</div>
+{_SUBNAV_JS}
 """
     return page("হোম", "/", body, wide=True)
 
@@ -7414,22 +7609,21 @@ def _comments_thread_html(s, data, author_gender, feed=False):
 
 def _letters_stack_html(data, letters, show_story=True):
     """চিঠির স্তূপ — গল্পের পাতা, লেখক-হোম আর অ্যাডমিন-হোম, তিন জায়গায়
-    একই নকশা: কাগজ-চিঠি, মোমের সিল, উত্তর-ঘর। show_story হলে ওপরে
-    কোন গল্পের চিঠি, তার চিপ থাকে। উত্তরের নিচে যে উত্তর দিয়েছে তার
-    নাম থাকে (আগের চিঠিতে নাম না থাকলে গল্পের লেখকের নাম)।"""
+    একই নকশা: কাগজ-চিঠি, মোমের সিল। চিঠি একমুখী — উত্তর-ঘর নেই;
+    লেখক মন্তব্যে বা গল্পে উত্তর দেয়। show_story হলে ওপরে কোন গল্পের
+    চিঠি, তার চিপ থাকে। আগের উত্তরের নিচে যে উত্তর দিয়েছে তার নাম
+    থাকে (আগের চিঠিতে নাম না থাকলে গল্পের লেখকের নাম)।"""
     by_id = {s.get("id"): s for s in data.get("stories", [])}
     rows = ""
     for lt in letters:
         s = by_id.get(lt.get("story_id")) or {}
         author = (s.get("author") or lt.get("writer_name") or "").strip()
         reply_by = (lt.get("reply_by") or author).strip()
+        # চিঠি একমুখী — উত্তর-ঘর নেই; আগের উত্তর থাকলে শুধু পড়ার ইতিহাস হিসেবে দেখায়।
         reply = (f'<div class="letter-reply"><b>{escape(reply_by)}</b> '
                  f'<span class="meta">{escape(lt.get("reply_created", ""))}</span>'
                  f'<p>{escape(lt.get("reply", ""))}</p></div>'
-                 if lt.get("reply") else
-                 f'<form method="post" action="/story/{lt.get("story_id", 0)}/letter/{lt["id"]}/reply" class="cbox-body letter-reply-form">'
-                 f'<textarea name="reply" rows="2" placeholder="উত্তর লিখুন…" aria-label="উত্তর" required></textarea>'
-                 f'<div class="cbox-foot"><button type="submit">উত্তর পাঠান</button></div></form>')
+                 if lt.get("reply") else "")
         story_chip = ""
         if show_story and s:
             story_chip = (f'<a class="letter-story" href="/story/{s["id"]}">'
@@ -7475,7 +7669,7 @@ def story_detail(story_id):
         f'<img class="story-cover" src="{escape(cloudinary_thumb(story_cover(s), 800))}" alt="">'
         if story_cover(s) else "")
     # চিঠি — শুধু এই গল্পের লেখক/অ্যাডমিন দেখে; পাঠক গেটওয়েতে গল্পের
-    # পোস্ট থেকে পাঠায়, লেখক এখানেই উত্তর দেয়। নেভে চিঠি নেই।
+    # পোস্ট থেকে পাঠায়। চিঠি একমুখী — উত্তর-ঘর নেই; লেখক মন্তব্যে উত্তর দেয়।
     letters_html = ""
     my_letters = sorted(
         [lt for lt in data.get("letters", []) if lt.get("story_id") == s["id"]],
@@ -7521,37 +7715,13 @@ def story_detail(story_id):
 <div class="cbox" id="comment-form">
   {commenter_avatar(_me_name, _me_role, _me_photo)}
   <form method="post" action="/story/{s["id"]}/comment" class="cbox-body">
-    <textarea id="commentText" name="text" rows="2" placeholder="মন্তব্য লিখুন…" aria-label="মন্তব্য" required></textarea>
+    <textarea id="commentText" name="text" rows="1" placeholder="মন্তব্য লিখুন…" aria-label="মন্তব্য" required></textarea>
     <div class="cbox-foot"><button type="submit">পাঠান</button></div>
   </form>
 </div>
 <script>{COMMENT_JS}</script>
 """
     return page(s["title"], "/manage/stories", body, wide=True, back=(("/manage/stories", "গল্প পরিচালনা") if is_admin() else ("/", "হোম")))
-
-
-@app.route("/story/<int:story_id>/letter/<int:letter_id>/reply", methods=["POST"])
-@login_required
-def letter_reply(story_id, letter_id):
-    """চিঠির উত্তর — শুধু গল্পের লেখক বা অ্যাডমিন।"""
-    data = load_data()
-    s = get_story(data, story_id)
-    if not s or not user_can_story(s):
-        flash("এই গল্পটি আপনার নয়")
-        return redirect(url_for("home"))
-    reply = (request.form.get("reply") or "").strip()
-    for lt in data.get("letters", []):
-        if lt.get("id") == letter_id and lt.get("story_id") == story_id:
-            if reply:
-                lt["reply"] = reply
-                lt["reply_created"] = now_str()
-                # উত্তর কে দিল — লেখক হলে তার নাম, অ্যাডমিন হলে অ্যাডমিনের
-                # নাম; নইলে উত্তরের নিচে গল্পের লেখকের নামই দেখাত।
-                lt["reply_by"] = ((session_user() or {}).get("name", "") or "").strip() or "অ্যাডমিন"
-                save_data(data)
-                flash("উত্তর পাঠানো হয়েছে")
-            break
-    return redirect(url_for("story_detail", story_id=story_id))
 
 
 @app.route("/story/<int:story_id>/like", methods=["POST"])
@@ -9165,6 +9335,77 @@ def donation_confirm(donation_id):
     dn["proof_expires"] = (datetime.now() + timedelta(days=10)).strftime("%Y-%m-%d")
     save_data(data)
     flash("ভালোবাসা জমা হয়েছে")
+    return redirect(url_for("home"))
+
+
+@app.route("/withdrawals/request", methods=["POST"])
+@login_required
+def withdrawal_request():
+    """টাকা তুলুন — এক চাপে অ্যাডমিনকে খোঁচা। লেখকের বিকাশ নম্বর
+    /join-এই দেওয়া আছে, আর চাওয়া হয় না। একই লেখকের অপেক্ষমাণ
+    অনুরোধ থাকলে নতুন করে জমা হয় না।"""
+    if is_admin():
+        flash("টাকা তোলা লেখকদের জন্য")
+        return redirect(url_for("home"))
+    data = load_data()
+    me = session_user() or {}
+    wname = writer_name()
+    # বিকাশ নম্বর /join-এর রেকর্ড থেকে (সেশনে মোবাইল থাকে না)।
+    _u = next((u for u in data.get("users", [])
+               if int(u.get("id") or 0) == int(me.get("id") or 0)), None)
+    bkash = ((_u or {}).get("mobile") or "").strip()
+    pend = next((w for w in data.get("withdrawals", [])
+                 if int(w.get("writer_id") or 0) == int(me.get("id") or 0)
+                 and (w.get("status") or "pending") == "pending"), None)
+    if pend:
+        flash("অনুরোধ আগেই পাঠানো হয়েছে — অ্যাডমিন জানেন")
+        return redirect(url_for("home"))
+    wid = int(data.get("next_withdrawal_id", 1) or 1)
+    data.setdefault("withdrawals", []).append({
+        "id": wid, "writer_id": int(me.get("id") or 0), "writer_name": wname,
+        "bkash": bkash,
+        "status": "pending", "created": now_str(),
+        "paid_at": "", "paid_by": "", "trxid": "",
+        "amount": _writer_available(data, wname),
+    })
+    data["next_withdrawal_id"] = wid + 1
+    save_data(data)
+    flash("অ্যাডমিনকে জানানো হয়েছে")
+    return redirect(url_for("home"))
+
+
+@app.route("/withdrawals/<int:wid>/pay", methods=["POST"])
+@login_required
+def withdrawal_pay(wid):
+    """অ্যাডমিন টাকা দিয়েছেন — বিকাশে Send Money করে TrxID লিখে
+    নিশ্চিত করেন। ৳৫০০-র ওপরে হলেই দেওয়া যায়, পুরো টাকাটাই দেওয়া হয়।"""
+    if not is_admin():
+        flash("এটি অ্যাডমিনের কাজ")
+        return redirect(url_for("home"))
+    data = load_data()
+    w = next((x for x in data.get("withdrawals", [])
+              if int(x.get("id") or 0) == wid), None)
+    if not w:
+        flash("এই অনুরোধটি পাওয়া যায়নি")
+        return redirect(url_for("home"))
+    if (w.get("status") or "pending") != "pending":
+        flash("এটি আগেই দেওয়া হয়েছে")
+        return redirect(url_for("home"))
+    avail = _writer_available(data, w.get("writer_name", ""))
+    if avail <= WITHDRAW_MIN:
+        flash("এখনো ৳৫০০ হয়নি — দেওয়া যাবে না")
+        return redirect(url_for("home"))
+    trxid = (request.form.get("trxid") or "").strip()
+    if not trxid:
+        flash("বিকাশ TrxID লিখুন")
+        return redirect(url_for("home"))
+    w["status"] = "paid"
+    w["amount"] = avail
+    w["paid_at"] = now_str()
+    w["paid_by"] = writer_name()
+    w["trxid"] = trxid
+    save_data(data)
+    flash("টাকা দেওয়া হয়েছে বলে জমা হলো")
     return redirect(url_for("home"))
 
 
