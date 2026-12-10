@@ -19,6 +19,7 @@ import secrets
 import threading
 import time
 from datetime import datetime, timedelta
+from decimal import Decimal, ROUND_HALF_UP
 from functools import wraps
 
 import requests
@@ -69,7 +70,8 @@ app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # সর্বোচ্চ 
 
 # --- আয়ের হিসাব (মালিকের সিদ্ধান্ত ২০২৬-১২-০৫) ---
 # মোট বিজ্ঞাপন আয় = মোট ভিউ / ১০০০ × ad_rate; তারপর ভ্যাট ১৫% আর
-# ওয়েবসাইটের ভাগ ২০% বাদ দিয়ে বাকি ৬৫% সব লেখকের ভিউ অনুযায়ী ভাগ হয়।
+# ওয়েবসাইটের ভাগ ২০% বাদ দিয়ে বাকি ৬৫% সব লেখকের ভালোবাসা অনুযায়ী
+# ভাগ হয় — ১ ভিউ ১, ১ লাইক ৩, ১ কমেন্ট ৪ ভালোবাসা (শেয়ার পরে ৫ হবে)।
 # বিজ্ঞাপনের হার (ad_rate) এখনো ঠিক হয়নি — সেটা হলে আয় গণনা শুরু হবে।
 # হারগুলো settings-এ বসে — /admin/settings থেকে বদলানো যায়।
 EARNINGS_AD_RATE_PER_1000_VIEWS = 0.0  # ৳ প্রতি ১০০০ ভিউ — হার এখনো ঠিক হয়নি
@@ -1029,6 +1031,23 @@ def save_data(data):
         app.logger.error("save_data ব্যর্থ (%s): %s",
                          "JSON + Turso" if USE_TURSO else "stories.json", exc)
         raise
+
+
+@app.errorhandler(DataUnavailable)
+def _data_unavailable(err):
+    """যেকোনো রুটে ডেটা না পাওয়া গেলে সাদা ৫০০ নয় — home()-এর
+    নরম-ব্যর্থতার ধাঁচে একই বাংলা বার্তা + ৫০৩। /api/* রুটে JSON
+    (গেটওয়ে fetch করে — HTML এলে JSON পার্স ভাঙে), বাকি সব রুটে
+    সাধারণ পাতা। home()-এর নিজের try/except আগের মতোই আছে — ওর
+    আচরণ বদলায়নি, এটা শুধু বাকি রুটগুলোর জাল। page() সেশন ছাড়া
+    ডেটা পড়ে না (admin_email-ও ভুল চাপা দেয়), তাই হ্যান্ডলার
+    নিজে DataUnavailable তুলবে না।"""
+    app.logger.warning("ডেটা পাওয়া যায়নি (৫০৩): %s", err)
+    msg = "ডেটা পাওয়া যাচ্ছে না, একটু পরে আবার চেষ্টা করো"
+    if request.path.startswith("/api/"):
+        return jsonify({"ok": False, "error": msg}), 503
+    return page("ডেটা পাওয়া যাচ্ছে না", request.path,
+                f'<p class="empty">{msg}</p>', wide=True), 503
 
 
 # --- ব্যাকআপ সিংক: লোকাল JSON → Turso (তিন স্তরের ২ ও ৩ নম্বর) ------------
@@ -2614,6 +2633,8 @@ button:active, .btn:active { transform: translateY(0); }
 .earn-row .er-body { flex: 1; min-width: 0; }
 .earn-row .er-name { display: block; font-weight: 700; color: var(--ink); }
 .earn-row .er-meta { display: block; font-size: .85rem; color: var(--muted); }
+/* ভালোবাসার ভরা লাভ — সংখ্যার পাশে ছোট গোলাপি হার্ট */
+.love-ic { width: .95em; height: .95em; vertical-align: -.13em; fill: var(--rose); }
 .earn-row .er-amt { font-weight: 700; color: var(--rose); font-size: 1.05rem; white-space: nowrap; }
 .earn-row a.er-body { color: inherit; text-decoration: none; }
 .earn-row a.er-body:hover .er-name { color: var(--rose); }
@@ -3137,6 +3158,9 @@ ICON_REACT_LOVE = """<svg viewBox="5321.75 553.97 863.96 867.96" aria-hidden="tr
     <path class="st35" d="M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z" />
   </g>
   </svg>"""
+# ভালোবাসার ছোট ভরা লাভ — star_icon-2 শিটের Love হার্টের একই পথ,
+# শুধু হার্টটুকু, গোলাপি ভরা (আউটলাইন নয়); ভালোবাসার সংখ্যার পাশে বসে।
+ICON_LOVE_HEART = """<svg class="love-ic" viewBox="5321.75 553.97 863.96 867.96" aria-hidden="true"><path d="M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z" /></svg>"""
 ICON_REACT_LIKE = """<svg viewBox="4109.81 561.97 863.96 855.96" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg">
     <path class="st2" d="M4143.4,1025.03c-25.51-613.86,899.22-553.93,789.86,55.43-97.38,431.05-748.03,396.88-789.86-55.43Z" />
     <path class="st39" d="M4741.98,1103.07c.38,17.14.6,32.07-8.71,44.27-6.89,9.03-19.95,17.07-35.95,18.41-69.96,5.87-218.77-2.69-221.69-34.97-5.88-65.25-5.05-128.85-1.98-193.44,35-29.39,68.62-58.08,87.14-99.55l17.17-77.47c3.69-16.65,20.32-19.16,36.29-16.56,37.03,6.03,28.17,94.99,12.32,157.1,36.39-2.4,67.33-.04,99.33,9.49,25.97,8.64,32.75,37.68,18.11,63.14,22.29,19.59,23.52,43.86,5.63,66.38,13.52,21.22,14.2,45.5-7.67,63.21Z" />
@@ -5375,6 +5399,41 @@ def _taka(n):
     return "৳" + bn_num(int(round(n)))
 
 
+def _round2(n):
+    """২ দশমিকে রাউন্ড — Decimal ROUND_HALF_UP (০.৫ পয়সা ওপরে
+    যায়), যাতে পয়সার হিসাব ঠিক থাকে।"""
+    return Decimal(str(n)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _taka2(n):
+    """টাকার অঙ্ক — ২ দশমিক পর্যন্ত, বাংলা সংখ্যায় (৳১.৪১)।
+    আয়ের হিসাবে ব্যবহার হয়; পূর্ণসংখ্যায় রাউন্ড করলে ছোট ভাগ
+    ৳০ হয়ে যেত, তাই এখানে পয়সা দেখানো হয়। ০ হলে শুধু ৳০।"""
+    q = _round2(n)
+    if q == 0:
+        return "৳০"
+    return "৳" + bn_num(format(q, "f"))
+
+
+def _split_largest_remainder(pool, weights):
+    """pool-কে weights অনুপাতে ২ দশমিকে ভাগ — largest remainder
+    নিয়মে: প্রত্যেকের ভাগ পয়সায় নামিয়ে, বাকি পয়সাগুলো সবচেয়ে
+    বড় ভগ্নাংশ যাদের, তাদের এক পয়সা করে দাও। তাতে দেখানো
+    ভাগগুলোর যোগফল দেখানো pool-এর সমান হয় — পয়সা হারায় না।"""
+    total_w = sum(weights.values())
+    pool_c = int((_round2(pool) * 100).to_integral_value())
+    if pool_c <= 0 or total_w <= 0:
+        return {k: 0.0 for k in weights}
+    raw = {k: (Decimal(pool_c * w) / Decimal(total_w))
+           for k, w in weights.items()}
+    floors = {k: int(v) for k, v in raw.items()}
+    left = pool_c - sum(floors.values())
+    order = sorted(weights, key=lambda k: (-(raw[k] - floors[k]), -weights[k], k))
+    for i in range(left):
+        floors[order[i]] += 1
+    return {k: v / 100.0 for k, v in floors.items()}
+
+
 def _earn_settings(data):
     """আয়ের হার settings থেকে; না থাকলে উপরের ডিফল্ট (০)।"""
     st = (data.get("settings", {}) or {})
@@ -5403,41 +5462,62 @@ def _ad_is_live(a, today=None):
     return ed >= today
 
 
+def _story_points(st):
+    """একটা গল্পের ভালোবাসা — ১ ভিউ ১, ১ লাইক ৩, ১ কমেন্ট ৪।
+    কমেন্ট = উপরের স্তরের কমেন্টের সংখ্যা (উত্তর আলাদা গোনা হয় না),
+    সাইটের বাকি কমেন্ট-গণনার মতোই। শেয়ার এখনো গোনা হয় না।"""
+    views = int(st.get("views", 0) or 0)
+    likes = int(st.get("likes", 0) or 0)
+    cmts = len(st.get("comments", []) or [])
+    return views + 3 * likes + 4 * cmts
+
+
+def _story_today_points(st, today):
+    """আজকের ভালোবাসা — আজকের ভিউ ১ করে, আজকের কমেন্ট ৪ করে।
+    লাইকের তারিখ জমা হয় না বলে আজকের ভাগে লাইক ধরা যায় না;
+    লাইক শুধু সবসময়ের (মোট) ভাগে গোনা হয়।"""
+    today_views = int((st.get("views_by_date") or {}).get(today, 0) or 0)
+    today_cmts = sum(
+        1 for c in (st.get("comments", []) or [])
+        if isinstance(c, dict) and str(c.get("created", ""))[:10] == today)
+    return today_views + 4 * today_cmts
+
+
 def _earnings(data, stories):
-    """মোট বিজ্ঞাপন আয় → ভ্যাট → ওয়েবসাইটের ভাগ → বাকিটা ভিউ অনুযায়ী।
-    হার ০ হলে মোট আয় ০ — কোনো অঙ্ক বানানো হয় না। আজকের ভাগও একই
-    নিয়মে, শুধু আজকের ভিউ থেকে। বিজ্ঞাপন একটাও না চললে আয় ৳০ —
-    ভিউ যতই থাকুক, হার যতই থাকুক।"""
+    """মোট বিজ্ঞাপন আয় → ভ্যাট → ওয়েবসাইটের ভাগ → বাকিটা ভালোবাসা অনুযায়ী।
+    মোট আয় এখনো ভিউ × হার / ১০০০। হার ০ হলে মোট আয় ০ — কোনো অঙ্ক
+    বানানো হয় না। বিজ্ঞাপন একটাও না চললে আয় ৳০ — ভিউ যতই থাকুক,
+    হার যতই থাকুক। ভাগ largest remainder নিয়মে ২ দশমিকে — ভাগগুলোর
+    যোগফল pool-এর সমান হয়, পয়সা হারায় না। আজকের ভাগও একই নিয়মে,
+    শুধু আজকের ভালোবাসা থেকে।"""
     cfg = _earn_settings(data)
     if not any(_ad_is_live(a) for a in data.get("ads", [])):
         return {"total": 0.0, "vat": 0.0, "site": 0.0, "rest": 0.0,
                 "shares": {}, "today_total": 0.0, "today_shares": {},
                 "rate_set": cfg["ad_rate"] > 0, "cfg": cfg}
     total_views = sum(int(s.get("views", 0) or 0) for s in stories)
-    total = total_views * cfg["ad_rate"] / 1000.0 if cfg["ad_rate"] > 0 else 0.0
-    vat = total * cfg["vat_rate"]
-    site = total * cfg["site_share_rate"]
-    rest = max(0.0, total - vat - site)
-    by_views = {}
+    total = float(_round2(total_views * cfg["ad_rate"] / 1000.0)) if cfg["ad_rate"] > 0 else 0.0
+    vat = float(_round2(total * cfg["vat_rate"]))
+    site = float(_round2(total * cfg["site_share_rate"]))
+    rest = max(0.0, round(total - vat - site, 2))
+    by_points = {}
     for st in stories:
         a = (st.get("author") or "").strip() or "শব্দের শহর"
-        by_views[a] = by_views.get(a, 0) + int(st.get("views", 0) or 0)
-    shares = {a: (rest * v / total_views if total_views else 0.0)
-              for a, v in by_views.items()}
+        by_points[a] = by_points.get(a, 0) + _story_points(st)
+    shares = _split_largest_remainder(rest, by_points)
     today = datetime.now().strftime("%Y-%m-%d")
     today_views = sum(int((st.get("views_by_date") or {}).get(today, 0) or 0)
                       for st in stories)
-    today_total = (today_views * cfg["ad_rate"] / 1000.0
+    today_total = (float(_round2(today_views * cfg["ad_rate"] / 1000.0))
                    if cfg["ad_rate"] > 0 else 0.0)
-    today_rest = max(0.0, today_total - today_total * cfg["vat_rate"]
-                     - today_total * cfg["site_share_rate"])
+    today_vat = float(_round2(today_total * cfg["vat_rate"]))
+    today_site = float(_round2(today_total * cfg["site_share_rate"]))
+    today_rest = max(0.0, round(today_total - today_vat - today_site, 2))
     today_by = {}
     for st in stories:
         a = (st.get("author") or "").strip() or "শব্দের শহর"
-        today_by[a] = today_by.get(a, 0) + int(
-            (st.get("views_by_date") or {}).get(today, 0) or 0)
-    today_shares = {a: (today_rest * v / today_views if today_views else 0.0)
-                    for a, v in today_by.items()}
+        today_by[a] = today_by.get(a, 0) + _story_today_points(st, today)
+    today_shares = _split_largest_remainder(today_rest, today_by)
     return {"total": total, "vat": vat, "site": site, "rest": rest,
             "shares": shares, "today_total": today_total,
             "today_shares": today_shares, "rate_set": cfg["ad_rate"] > 0,
@@ -6145,7 +6225,7 @@ def admin_home(data):
         f'<div class="kpi-sub">আজ {bn_num(today_views)}</div></div>'
         f'<div class="kpi"><div class="num">{bn_num(tot_likes)}</div><div class="lbl">লাইক</div></div>'
         f'<div class="kpi"><div class="num">{bn_num(tot_cmts)}</div><div class="lbl">কমেন্ট</div></div>'
-        f'<div class="kpi hot"><div class="num">{_taka(er["total"])}</div><div class="lbl">মোট আয়</div></div>'
+        f'<div class="kpi hot"><div class="num">{_taka2(er["total"])}</div><div class="lbl">মোট আয়</div></div>'
         '</div>'
     )
 
@@ -6191,14 +6271,14 @@ def admin_home(data):
     end_bal = max(0.0, start_bal + total - fees)
     rate = er["cfg"]["ad_rate"]
     rate_txt = (_taka(rate) + " / ১০০০ ভিউ") if rate > 0 else "৳—"
-    fees_txt = ("−" + _taka(fees)) if fees > 0 else _taka(0)
+    fees_txt = ("−" + _taka2(fees)) if fees > 0 else _taka2(0)
     chips = (
         '<div class="earn-chips">'
-        f'<div class="earn-chip"><span>ওয়েবসাইট ২০%</span><b>{_taka(er["site"])}</b><i style="width:20%"></i></div>'
+        f'<div class="earn-chip"><span>ওয়েবসাইট ২০%</span><b>{_taka2(er["site"])}</b><i style="width:20%"></i></div>'
         '<span class="earn-arrow">→</span>'
-        f'<div class="earn-chip"><span>ভ্যাট ১৫%</span><b>{_taka(er["vat"])}</b><i style="width:15%"></i></div>'
+        f'<div class="earn-chip"><span>ভ্যাট ১৫%</span><b>{_taka2(er["vat"])}</b><i style="width:15%"></i></div>'
         '<span class="earn-arrow">→</span>'
-        f'<div class="earn-chip"><span>লেখিকাদের ৬৫%</span><b>{_taka(er["rest"])}</b><i style="width:65%"></i></div>'
+        f'<div class="earn-chip"><span>লেখিকাদের ৬৫%</span><b>{_taka2(er["rest"])}</b><i style="width:65%"></i></div>'
         '</div>'
     )
     zero_line = ('<p class="earn-zero">বিজ্ঞাপন চললে এখানে আয় দেখাবে</p>'
@@ -6206,11 +6286,11 @@ def admin_home(data):
     by_author = {}
     for s in stories:
         a = (s.get("author") or "").strip() or "শব্দের শহর"
-        by_author[a] = by_author.get(a, 0) + int(s.get("views", 0) or 0)
-    total_views = sum(by_author.values())
+        by_author[a] = by_author.get(a, 0) + _story_points(s)
+    total_points = sum(by_author.values())
     earn_rows = ""
     for a, v in sorted(by_author.items(), key=lambda kv: (-kv[1], kv[0])):
-        pct = round(100 * v / total_views) if total_views else 0
+        pct = round(100 * v / total_points) if total_points else 0
         photo = ""
         for u in users:
             if (u.get("name") or "").strip() == a and (u.get("photo") or "").strip():
@@ -6222,27 +6302,27 @@ def admin_home(data):
             f'<div class="earn-row">{photo}'
             '<span class="er-body">'
             f'<span class="er-name">{escape(a)}</span>'
-            f'<span class="er-meta">{bn_num(v)} ভিউ</span>'
+            f'<span class="er-meta">{ICON_LOVE_HEART} {bn_num(v)} ভালোবাসা</span>'
             f'<span class="earn-bar"><i style="width:{pct}%"></i></span>'
             '</span>'
-            f'<span class="er-amt">{_taka(er["shares"].get(a, 0.0))}</span></div>'
+            f'<span class="er-amt">{_taka2(er["shares"].get(a, 0.0))}</span></div>'
         )
     earn_card = (
         '<section class="adm-sec"><div class="adm-sec-head"><h3>আয়ের হিসাব</h3>'
         '<span class="adm-count-pill">সবসময়</span>' + rate_tag + '</div>'
         '<div class="earn-hero"><span class="eh-lbl">মোট আয়</span>'
-        f'<b class="eh-amt">{_taka(total)}</b>'
+        f'<b class="eh-amt">{_taka2(total)}</b>'
         + (f'<span class="eh-sub">প্রতি ১০০০ ভিউ {rate_txt}</span>' if rate > 0 else '')
         + '</div>'
         + zero_line + chips
         + '<div class="earn-month">'
-        f'<div class="adm-split"><span>শুরুর ব্যালেন্স</span><b>{_taka(start_bal)}</b></div>'
-        f'<div class="adm-split"><span>মোট আয়</span><b>{_taka(total)}</b></div>'
+        f'<div class="adm-split"><span>শুরুর ব্যালেন্স</span><b>{_taka2(start_bal)}</b></div>'
+        f'<div class="adm-split"><span>মোট আয়</span><b>{_taka2(total)}</b></div>'
         f'<div class="adm-split"><span>ফি ও ভ্যাট</span><b>{fees_txt}</b></div>'
-        f'<div class="adm-split"><span>শেষ ব্যালেন্স</span><b>{_taka(end_bal)}</b></div>'
+        f'<div class="adm-split"><span>শেষ ব্যালেন্স</span><b>{_taka2(end_bal)}</b></div>'
         '</div>'
         + earn_rows
-        + '<p class="earn-policy">মোট আয় → ওয়েবসাইট ২০% → ভ্যাট ১৫% → বাকি ৬৫% লেখিকাদের, ভিউ অনুযায়ী।</p>'
+        + '<p class="earn-policy">মোট আয় → ওয়েবসাইট ২০% → ভ্যাট ১৫% → বাকি ৬৫% লেখিকাদের, ভালোবাসা অনুযায়ী (ভিউ ১ · লাইক ৩ · কমেন্ট ৪)।</p>'
         + '</section>'
     )
 
@@ -6306,7 +6386,14 @@ def home():
     # তারপর সাম্প্রতিক গল্পের ছোট সারি। গল্প না থাকলেও হিরোই পাতাটা ধরে রাখে।
     # ফিচার = পিন করা গল্প থাকলে সেটা, না থাকলে সবচেয়ে নতুন গল্প (Substack-এর
     # Feature মোডের মতো)। নমুনা গল্প যোগ করা হয় না — খালি থাকলে খালি হিরোই দেখায়।
-    data = load_data()
+    # Turso বন্ধ আর ফলব্যাক খালি হলে (রিডিপ্লয়ের পর) DataUnavailable ওঠে —
+    # তখন ৫০০ নয়, লগইনের মতো নরম বার্তা + ৫০৩ দেখাও।
+    try:
+        data = load_data()
+    except DataUnavailable:
+        return page("হোম", "/",
+                    '<p class="empty">ডেটা পাওয়া যাচ্ছে না, একটু পরে আবার চেষ্টা করো</p>',
+                    wide=True), 503
     # অ্যাডমিনের হোম আলাদা — লেখকের হিরো/পরিসংখ্যান/আয় এখানে নেই।
     if is_admin():
         return page("হোম", "/", admin_home(data), wide=True)
@@ -6425,17 +6512,19 @@ def home():
     er = _earnings(data, stories)
     _me_share = er["shares"].get(me, 0.0) if me else er["rest"]
     _me_today = er["today_shares"].get(me, 0.0) if me else er["today_total"]
+    _me_points = sum(_story_points(s) for s in stories)
     earn_html = (
         '<div class="sec"><span>আয়ের হিসাব</span></div>'
         '<div class="earn-card">'
-        '<div class="earn-total"><span>মোট আয়' + rate_tag + '</span>'
-        '<span class="et-amt">' + _taka(er["total"]) + '</span></div>'
-        '<div class="earn-detail"><span>ভ্যাট (১৫%)</span><span>' + _taka(er["vat"]) + '</span></div>'
-        '<div class="earn-detail"><span>ওয়েবসাইটের ভাগ (২০%)</span><span>' + _taka(er["site"]) + '</span></div>'
-        '<div class="earn-detail earn-mine"><span>আমার ভাগ (৬৫%)</span><span>' + _taka(er["rest"]) + '</span></div>'
-        '<div class="earn-detail"><span>আজকের আয়</span><span>' + _taka(er["today_total"]) + '</span></div>'
-        '<div class="earn-detail"><span>আজকের ভাগ</span><span>' + _taka(_me_today) + '</span></div>'
-        '<p class="earn-policy">মোট আয় → ওয়েবসাইট ২০% → ভ্যাট ১৫% → বাকি ৬৫% লেখিকাদের, ভিউ অনুযায়ী।</p>'
+        '<div class="earn-total"><span>আমার মোট আয়' + rate_tag + '</span>'
+        '<span class="et-amt">' + _taka2(er["total"]) + '</span></div>'
+        '<div class="earn-detail"><span>ভ্যাট (১৫%)</span><span>' + _taka2(er["vat"]) + '</span></div>'
+        '<div class="earn-detail"><span>ওয়েবসাইটের ভাগ (২০%)</span><span>' + _taka2(er["site"]) + '</span></div>'
+        '<div class="earn-detail earn-mine"><span>আমার ভাগ (৬৫%)</span><span>' + _taka2(_me_share) + '</span></div>'
+        '<div class="earn-detail"><span>আমার ভালোবাসা</span><span>' + ICON_LOVE_HEART + ' ' + bn_num(_me_points) + '</span></div>'
+        '<div class="earn-detail"><span>আজকের আয়</span><span>' + _taka2(er["today_total"]) + '</span></div>'
+        '<div class="earn-detail"><span>আজকের ভাগ</span><span>' + _taka2(_me_today) + '</span></div>'
+        '<p class="earn-policy">মোট আয় → ওয়েবসাইট ২০% → ভ্যাট ১৫% → বাকি ৬৫% লেখিকাদের, ভালোবাসা অনুযায়ী (ভিউ ১ · লাইক ৩ · কমেন্ট ৪)।</p>'
         '</div>'
     )
     # অ্যাডমিনের বার্তা — সম্পাদনার অনুরোধ / রেস্ট্রিকশন। লেখক হোমে
@@ -6600,10 +6689,83 @@ def comment_badge(role, gender=""):
     return ""
 
 
+def _card_footer(s):
+    """গল্প-কার্ডের ফুটার — ঠিক তিনটি: প্রতিক্রিয়া + কমেন্ট + ভিউ।
+    প্রতিটি নিজের আইকন + সংখ্যা, কোনো শব্দ নেই। প্রতিক্রিয়া চাপলে
+    Love/Like/Sad/Haha পিকার (গেটওয়েরই আইকন); সংখ্যায় চাপলে কে
+    কী দিয়েছে দেখায়। আলাদা Love-সারি নেই — Love প্রতিক্রিয়ারই
+    এক ধরন, প্রতিক্রিয়ার ভেতরেই থাকে।"""
+    r = _reactions_of(s)
+    total = r["like"] + r["love"] + r["sad"] + r["haha"]
+    _pick = "".join(
+        f'<form method="post" action="/story/{s["id"]}/react">'
+        f'<input type="hidden" name="kind" value="{_k}">'
+        f'<button type="submit" title="{_t}" data-react-pick="{_k}">{_ic}</button></form>'
+        for _k, _t, _ic in (("love", "Love", ICON_REACT_LOVE),
+                            ("like", "Like", ICON_REACT_LIKE),
+                            ("sad", "Sad", ICON_REACT_SAD),
+                            ("haha", "Haha", ICON_REACT_HAHA)))
+    react = (
+        f'<div class="react-wrap card-react" data-react-wrap data-story="{s["id"]}">'
+        f'<form method="post" action="/story/{s["id"]}/react" class="react-main">'
+        f'<input type="hidden" name="kind" value="like">'
+        f'<button type="submit" class="react-btn" data-react-btn aria-label="প্রতিক্রিয়া দিন">'
+        f'<span class="react-ic" data-react-ic>{ICON_REACT_LIKE_OFF}</span></button></form>'
+        f'<div class="react-picker" data-react-picker>{_pick}</div>'
+        f'<button type="button" class="react-count" data-react-who '
+        f'aria-label="কে প্রতিক্রিয়া দিয়েছে">{bn_num(total)}</button>'
+        f'<div class="react-who" data-react-who-box hidden></div></div>'
+    )
+    cmts = len(s.get("comments", []) or [])
+    comment = (f'<a class="card-ic" href="/story/{s["id"]}" aria-label="কমেন্ট">'
+               f'{COMMENT_SVG}<b>{bn_num(cmts)}</b></a>')
+    views = (f'<span class="card-ic card-views" aria-label="ভিউ">'
+             f'{ICON_INSTAGRAM}<b>{bn_num(s.get("views", 0))}</b></span>')
+    return f'<div class="card-footer">{react}{comment}{views}</div>'
+
+
+def reaction_row(s, show_comment=True):
+    """ফেসবুক-ধরনের প্রতিক্রিয়া সারি — Love/Like/Sad/Haha পিকার + সংখ্যা
+    + কমেন্ট ও শেয়ার। চাপলে Like, চেপে ধরলে/হোভারে পিকার খোলে।"""
+    r = _reactions_of(s)
+    counts = ""
+    for _kind, _ic in (("love", ICON_REACT_LOVE), ("like", ICON_REACT_LIKE),
+                       ("sad", ICON_REACT_SAD), ("haha", ICON_REACT_HAHA)):
+        if r.get(_kind):
+            counts += (f'<span class="rc">{_ic}<b>{bn_num(r[_kind])}</b></span>')
+    if not counts:
+        counts = '<span class="rc-total">০</span>'
+    _pick = "".join(
+        f'<form method="post" action="/story/{s["id"]}/react">'
+        f'<input type="hidden" name="kind" value="{_k}">'
+        f'<button type="submit" title="{_t}" data-react-pick="{_k}">{_ic}</button></form>'
+        for _k, _t, _ic in (("love", "Love", ICON_REACT_LOVE),
+                            ("like", "Like", ICON_REACT_LIKE),
+                            ("sad", "Sad", ICON_REACT_SAD),
+                            ("haha", "Haha", ICON_REACT_HAHA)))
+    _cm = (f'<button type="button" class="act-btn" data-comment-focus aria-label="কমেন্ট">'
+           f'{COMMENT_SVG}<b>{bn_num(len(s.get("comments", []) or []))}</b></button>'
+           if show_comment else "")
+    return (
+        f'<div class="post-actions"><div class="react-wrap" data-react-wrap data-story="{s["id"]}">'
+        f'<form method="post" action="/story/{s["id"]}/react" class="react-main">'
+        f'<input type="hidden" name="kind" value="like">'
+        f'<button type="submit" class="react-btn" data-react-btn aria-label="প্রতিক্রিয়া দিন">'
+        f'<span class="react-ic" data-react-ic>{ICON_REACT_LIKE_OFF}</span></button></form>'
+        f'<div class="react-picker" data-react-picker>{_pick}</div>'
+        f'<button type="button" class="react-count" data-react-who '
+        f'aria-label="কে প্রতিক্রিয়া দিয়েছে">{bn_num(r["like"] + r["love"] + r["sad"] + r["haha"])}</button>'
+        f'<div class="react-who" data-react-who-box hidden></div>'
+        f'<span class="react-counts">{counts}</span></div>'
+        f'{_cm}'
+        f'<button type="button" class="act-btn" data-share-link>{SHARE_SVG}শেয়ার</button></div>'
+    )
+
+
 def _comments_thread_html(s, data, author_gender, feed=False):
     """কমেন্ট থ্রেড — গল্পের পাতা আর লেখক-হোমের ফিড, দুই জায়গায় একই।
     নতুন থেকে পুরনো, উত্তর থ্রেডসহ, উত্তর-ঘরসহ। লেখক/অ্যাডমিনের
-    নামের পাশে ভেরিফায়েড টিক। feed=True হলে আইডি গল্প-ভিত্তিক হয়
+    নামের পাশে ব্যাজ। feed=True হলে আইডি গল্প-ভিত্তিক হয়
     (এক পাতায় অনেক গল্প থাকে)।"""
     def _fid(idx):
         return f"reply-form-{s['id']}-{idx}" if feed else f"reply-form-{idx}"
@@ -6613,8 +6775,86 @@ def _comments_thread_html(s, data, author_gender, feed=False):
         if feed:
             return f"feedReplyTo({s['id']}, {idx}, {json.dumps(name, ensure_ascii=False)})"
         return f"replyTo({idx}, {json.dumps(name, ensure_ascii=False)})"
-    def _tick(role):
-        return VERIFIED_BADGE_SVG if role in ("writer", "admin") else ""
+    comments_html = ""
+    cmts = s.get("comments", [])
+    for idx in sorted(range(len(cmts)), key=lambda i: (cmts[i].get("created", ""), i), reverse=True):
+        c = cmts[idx]
+        clikes = c.get("likes", 0)
+        replies_html = ""
+        for ridx, r in enumerate(c.get("replies", [])):
+            rlikes = r.get("likes", 0)
+            rname = (r.get("name", "") or "").strip() or "বেনামে"
+            replies_html += (
+                f'<div class="reply">{commenter_avatar(r.get("name", ""), r.get("role", ""), _comment_photo(r, s, data))}'
+                f'<div class="cbody"><div class="cbubble">'
+                f'<b>{escape(rname)}</b>{comment_badge(r.get("role", ""), author_gender)} '
+                f'<span class="meta">{escape(r.get("created", ""))}</span>'
+                f'<p>{escape(r["text"])}</p></div>'
+                f'<div class="c-actions">'
+                f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply/{ridx}/like">'
+                f'<button type="submit" class="mini-btn{" on" if rlikes else ""}">♥ লাইক ({bn_num(rlikes)})</button></form>'
+                f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply/{ridx}/delete" '
+                f'onSubmit="return confirm(\'এই উত্তরটি মুছে ফেলবেন?\')">'
+                f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
+                f'</div></div></div>'
+            )
+        if replies_html:
+            replies_html = f'<div class="replies">{replies_html}</div>'
+        cname = (c.get("name", "") or "").strip() or "বেনামে"
+        comments_html += (
+            f'<div class="cmt" id="{_cid(idx)}"><div class="comment">{commenter_avatar(c.get("name", ""), c.get("role", ""), _comment_photo(c, s, data))}'
+            f'<div class="cbody"><div class="cbubble">'
+            f'<b>{escape(cname)}</b>{comment_badge(c.get("role", ""), author_gender)} '
+            f'<span class="meta">{escape(c.get("created", ""))}</span>'
+            f'<p>{escape(c["text"])}</p></div>'
+            f'<div class="c-actions">'
+            f'<form method="post" action="/story/{s["id"]}/comment/{idx}/like">'
+            f'<button type="submit" class="mini-btn{" on" if clikes else ""}">♥ লাইক ({bn_num(clikes)})</button></form>'
+            f'<button type="button" class="mini-btn" onclick="{_reply_onclick(idx, cname)}">উত্তর</button>'
+            f'<form method="post" action="/story/{s["id"]}/comment/{idx}/delete" '
+            f'onSubmit="return confirm(\'এই কমেন্টটি মুছে ফেলবেন?\')">'
+            f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
+            f'</div>'
+            f'{replies_html}'
+            f'<div class="reply-form" id="{_fid(idx)}" style="display:none">'
+            f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply" class="cbox-body">'
+            f'<textarea name="text" rows="2" placeholder="@{escape(cname)} — উত্তর লিখুন…" aria-label="উত্তর" required></textarea>'
+            f'<div class="cbox-foot"><button type="submit">উত্তর দিন</button></div>'
+            f'</form></div>'
+            f'</div></div></div>'
+        )
+    if not comments_html:
+        comments_html = '<p class="empty">এখনো কোনো কমেন্ট নেই।</p>'
+    else:
+        comments_html = '<div class="card list">' + comments_html + '</div>'
+    return comments_html
+
+
+@app.route("/story/<int:story_id>")
+def story_detail(story_id):
+    data = load_data()
+    s = get_story(data, story_id)
+    if not s:
+        return page("গল্প পাওয়া যায়নি", "/manage/stories",
+                        '<p class="empty">গল্পটি পাওয়া যায়নি।</p>', back=("/", "হোম")), 404
+    if not user_can_story(s):
+        flash("এই গল্পটি আপনার নয়")
+        return redirect(url_for("home"))
+    _count_view(data, s)
+    chapters_html = ""
+    for ch in s.get("chapters", []):
+        chapters_html += (
+            f'<div class="card read"><h3>{escape(ch["title"])}</h3>'
+            f'{_story_html(ch["text"])}'
+            f'<p class="meta">{escape(ch.get("created", ""))}</p></div>'
+        )
+    if not chapters_html:
+        chapters_html = '<p class="empty">এখনো কোনো পর্ব নেই।</p>'
+    author = (s.get("author", "") or "").strip()
+    author_gender = next(
+        (u.get("gender", "") for u in data.get("users", [])
+         if (u.get("name", "") or "").strip().lower() == author.lower()),
+        "")
     comments_html = _comments_thread_html(s, data, author_gender)
     detail_cover = (
         f'<img class="story-cover" src="{escape(cloudinary_thumb(story_cover(s), 800))}" alt="">'
@@ -7461,7 +7701,7 @@ def ads_page():
         '<div class="adm-kpi ads-kpi3">'
         f'<div class="kpi"><div class="num">{bn_num(sum(1 for a in ads if _ad_is_live(a)))}</div><div class="lbl">চালু বিজ্ঞাপন</div></div>'
         f'<div class="kpi"><div class="num">{bn_num(len(pending))}</div><div class="lbl">বুকিং অপেক্ষায়</div></div>'
-        f'<div class="kpi"><div class="num">{_taka(_er["total"])}</div><div class="lbl">মোট বিজ্ঞাপন আয়</div></div>'
+        f'<div class="kpi"><div class="num">{_taka2(_er["total"])}</div><div class="lbl">মোট বিজ্ঞাপন আয়</div></div>'
         '</div>'
     )
     # হিসাব — প্রতিটি বিজ্ঞাপনের টাকা, TrxID, মেয়াদ, অবস্থা + মোট জমা।
@@ -8054,3 +8294,4 @@ def api_ads():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "10000"))
     app.run(host="0.0.0.0", port=port)
+
