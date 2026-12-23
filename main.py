@@ -3470,6 +3470,68 @@ details.policy-detail summary, .trx-details summary { min-height: 44px; }
   .ad-line { white-space: normal; overflow-wrap: break-word; }
 }
 
+/* ——— নূরের রিভিউ ঠিক (২০২৬-১২-২৩): পরিষ্কার কালো আইকন, ডেস্কটপ পুরো
+   মেনু, আরও বোতাম এক সারিতে, ডেমো আলাদা, প্রোফাইল শিট পরিপাটি ——— */
+.main-nav a, .main-nav .nav-profile-btn { color: #141414; display: flex;
+  align-items: center; justify-content: center; margin: 0; appearance: none;
+  -webkit-appearance: none; background: none; border: none; font: inherit;
+  line-height: 1.15; transform: none; box-sizing: border-box; }
+.main-nav .nav-profile-btn:hover, .main-nav .nav-profile-btn:active { transform: none; }
+.main-nav a.active, .main-nav a:hover, .main-nav a:active,
+.main-nav .nav-profile-btn:hover, .main-nav .nav-profile-btn:active { color: #fff; }
+html[data-theme="dark"] .main-nav a, html[data-theme="dark"] .main-nav .nav-profile-btn { color: #E8E8EA; }
+html[data-theme="dark"] .main-nav a.active, html[data-theme="dark"] .main-nav a:hover,
+html[data-theme="dark"] .main-nav .nav-profile-btn:hover { color: #fff; }
+.main-nav svg { filter: none; }
+.pending-item svg, .more-item svg { color: #141414; filter: none; }
+html[data-theme="dark"] .pending-item svg, html[data-theme="dark"] .more-item svg { color: #E8E8EA; }
+.more-item:hover svg, .more-item:active svg { color: #fff; }
+.nav-desktop-only { display: none !important; }
+@media (min-width: 900px) {
+  .main-nav { width: 104px; }
+  .main-nav .nav-desktop-only { display: flex !important; }
+  .main-nav .nav-more-btn { display: none !important; }
+  main { padding-left: 140px; }
+}
+.demo-strip { padding: 16px; margin: 0 0 14px; border-style: dashed;
+  background: rgba(203,238,243,.28); }
+html[data-theme="dark"] .demo-strip { background: rgba(203,238,243,.10); }
+.demo-sep { margin: 14px 0 4px; }
+.pill-demo { font-weight: 700; }
+/* প্রোফাইল শিট: ছোট গোল ছবি, পরিষ্কার বোতাম, গ্লাস কার্ড */
+.profile-drop { width: min(380px, calc(100vw - 24px)); border-radius: 24px;
+  padding: 18px; }
+.pd-head { gap: 14px; padding-bottom: 14px; }
+.pd-head .crop-avatar { width: 72px; height: 72px; flex: none; border-radius: 50%;
+  overflow: hidden; position: relative; padding: 0; border: 2px solid var(--tint);
+  background: var(--surface-soft, #fdeef3); cursor: pointer; }
+.pd-head .crop-avatar-img { width: 100%; height: 100%; max-width: 72px;
+  max-height: 72px; border-radius: 50%; object-fit: cover; display: block; }
+.pd-head .crop-avatar-initial { width: 100%; height: 100%; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--primary); color: #fff; font-weight: 700; font-size: 1.6rem; }
+.pd-head .crop-badge { position: absolute; right: 0; bottom: 0; width: 24px;
+  height: 24px; border-radius: 50%; background: var(--primary); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid #fff; box-sizing: border-box; }
+.pd-id b { font-size: 1.12rem; overflow-wrap: anywhere; }
+.pd-opts { padding-top: 6px; }
+.pd-opt { min-height: 52px; padding: 8px 10px; border-radius: 12px; gap: 12px;
+  box-sizing: border-box; }
+.pd-opt svg { color: #141414; }
+html[data-theme="dark"] .pd-opt svg { color: #E8E8EA; }
+.pd-opt.danger svg { color: var(--maroon); }
+.pd-opt:hover svg, .pd-opt:active svg { color: #fff; }
+.pd-x { border-radius: 50%; flex: none; line-height: 1; }
+.crop-stage { border-radius: 16px; }
+@media (max-width: 640px) {
+  .profile-drop { width: 100%; border-radius: 24px 24px 0 0;
+    padding: 22px 18px calc(16px + env(safe-area-inset-bottom)); }
+  .profile-drop::before { content: ""; position: absolute; top: 8px; left: 50%;
+    transform: translateX(-50%); width: 44px; height: 5px; border-radius: 999px;
+    background: var(--tint); }
+}
+
 """
 
 def _icon(paths, size=15):
@@ -3498,21 +3560,17 @@ def _icon(paths, size=15):
 # অদৃশ্য হয়ে যেত। Share আইকন (শিটের শেষটি) আপাতত বসানো হয়নি —
 # ভবিষ্যতের জন্য রাখা। নীল বইয়ের PNG আর নীল বাড়ির PNG ব্যবহার
 # করা হয়নি — দুটোই SVG শিট দিয়ে বদলানো হয়েছে।
-NAV_DEFS = ('<svg width="0" height="0" style="position:absolute" aria-hidden="true">'
-            '<defs><linearGradient id="navGrad" x1="0" y1="0" x2="1" y2="1">'
-            '<stop offset="0" stop-color="#DD2D4A"/><stop offset="0.5" stop-color="#DD2D4A"/>'
-            '<stop offset="1" stop-color="#880D1E"/></linearGradient>'
-            '<filter id="navBlur" x="-40%" y="-40%" width="180%" height="180%">'
-            '<feGaussianBlur stdDeviation="1.1"/></filter></defs></svg>')
+# আইকন পরিষ্কার কালো, ধার তীক্ষ্ণ — পেছনে ব্লার/গ্রেডিয়েন্ট হ্যালো নেই
+# (নূরের রিভিউ ২০২৬-১২-২৩: লাল আভা আর মাঝখানের ফাঁকে লাল ভরাট যাবে না)।
+NAV_DEFS = ""
 
 
 def _nav_icon(paths, size=20, halo=None, rule='evenodd'):
-    halo_path = halo if halo is not None else paths
+    # halo আর্গুমেন্ট পুরনো ডাকের জন্য রাখা, ব্যবহার হয় না — আইকন একটাই
+    # পরিষ্কার আকৃতি, মাঝখানের ফাঁক (evenodd) একদম খালি থাকে।
     rule_attr = ' fill-rule="evenodd"' if rule == 'evenodd' else ''
     return ('<svg viewBox="0 0 24 24" width="%d" height="%d" fill="currentColor" '
-            'aria-hidden="true"><path fill="url(#navGrad)" filter="url(#navBlur)" opacity="0.55" '
-            'transform="translate(12 12) scale(1.09) translate(-12 -12)" d="%s"/>'
-            '<path%s d="%s"/></svg>' % (size, size, halo_path, rule_attr, paths))
+            'aria-hidden="true"><path%s d="%s"/></svg>' % (size, size, rule_attr, paths))
 
 
 # Home আইকন — হুবহু ইউজারের Share.icon.svg থেকে নেওয়া (উপরের সারির ১ম
@@ -4236,14 +4294,36 @@ def page(title, active, body, bare=False, wide=False, back=None, hide_nav=False)
                 + f'<span class="lbl-long">{label}</span></button>')
         elif href == "#more":
             nav_parts.append(
-                '<button type="button" class="nav-profile-btn ' + cls + '" '
+                '<button type="button" class="nav-profile-btn nav-more-btn ' + cls + '" '
                 'id="moreBtn" aria-haspopup="true" aria-expanded="false">'
                 + icon + f'<span class="lbl-long">{label}</span></button>')
         else:
             nav_parts.append(
                 f'<a href="{href}" class="{cls}">{icon}'
                 f'<span class="lbl-long">{label}</span></a>')
-    nav = "".join(nav_parts)
+# কম্পিউটারে বাম মেনুতে পুরো তালিকা একসঙ্গে, "আরও" নেই; মোবাইলে
+    # এই বাড়তি আইটেমগুলো লুকানো, "আরও" শিটেই থাকে।
+    if is_admin():
+        _desk = [("/manage/stories", "গল্প", NAV_BOOK),
+                 ("/ads", "বিজ্ঞাপন", NAV_ADS),
+                 ("/?section=letters", "চিঠি", NAV_LETTER)]
+    elif session_user():
+        _desk = [("/?section=letters", "চিঠি", NAV_LETTER)]
+    else:
+        _desk = []
+    _desk_parts = []
+    for _href, _label, _icon in _desk:
+        _cls = "active" if _href in (active, active_href) else ""
+        _desk_parts.append(
+            f'<a href="{_href}" class="nav-desktop-only {_cls}">{_icon}'
+            f'<span class="lbl-long">{_label}</span></a>')
+    if is_admin():
+        _desk_parts.append(
+            '<button type="button" class="nav-profile-btn nav-desktop-only" '
+            'data-profile-open aria-haspopup="true" aria-expanded="false">'
+            + _nav_avatar_html() + '<span class="lbl-long">প্রোফাইল</span></button>')
+    # বাড়তি আইটেম "আরও"/প্রোফাইলের আগে বসে — ক্রম ঠিক থাকে।
+    nav = "".join(nav_parts[:-1] + _desk_parts + nav_parts[-1:]) if nav_parts else ""
     msgs = get_flashed_messages()
     toast_html = ""
     if msgs:
@@ -6702,6 +6782,33 @@ def _demo_pill(item):
     return ""
 
 
+def _demo_strip_html(data, own_author=None):
+    """ডেমো জিনিস হোমেই স্পষ্ট দেখা যাবে — আলাদা কার্ডে, "ডেমো" লেবেলসহ,
+    আসল সংখ্যা/আয়ে কখনো গোনা নয়। ডেমো না থাকলে কিছুই দেখায় না;
+    ডেমো ডেটা বানানো হয় না, শুধু চিহ্নিত রেকর্ডই ওঠে।"""
+    rows = ""
+    for a in data.get("ads", []):
+        if a.get("demo"):
+            rows += _adm_ad_card_html(a)
+    for b in data.get("ad_bookings", []):
+        if b.get("demo") and (b.get("status") or "pending") == "pending":
+            rows += ('<article class="story-card story-list-row"><span class="ad-thumb"></span>'
+                     '<span class="story-list-main"><a class="story-list-title" href="/ads">'
+                     + str(escape(b.get("title", "") or b.get("name", ""))) + '</a>'
+                     '<span class="story-list-meta">বুকিং <span class="pill-demo">ডেমো</span> '
+                     + str(escape(b.get("created", ""))) + '</span></span></article>')
+    for st in data.get("stories", []):
+        if st.get("demo") or st.get("is_demo"):
+            if own_author is not None and _norm_name(st.get("author")) != _norm_name(own_author):
+                continue
+            rows += _adm_story_card_html(st, "demo")
+    if not rows:
+        return ""
+    return ('<section class="card demo-strip" data-demo-strip>'
+            '<div class="sec-head"><h2>ডেমো</h2>'
+            '<span class="pill-demo">ডেমো</span></div>' + rows + '</section>')
+
+
 def _adm_story_card_html(s, prefix):
     """গল্প সারি — ছোট সমান সারি: কভার, শিরোনাম, লেখক · পর্ব সংখ্যা
     (কাটা নয়, বাংলা সংখ্যা), লেবেলসহ ভিউ/প্রতিক্রিয়া/কমেন্ট।"""
@@ -7515,9 +7622,19 @@ def admin_home(data):
                  if total == 0 else "")
     # চলমান বিজ্ঞাপন — শুধু সত্যিই চলমান (মেয়াদ শেষ এখানে নয়)।
     ads_rows = "".join(_adm_ad_card_html(a) for a in ads_live[:3])
+    # ডেমো বিজ্ঞাপন চলমান না হলেও হিসাবের এখানে আলাদা করে দেখা যাবে —
+    # আয়ে গোনা নয়, লেবেলসহ। চলমান তালিকায় থাকলে দুবার নয়।
+    _live_ids = {a.get("id") for a in ads_live[:3]}
+    _demo_ads = [a for a in data.get("ads", [])
+                 if a.get("demo") and a.get("id") not in _live_ids]
+    _demo_block = ""
+    if _demo_ads:
+        _demo_block = ('<div class="demo-sep"><span class="pill-demo">ডেমো</span></div>'
+                       + "".join(_adm_ad_card_html(a) for a in _demo_ads))
     ads_block = ('<div class="sec-head" style="margin-top:20px"><h2>চলমান বিজ্ঞাপন</h2>'
                  f'<a class="see-all" href="/ads">সব দেখুন</a></div>'
-                 + (ads_rows or '<p class="adm-empty">এখনো কোনো চালু বিজ্ঞাপন নেই।</p>'))
+                 + (ads_rows or '<p class="adm-empty">এখনো কোনো চালু বিজ্ঞাপন নেই।</p>')
+                 + _demo_block)
     summary_html = (
         '<section class="card" style="padding:18px">'
         '<div class="sec-head"><h2>হিসাব</h2></div>'
@@ -7624,6 +7741,7 @@ def admin_home(data):
     return (
         '<div class="adm-home">'
         + essentials
+        + ("" if section else _demo_strip_html(data))
         + _sec("earn", earn_html)
         + _sec("approve", lead)
         + _sec("writers", writers_card)
@@ -7724,7 +7842,7 @@ def home():
             f'{VERIFIED_BADGE_SVG}</span>'
             f'<span>{escape(s.get("created", ""))}</span></div></div>'
             f'{_cover}'
-            f'<h3><a href="/story/{s["id"]}">{escape(s.get("title", ""))}</a></h3>'
+            f'<h3><a href="/story/{s["id"]}">{escape(s.get("title", ""))}</a>{_demo_pill(s)}</h3>'
             f'{_text_html}'
             + _card_footer(s)
             + _comments_html
@@ -7945,6 +8063,7 @@ def home():
         '<div class="sec-head"><h2>আমার গল্প</h2></div>' + feed_html)
     body = (
         _essentials
+        + ("" if _section else _demo_strip_html(data, own_author=me))
         + _wsec("earn", _earn_html)
         + _wsec("letters", _letters_sec_inner)
         + _wsec("notices", _notices_sec_inner)
@@ -7978,6 +8097,7 @@ def stories_redirect():
 # গল্প পরিচালনা — মালিক/লেখকের কাজের পাতা (খোঁজা, সম্পাদনা, মোছা,
 # নতুন গল্প)। পাঠকের গল্পের তালিকা এখানে আর নেই — সেটা গেটওয়েতে।
 @app.route("/manage/stories")
+@login_required
 def manage_stories():
     data = load_data()
     stories = [s for _, s in sorted(enumerate(data["stories"]), key=lambda t: (t[1].get("created", ""), t[0]), reverse=True)]
@@ -7997,6 +8117,11 @@ def manage_stories():
             author = escape(s.get("author", "")) or "লেখক"
             edit_link = (f'<a class="mini-btn" href="/story/{s["id"]}/edit">সম্পাদনা</a>'
                          if user_can_edit_story(s) else "")
+            delete_form = (
+                f'<form method="post" action="/story/{s["id"]}/delete" '
+                f'onSubmit="return confirm(\'এই গল্পটি মুছে ফেলবেন?\')">'
+                f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
+                if user_can_edit_story(s) else "")
             meta = (f'{author} · পর্ব {bn_num(len(s.get("chapters", [])))} · '
                     f'{bn_num(s.get("views", 0))} ভিউ · '
                     f'{bn_num(_total_reactions(s))} প্রতিক্রিয়া · '
@@ -8006,11 +8131,7 @@ def manage_stories():
                 f'{row_cover}<span class="story-list-main">'
                 f'<a class="story-list-title" href="/story/{s["id"]}">{escape(s["title"])}{_demo_pill(s)}</a>'
                 f'<span class="story-list-meta">{meta}</span></span>'
-                f'<span class="row-actions">{edit_link}'
-                f'<form method="post" action="/story/{s["id"]}/delete" '
-                f'onSubmit="return confirm(\'এই গল্পটি মুছে ফেলবেন?\')">'
-                f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
-                f'</span></div>'
+                f'<span class="row-actions">{edit_link}{delete_form}</span></div>'
             )
         best = sorted(stories,
                       key=lambda s: (_total_reactions(s) * 3
@@ -9566,6 +9687,7 @@ def api_stories():
             "genre": st.get("genre", ""),
             "cover": st.get("cover", ""), "created": st.get("created", ""),
             "pinned": bool(st.get("pinned")),
+            "demo": bool(st.get("demo") or st.get("is_demo")),
             "views": int(st.get("views", 0) or 0),
             "likes": _total_reactions(st),
             "comments": len(st.get("comments", [])),
@@ -10074,6 +10196,7 @@ def api_ads():
             "link": a.get("link", ""),
             "button_type": ad_button_type(a.get("link", "")),
             "button_label": ad_button_label(a.get("link", "")),
+            "demo": bool(a.get("demo")),
         }
         for a in data.get("ads", [])
         if _ad_is_live(a)
