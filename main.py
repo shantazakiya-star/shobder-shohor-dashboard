@@ -1667,7 +1667,7 @@ html[data-theme="dark"] .file-drop:hover, html[data-theme="dark"] .file-drop.dra
    কমেন্টের নাম, প্রিভিউ শিরোনাম — প্রত্যেকটা। বিপদের লাল (#a33) হালকা
    লাল (#ff9d9d), বন্ধ পিল আর ড্রপডাউনের বাছাই রং গাঢ়। */
 html[data-theme="dark"] a, html[data-theme="dark"] header h1, html[data-theme="dark"] h3,
-html[data-theme="dark"] label, html[data-theme="dark"] nav a:not(.active),
+html[data-theme="dark"] label, html[data-theme="dark"] .main-nav a:not(.active),
 html[data-theme="dark"] .nav-profile-btn, html[data-theme="dark"] .comment .cbubble b,
 html[data-theme="dark"] .mini-btn.on, html[data-theme="dark"] .pv-who b,
 html[data-theme="dark"] .pv-title, html[data-theme="dark"] .stat-pills b,
@@ -1679,8 +1679,8 @@ html[data-theme="dark"] .story-row:hover .row-title, html[data-theme="dark"] .ho
 /* ডার্ক মোডে নেভের সক্রিয় আর হোভার অবস্থা — সাদাই থাকে, যাতে কোন
    ট্যাব বাছা হয়েছে বোঝা যায়। ওপরের হালকা-গোলাপি নিয়ম (0,2,3) হোভারকে
    ঢেকে দিত, তাই এদের নির্দিষ্টতা আরও বেশি রাখা হলো। */
-html[data-theme="dark"] nav a.active, html[data-theme="dark"] nav a.active:hover,
-html[data-theme="dark"] nav a:not(.active):hover, html[data-theme="dark"] nav a:not(.active):active,
+html[data-theme="dark"] .main-nav a.active, html[data-theme="dark"] .main-nav a.active:hover,
+html[data-theme="dark"] .main-nav a:not(.active):hover, html[data-theme="dark"] .main-nav a:not(.active):active,
 html[data-theme="dark"] .nav-profile-btn:hover, html[data-theme="dark"] .nav-profile-btn:active { color: #fff; }
 html[data-theme="dark"] .pd-opt.danger, html[data-theme="dark"] .pd-opt svg,
 html[data-theme="dark"] .crop-act svg, html[data-theme="dark"] .dd-btn .dd-chev,
@@ -1777,7 +1777,7 @@ header h1 a { color: inherit; text-decoration: none; }
 .avatar-img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; }
 
 /* ——— নেভিগেশন: সরু, ঠিক মাঝখানে, কখনো কাত নয় ——— */
-nav {
+.main-nav {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30;
   display: flex; gap: 4px; width: max-content; max-width: calc(100vw - 24px);
   height: 56px; align-items: center; box-sizing: border-box;
@@ -1787,23 +1787,23 @@ nav {
   box-shadow: 0 6px 24px rgba(142, 42, 70, .16);
   overflow: hidden;
 }
-nav a {
+.main-nav a {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   border-radius: 999px; padding: 8px 13px; height: 44px; flex: none; font-size: .92rem; line-height: 1; color: var(--her-pink);
   white-space: nowrap; transition: background .18s ease, color .18s ease; box-sizing: border-box;
 }
-nav a svg { flex: none; display: block; width: 20px; height: 20px; }
-nav .nav-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; display: block; border: 1.5px solid var(--line); }
-nav .nav-avatar-initial { width: 22px; height: 22px; border-radius: 50%; background: var(--rose); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; flex: none; }
-nav a.active .nav-avatar { border-color: #fff; }
-nav a.active .nav-avatar-initial { background: #fff; color: var(--rose); }
-nav a.active {
+.main-nav a svg { flex: none; display: block; width: 20px; height: 20px; }
+.main-nav .nav-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; display: block; border: 1.5px solid var(--line); }
+.main-nav .nav-avatar-initial { width: 22px; height: 22px; border-radius: 50%; background: var(--rose); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; flex: none; }
+.main-nav a.active .nav-avatar { border-color: #fff; }
+.main-nav a.active .nav-avatar-initial { background: #fff; color: var(--rose); }
+.main-nav a.active {
   background: linear-gradient(135deg, var(--purple), var(--purple-deep));
   color: #fff;
   box-shadow: 0 3px 12px rgba(193, 19, 151, .35);
 }
-nav a:hover, nav a:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; }
-nav a .lbl-short { display: none; }
+.main-nav a:hover, .main-nav a:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; }
+.main-nav a .lbl-short { display: none; }
 
 /* নিচের স্থির নেভিগেশন পিল ৫৬px উঁচু, ভিউপোর্টের নিচ থেকে ১৬px উপরে
    বসে — তাই পাতার নিচে ১২৮px + safe-area ফাঁকা না থাকলে শেষ লাইনটা
@@ -2363,9 +2363,9 @@ html[data-theme="dark"] .wc-stat svg { color: #f28bab; }
 }
 
 @media (max-width: 680px) {
-  nav a .lbl-long { display: none; }
-  nav a .lbl-short { display: inline; }
-  nav a { padding: 8px 10px; font-size: .86rem; gap: 6px; }
+  .main-nav a .lbl-long { display: none; }
+  .main-nav a .lbl-short { display: inline; }
+  .main-nav a { padding: 8px 10px; font-size: .86rem; gap: 6px; }
   .nav-profile-btn { padding: 8px 10px; font-size: .86rem; gap: 6px; }
   header h1 { font-size: 1.4rem; }
   main { padding: 26px 14px calc(128px + env(safe-area-inset-bottom)); }
@@ -2377,7 +2377,7 @@ html[data-theme="dark"] .wc-stat svg { color: #f28bab; }
   .home-stats .stat:nth-child(2), .home-stats .stat:nth-child(4) { border-left: none; padding-left: 0; }
 }
 @media (max-width: 520px) {
-  nav { gap: 4px; padding: 5px; }
+  .main-nav { gap: 4px; padding: 5px; }
   form button[type=submit] { width: 100%; }
   .btn-row .btn, .btn-row button { flex: 1 1 auto; }
 }
@@ -2804,13 +2804,9 @@ html[data-theme="dark"] .wc-stat svg { color: #f28bab; }
 /* ——— অ্যাডমিন হোম: আয়ের হিসাব ———
    হিরো সংখ্যা + ৩ চিপ + মাসের হিসাব + লেখকভিত্তিক আয়। সব সংখ্যা
    আসল (চালু বিজ্ঞাপনের টাকা); বিজ্ঞাপন না চললে সব ৳০, কিছু বানানো নয়। */
-.earn-hero { text-align: center; padding: 16px 0 4px; }
-.earn-hero .eh-lbl { font-size: .92rem; color: var(--muted); }
-.earn-hero .eh-amt { display: block; font-size: 2.4rem; font-weight: 700; color: var(--rose); line-height: 1.15; font-variant-numeric: tabular-nums; }
-.earn-hero .eh-sub { display: block; font-size: .85rem; color: var(--muted); margin-top: 2px; }
 .earn-zero { text-align: center; color: var(--muted); font-size: .92rem; margin: 8px 0 0; }
-.earn-chips { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; margin-top: 18px; }
-.earn-chip { background: var(--blush-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 10px; text-align: center; min-width: 0; }
+.earn-chips { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; margin-top: 2px; }
+.earn-chip { background: var(--blush-2); border: 1px solid var(--line); border-radius: 18px; padding: 12px 12px 10px; text-align: center; min-width: 0; }
 .earn-chip span { display: block; font-size: .85rem; color: var(--muted); white-space: nowrap; }
 .earn-chip b { display: block; font-size: 1.15rem; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .earn-chip i { display: block; height: 4px; border-radius: 99px; background: var(--rose); margin-top: 8px; }
@@ -2872,11 +2868,14 @@ a.adm-count { color: inherit; text-decoration: none; }
 .don-note { margin: 12px 2px 0; font-size: .85rem; color: var(--muted); }
 /* ——— সাব-নেভিগেশন — হোমের অংশগুলো একবারে একটা করে: হিসাব,
    ভালোবাসা, চিঠি… মূল নেভিগেশন যেমন ছিল তেমনই আছে। ——— */
-.subnav { display: flex; gap: 8px; overflow-x: auto; padding: 6px 2px 14px; scrollbar-width: none; }
+.subnav { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
 .subnav::-webkit-scrollbar { display: none; }
-.subnav-btn { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--rose); border-radius: 999px; padding: 8px 18px; font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.subnav-btn { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--rose); border-radius: 999px; padding: 8px 18px; font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .18s ease, color .18s ease, border-color .18s ease; }
+.subnav-btn:hover, .subnav-btn:active { background: linear-gradient(135deg, #fd358a, #c11397); border-color: transparent; color: #fff; }
 .subnav-btn.active { background: linear-gradient(135deg, var(--rose), var(--rose-deep)); border-color: transparent; color: #fff; }
 .subsec[hidden] { display: none; }
+.subsec .adm-sec { margin-top: 0; }
+.subsec .adm-sec ~ .adm-sec { margin-top: 24px; }
 /* ——— টাকা তোলা — হিসাবের ভেতরে একটাই বোতাম; অ্যাডমিনের তালিকায় TrxID-ঘর। ——— */
 .wd-box { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
 .earn-detail.earn-avail > span:last-child { color: var(--rose); font-size: 1.1rem; }
@@ -2902,7 +2901,7 @@ a.adm-count { color: inherit; text-decoration: none; }
 .adm-empty::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--rose-soft); margin-right: 8px; }
 .adm-kpi { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .adm-kpi.ads-kpi3 { grid-template-columns: repeat(3, 1fr); }
-.adm-kpi .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px 10px; text-align: center; min-width: 0; }
+.adm-kpi .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 8px 10px; text-align: center; min-width: 0; }
 .adm-kpi .num { font-size: 1.45rem; font-weight: 700; color: var(--rose); font-variant-numeric: tabular-nums; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-kpi .lbl { font-size: .78rem; color: var(--muted); margin-top: 2px; }
 .adm-kpi .kpi.hot { background: var(--blush-2); }
@@ -2915,12 +2914,14 @@ a.adm-count { color: inherit; text-decoration: none; }
 .adm-backup-btn:hover, .adm-backup-btn:active { background: linear-gradient(135deg, #fd358a, #c11397); color: #fff; box-shadow: 0 7px 16px rgba(193, 19, 151, .32); }
 .adm-backup-btn:disabled { opacity: .6; cursor: default; }
 .adm-backup-ok { font-size: .88rem; color: var(--rose); margin-left: 10px; }
-.adm-btn { display: block; text-align: center; padding: 14px 10px; border-radius: 14px; background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; font-weight: 700; }
+.adm-btn { display: block; text-align: center; padding: 14px 10px; border-radius: 18px; background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; font-weight: 700; }
 .adm-btn:hover, .adm-btn:active { background: linear-gradient(135deg, var(--purple), var(--purple-deep)); color: #fff; }
-.adm-btn-ghost { display: block; text-align: center; padding: 14px 10px; border-radius: 14px; border: 1px solid var(--line); color: var(--rose); font-weight: 700; background: var(--card); }
+.adm-btn-ghost { display: block; text-align: center; padding: 14px 10px; border-radius: 18px; border: 1px solid var(--line); color: var(--rose); font-weight: 700; background: var(--card); }
 .adm-btn-ghost:hover, .adm-btn-ghost:active { border-color: var(--rose); color: var(--purple); }
 .adm-backup { margin-top: 12px; text-align: center; }
-.adm-backup-ok { display: block; margin-top: 6px; font-size: .85rem; color: var(--muted); }
+.adm-backup-ok { display: block; margin-top: 6px; font-size: .85rem; color: var(--muted); text-align: center; }
+.adm-backup-ok[hidden] { display: none; }
+button.adm-btn-ghost { font: inherit; cursor: pointer; width: 100%; }
 .adm-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .95rem; }
 .adm-split:last-child { border-bottom: none; }
 .adm-split b { color: var(--ink); font-weight: 700; white-space: nowrap; }
@@ -3719,7 +3720,7 @@ def page(title, active, body, bare=False, wide=False, back=None):
         head_meta = f'<div class="head-meta">{who} • <a href="/logout">লগআউট</a></div>'
     else:
         head_meta = ""
-    nav_html = f"<nav>{NAV_DEFS}{nav}</nav>" if (nav_items and not bare) else ""
+    nav_html = f'<nav class="main-nav">{NAV_DEFS}{nav}</nav>' if (nav_items and not bare) else ""
     wide_cls = ' class="wide"' if wide else ""
     return f"""<!DOCTYPE html>
 <html lang="bn">
@@ -6474,7 +6475,6 @@ def edit_writer(user_id):
             u["password_hash"] = generate_password_hash(new_pw)
         _rename_author(data, old_name, u["name"])
         save_data(data)
-        flash("প্রোফাইল বদলানো হয়েছে")
         return redirect(url_for("writers_page"))
     return page("প্রোফাইল", "/writers", _writer_edit_form_html(u, user_id), back=(f"/writers/{user_id}", "প্রোফাইল"))
 
@@ -6685,9 +6685,7 @@ def _withdrawals_card_html(data):
             f'</span></div>'
         )
     return (
-        '<section class="adm-sec"><div class="adm-sec-head"><h3>টাকা তোলা</h3>'
-        + (f'<span class="adm-count-pill">{bn_num(len(pend))} অনুরোধ</span>' if pend else '')
-        + '</div>'
+        '<section class="adm-sec">'
         + (rows or '<p class="adm-empty">কোনো অনুরোধ নেই।</p>')
         + (('<div class="sec"><span>দেওয়ার হিসাব</span></div>' + log) if log else '')
         + '</section>'
@@ -6796,21 +6794,16 @@ def admin_home(data):
         '</div>'
     )
 
-    # ৫. দ্রুত কাজ — শিরোনাম ছাড়া, শুধু দুটো বোতাম।
+    # ৫. দ্রুত কাজ — শিরোনাম ছাড়া, শুধু দুটো বোতাম: নতুন গল্প আর
+    # ব্যাকআপ। বিজ্ঞাপন শুধু নিচের মূল নেভিগেশনেই থাকে (দুই জায়গায়
+    # একই নামের ট্যাব নয়)। ব্যাকআপ চাপলে /admin/backup-now ডাকে,
+    # নিচে নরমভাবে "ব্যাকআপ হয়েছে" দেখায়; আগে লুকানো থাকে।
     quick = (
         '<div class="adm-quick">'
         '<a class="adm-btn" href="/write">নতুন গল্প লিখুন</a>'
-        '<a class="adm-btn-ghost" href="/ads">বিজ্ঞাপন দেখুন</a>'
+        '<button class="adm-btn-ghost" type="button" id="backupBtn">ব্যাকআপ নিন</button>'
         '</div>'
-    )
-
-    # ব্যাকআপ — ছোট গোলাপি বাটন। চাপলে /admin/backup-now ডাকে,
-    # নিচে নরমভাবে "ব্যাকআপ হয়েছে" দেখায়। বাড়তি লেখা নেই।
-    backup = (
-        '<div class="adm-backup">'
-        '<button class="adm-backup-btn" type="button" id="backupBtn">ব্যাকআপ নিন</button>'
         '<span class="adm-backup-ok" id="backupOk" hidden>ব্যাকআপ হয়েছে</span>'
-        '</div>'
     )
 
     # ৪. সাম্প্রতিক গল্প — ইউনিফাইড কার্ড: নতুন ৩টা, চওড়া কভারসহ।
@@ -6872,12 +6865,10 @@ def admin_home(data):
             '</span>'
             f'<span class="er-amt">{_taka2(er["shares"].get(a, 0.0))}</span></div>'
         )
+    # ট্যাবের নামই (হিসাব) শিরোনাম — ভেতরে আবার শিরোনাম/হিরো নয়;
+    # মোট আয় ওপরের KPI-তেই আছে, এখানে ভাগ আর ব্যালেন্স।
     earn_card = (
-        '<section class="adm-sec"><div class="adm-sec-head"><h3>আয়ের হিসাব</h3>'
-        '<span class="adm-count-pill">সবসময়</span></div>'
-        '<div class="earn-hero"><span class="eh-lbl">মোট আয়</span>'
-        f'<b class="eh-amt">{_taka2(total)}</b>'
-        + '</div>'
+        '<section class="adm-sec">'
         + zero_line + chips
         + '<div class="earn-month">'
         f'<div class="adm-split"><span>শুরুর ব্যালেন্স</span><b>{_taka2(start_bal)}</b></div>'
@@ -6925,9 +6916,7 @@ def admin_home(data):
         )
     _dn_confirmed = sum(1 for d in _dn_all if (d.get("status") or "pending") == "confirmed")
     donations_card = (
-        '<section class="adm-sec"><div class="adm-sec-head"><h3>ভালোবাসা</h3>'
-        + (f'<span class="adm-count-pill">{bn_num(_dn_confirmed)} নিশ্চিত</span>' if _dn_confirmed else '')
-        + '</div>'
+        '<section class="adm-sec">'
         + (_dn_rows or '<p class="adm-empty">এখনো কোনো ভালোবাসা আসেনি।</p>')
         + '</section>'
     )
@@ -6938,14 +6927,13 @@ def admin_home(data):
                           key=lambda lt: (lt.get("created", ""), lt.get("id", 0)), reverse=True)
     if _all_letters:
         letters_card = (
-            '<section class="adm-sec"><div class="adm-sec-head"><h3>চিঠি</h3>'
-            f'<span class="adm-count-pill">{bn_num(len(_all_letters))}</span></div>'
+            '<section class="adm-sec">'
             '<div class="letter-stack">' + _letters_stack_html(data, _all_letters) + '</div>'
             + '</section>'
         )
     else:
         letters_card = (
-            '<section class="adm-sec"><div class="adm-sec-head"><h3>চিঠি</h3></div>'
+            '<section class="adm-sec">'
             '<p class="adm-empty">এখনো কোনো চিঠি আসেনি।</p>'
             + '</section>'
         )
@@ -6982,24 +6970,25 @@ def admin_home(data):
     # গল্প না থাকলে KPI সারি (গল্প/পর্ব/ভিউ/লাইক/কমেন্ট) সব ০ হয় — অসমাপ্ত
     # ফিলারের মতো দেখায়, তাই লুকিয়ে রাখা হয়; গল্প এলে আসল সংখ্যায় ফেরে।
     _wd_card = _withdrawals_card_html(data)
+    # বিজ্ঞাপন ট্যাব নেই — মূল নেভিগেশনেই বিজ্ঞাপন আছে; চলমান
+    # বিজ্ঞাপনের কার্ড হিসাব অংশের শেষে থাকে।
     _sub_items = [("earn", "হিসাব"), ("approve", "অনুমোদন"), ("writers", "লেখক"),
                   ("love", "ভালোবাসা"), ("withdraw", "টাকা তোলা"), ("letters", "চিঠি"),
-                  ("stories", "গল্প"), ("ads", "বিজ্ঞাপন")]
+                  ("stories", "গল্প")]
     _subnav_html = ('<nav class="subnav" aria-label="হোমের অংশ">' + "".join(
         f'<button type="button" class="subnav-btn{" active" if i == 0 else ""}" data-sub="{k}">{v}</button>'
         for i, (k, v) in enumerate(_sub_items)) + '</nav>')
     return (
         '<div class="adm-home">'
-        + (kpi if stories else "") + quick + backup
+        + (kpi if stories else "") + quick
         + _subnav_html
-        + '<div class="subsec" data-subsec="earn">' + earn_card + '</div>'
+        + '<div class="subsec" data-subsec="earn">' + earn_card + ads_card + '</div>'
         + '<div class="subsec" data-subsec="approve" hidden>' + lead + '</div>'
         + '<div class="subsec" data-subsec="writers" hidden>' + writers_card + '</div>'
         + '<div class="subsec" data-subsec="love" hidden>' + donations_card + '</div>'
         + '<div class="subsec" data-subsec="withdraw" hidden>' + _wd_card + '</div>'
         + '<div class="subsec" data-subsec="letters" hidden>' + letters_card + '</div>'
         + '<div class="subsec" data-subsec="stories" hidden>' + recent + top_html + '</div>'
-        + '<div class="subsec" data-subsec="ads" hidden>' + ads_card + '</div>'
         + _SUBNAV_JS
         + backup_js
         + '</div>'
@@ -7165,7 +7154,6 @@ def home():
             _wd_rows += '<p class="wd-note">৳৫০০ হলে টাকা তোলা যাবে</p>'
         _wd_html = '<div class="wd-box">' + _wd_rows + '</div>'
     earn_html = (
-        '<div class="sec"><span>আয়ের হিসাব</span></div>'
         '<div class="earn-card">'
         '<div class="earn-total"><span>আমার মোট আয়</span>'
         '<span class="et-amt">' + _taka2(er["total"]) + '</span></div>'
@@ -7198,8 +7186,7 @@ def home():
                           f'<b>{escape(_label)}</b> '
                           f'<span class="meta">{escape(n.get("created", ""))}</span>'
                           f'<p>{escape(n.get("text", ""))}</p>{_link}</div></div></div></div>')
-            _notices_html = ('<div class="sec"><span>অ্যাডমিনের বার্তা</span></div>'
-                             '<div class="card list">' + _rows + '</div>')
+            _notices_html = ('<div class="card list">' + _rows + '</div>')
             _changed = False
             for n in _mine:
                 if not n.get("read"):
@@ -7238,7 +7225,6 @@ def home():
             )
         _pend_n = sum(1 for d in _mine_dn if (d.get("status") or "pending") == "pending")
         _donations_html = (
-            '<div class="sec"><span>ভালোবাসা</span></div>'
             '<div class="card list don-box">'
             f'<div class="don-total">{ICON_LOVE_HEART} <b>{bn_num(_dn_count)}</b></div>'
             '<details class="don-confirm-box">'
@@ -7260,11 +7246,9 @@ def home():
              or (lt.get("writer_name", "") or "").strip() == (me or "").strip()],
             key=lambda lt: (lt.get("created", ""), lt.get("id", 0)), reverse=True)
         if _mine_lt:
-            _letters_html = (f'<div class="sec"><span>চিঠি</span><span class="letter-count">{bn_num(len(_mine_lt))}</span></div>'
-                             '<div class="letter-stack">' + _letters_stack_html(data, _mine_lt) + '</div>')
+            _letters_html = ('<div class="letter-stack">' + _letters_stack_html(data, _mine_lt) + '</div>')
         else:
-            _letters_html = ('<div class="sec"><span>চিঠি</span></div>'
-                             f'<div class="letter-empty"><span class="letter-seal">{LETTER_ICON}</span>'
+            _letters_html = ('<div class="letter-empty"><span class="letter-seal">{LETTER_ICON}</span>'
                              '<p>এখনো কোনো চিঠি আসেনি</p></div>')
     # ক্রম: হিসাব (পরিসংখ্যান + আয় + ভালোবাসা কনফার্মেশন) সবার ওপরে,
     # তার ঠিক নিচে চিঠি, তারপর অ্যাডমিনের বার্তা, তারপর আমার গল্প।
@@ -7297,7 +7281,7 @@ def home():
 {_love_sec}
 {_letters_sec}
 {_notices_sec}
-<div class="subsec" data-subsec="stories" hidden><div class="sec"><span>আমার গল্প</span></div>{feed_html}</div>
+<div class="subsec" data-subsec="stories" hidden>{feed_html}</div>
 {_SUBNAV_JS}
 """
     return page("হোম", "/", body, wide=True)
