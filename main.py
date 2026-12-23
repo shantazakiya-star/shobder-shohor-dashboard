@@ -1352,8 +1352,11 @@ def _admin_password_ok(password):
         h = (data.get("settings", {}).get("admin_password_hash") or "").strip()
         if h:
             has_hash = True
-            if check_password_hash(h, password):
-                return True
+            try:
+                if check_password_hash(h, password):
+                    return True
+            except (ValueError, TypeError):
+                pass
     if ADMIN_PASSWORD_ENV:
         if secrets.compare_digest(password, ADMIN_PASSWORD_ENV):
             return True
@@ -3696,6 +3699,27 @@ html[data-theme="dark"] .pd-grid .pd-opt { background: rgba(255,255,255,.06); }
   .search-box { max-width: 100%; }
   .letter-paper { padding: 14px 2px; overflow-wrap: anywhere; }
 }
+
+/* ব্যাচ ৭ মোবাইল: বাকি-কাজের লেবেল এক লাইনে, প্রোফাইলের সব সারি
+   হুবহু এক ধাঁচে (বোতাম/লিংক একই উচ্চতা), ছবি-ছাড়া বিজ্ঞাপনের
+   জায়গা ফাঁকা গোলাপি নয় — আইকনসহ পরিষ্কার প্লেসহোল্ডার */
+.pending-item > span:last-child { white-space: nowrap; }
+.pending-row { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+@media (max-width: 640px) {
+  .pending-row { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 2px; }
+  .pending-item { font-size: .78rem; padding: 6px 0; }
+}
+.pd-grid .pd-opt { height: 48px; min-height: 48px; box-sizing: border-box;
+  font: inherit; font-size: .95rem; line-height: 1.15;
+  display: flex; align-items: center; justify-content: flex-start;
+  text-decoration: none; margin: 0; }
+.ad-thumb-empty { display: inline-flex; align-items: center;
+  justify-content: center; gap: 4px; color: var(--maroon);
+  background: rgba(244,156,187,.22); border: 1px dashed var(--tint);
+  font-size: .72rem; font-weight: 700; box-sizing: border-box; }
+.ad-thumb-empty svg { width: 18px; height: 18px; flex: none; }
+html[data-theme="dark"] .ad-thumb-empty { color: var(--tint);
+  background: rgba(255,255,255,.06); }
 
 """
 
@@ -6228,8 +6252,13 @@ def login():
                 except Exception:
                     data = None
                 u = find_user(data, username) if data else None
-                if (u and u.get("active", True) and u.get("password_hash")
-                        and check_password_hash(u["password_hash"], password)):
+                _pw_ok = False
+                if u and u.get("active", True) and u.get("password_hash"):
+                    try:
+                        _pw_ok = check_password_hash(u["password_hash"], password)
+                    except (ValueError, TypeError):
+                        _pw_ok = False
+                if _pw_ok:
                     session.clear()
                     session["user_id"] = u["id"]
                     session["role"] = "writer"
@@ -6260,9 +6289,9 @@ def login():
   <h2>লগইন</h2>
   <form method="post" action="/login{"?next=" + quote(nxt, safe="") if nxt else ""}">
     <label>ইমেইল</label>
-    <input type="email" name="username" placeholder="ইমেইল" required autocomplete="username" value="{escape(username)}">
+    <input type="email" name="username" placeholder="ইমেইল" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="{escape(username)}">
     <label>পাসওয়ার্ড</label>
-    <input type="password" name="password" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
+    <input type="password" name="password" placeholder="পাসওয়ার্ড" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
     {f'<p class="login-err">{escape(login_err)}</p>' if login_err else ''}
     <button type="submit" class="btn-solid" style="width:100%">ঢুকুন</button>
   </form>
@@ -6986,7 +7015,7 @@ def _demo_strip_html(data, own_author=None):
             rows += _adm_ad_card_html(a, show_demo=False)
     for b in data.get("ad_bookings", []):
         if b.get("demo") and (b.get("status") or "pending") == "pending":
-            rows += ('<article class="story-card story-list-row"><span class="ad-thumb"></span>'
+            rows += ('<article class="story-card story-list-row"><span class="ad-thumb ad-thumb-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>ছবি নেই</span>'
                      '<span class="story-list-main"><a class="story-list-title" href="/ads">'
                      + str(escape(b.get("title", "") or b.get("name", ""))) + '</a>'
                      '<span class="story-list-meta">বুকিং '
@@ -7039,7 +7068,7 @@ def _adm_ad_card_html(a, show_demo=True):
         media_html = (f'<img class="ad-thumb" src="{escape(cloudinary_thumb(img, 200))}" '
                       f'alt="" loading="lazy">')
     else:
-        media_html = '<span class="ad-thumb"></span>'
+        media_html = '<span class="ad-thumb ad-thumb-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>ছবি নেই</span>'
     status = _ad_status_label(a)
     pill_cls = "pill-on" if status == "চালু" else "pill-off"
     demo = ' <span class="pill-demo">ডেমো</span>' if (show_demo and a.get("demo")) else ""
@@ -9356,7 +9385,7 @@ def ads_page():
   <button type="submit" class="btn danger">মুছুন</button>
 </form>"""
             _thumb = (f'<img class="ad-thumb" src="{escape(cloudinary_thumb(a["image_url"], 200))}" alt="" loading="lazy">'
-                      if a.get("image_url") else '<span class="ad-thumb"></span>')
+                      if a.get("image_url") else '<span class="ad-thumb ad-thumb-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>ছবি নেই</span>')
             _item = (f'<details class="ad-item"><summary>{_thumb}'
                      f'<span class="ad-line">{escape(a["title"])}</span>{badge}</summary>'
                      + _ad_card_html(media, a["title"], a.get("text", ""), a.get("link", ""), badge, meta, actions, tag="")
@@ -9395,7 +9424,7 @@ def ads_page():
             # ব্যানার + শিরোনাম + লেখা + আইকনসহ বোতাম; বোতামে চাপ দিলে
             # কোথাও যায় না। অনুমোদন/মোছা বোতাম প্রিভিউয়ের সঙ্গেই থাকে।
             _bthumb = (f'<img class="ad-thumb" src="{escape(cloudinary_thumb(b["image_url"], 200))}" alt="" loading="lazy">'
-                       if b.get("image_url") else '<span class="ad-thumb"></span>')
+                       if b.get("image_url") else '<span class="ad-thumb ad-thumb-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>ছবি নেই</span>')
             booking_rows += (f'<details class="ad-item"><summary>{_bthumb}'
                              f'<span class="ad-line">{escape(b["title"])}</span>{_demo_pill(b)}</summary>'
                              + _ad_card_html(media, b["title"], b.get("text", ""), b.get("link", ""), _demo_pill(b), meta, actions, tag="বিজ্ঞাপন", preview=True)
