@@ -3615,6 +3615,33 @@ html[data-theme="dark"] .search-box svg { color: #E8E8EA; }
   .profile-drop { position: absolute; }
 }
 
+/* ——— ব্যাচ ৫ (নূরের ব্যাচ-৩ রিভিউ): প্রোফাইল শিট পড়া যায় এমন
+   অস্বচ্ছ, সেটিংস সারি বাকিগুলোর মতোই, ব্যাজ আইকনের কোণে ——— */
+.profile-drop { background: rgba(255,255,255,.97); }
+html[data-theme="dark"] .profile-drop { background: rgba(28,28,31,.97);
+  border-color: rgba(255,255,255,.16); }
+a.pd-opt { color: var(--ink); text-decoration: none; box-sizing: border-box; }
+html[data-theme="dark"] a.pd-opt { color: #fff; }
+a.pd-opt:hover, a.pd-opt:active { color: #fff; }
+.profile-drop .pd-opts + .pd-opts { border-top: 1px solid var(--line);
+  margin-top: 6px; }
+.pending-ic { position: relative; display: inline-flex; line-height: 0; }
+.pending-ic .pending-badge { top: -8px; right: -14px; }
+
+.pending-row { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); }
+@media (max-width: 520px) {
+  .pending-row { grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); }
+}
+.profile-drop { max-height: calc(100dvh - 24px); overflow-y: auto;
+  overscroll-behavior: contain; }
+@media (max-width: 640px) {
+  .profile-drop { max-height: 92dvh; }
+}
+@media (min-width: 900px) {
+  body { padding-bottom: 24px; }
+  main { padding-bottom: 32px; }
+}
+
 """
 
 def _icon(paths, size=15):
@@ -4188,6 +4215,8 @@ def _profile_dropdown_html():
     view_row = ('<button type="button" class="pd-opt" data-pd="view"'
                 + ("" if photo else " disabled") + '>'
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>ছবি দেখুন</button>')
+    role_html = (f'<span class="pd-role">{role_lbl}</span>'
+                 if role_lbl and role_lbl != name else "")
     backup_row = ""
     if u["role"] == "admin":
         backup_row = (
@@ -4202,7 +4231,7 @@ def _profile_dropdown_html():
 <div class="profile-drop" id="profileDrop" hidden>
   <form method="post" action="/profile" enctype="multipart/form-data">
     <div class="pd-head">{_photo_field_html(photo, name)}
-      <span class="pd-id"><b>{escape(name)}</b><span class="pd-role">{role_lbl}</span><span>{escape(email)}</span></span>
+      <span class="pd-id"><b>{escape(name)}</b>{role_html}</span>
       <button type="button" class="pd-x" id="profileDropClose" aria-label="বন্ধ করুন">×</button>
     </div>
     <div class="pd-opts">
@@ -7535,8 +7564,9 @@ def _withdrawals_card_html(data):
 
 def _pending_item(href, icon, label, count):
     badge = (f'<span class="pending-badge">{bn_num(count)}</span>' if count else "")
-    return (f'<a class="pending-item" href="{href}">{icon}'
-            f'<span>{label}</span>{badge}</a>')
+    return (f'<a class="pending-item" href="{href}">'
+            f'<span class="pending-ic">{icon}{badge}</span>'
+            f'<span>{label}</span></a>')
 
 
 def _home_essentials_html(total_amt, views, reactions, comments,
@@ -7807,6 +7837,8 @@ def admin_home(data):
                   if (w.get("status") or "pending") == "pending")
     essentials = _home_essentials_html(
         total, tot_views, tot_likes, tot_cmts, len(stories), tot_ch, [
+            _pending_item("/?section=approve", NAV_CHECK, "অনুমোদন",
+                          len(apps) + len(bookings)),
             _pending_item("/?section=love", _heart(True), "ভালোবাসা", len(_dn_all)),
             _pending_item("/?section=withdraw", NAV_COIN, "টাকা তোলা", wd_pend),
             _pending_item("/?section=letters", NAV_LETTER, "চিঠি", len(_all_letters)),
