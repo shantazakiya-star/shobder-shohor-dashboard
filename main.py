@@ -3721,6 +3721,18 @@ html[data-theme="dark"] .pd-grid .pd-opt { background: rgba(255,255,255,.06); }
 html[data-theme="dark"] .ad-thumb-empty { color: var(--tint);
   background: rgba(255,255,255,.06); }
 
+/* ব্যাচ ৮ (নূর): নিচে বড় ফাঁকা গোলাপি নয় — ঢাল উপরে শেষ,
+   নিচের জমিন প্রায় সাদা; ছাপায় সাদা জমিন, মেনু পাশে। */
+body { background:
+  radial-gradient(420px 200px at 92% -90px, rgba(203,238,243,.30), transparent 70%),
+  radial-gradient(440px 220px at -140px -10px, rgba(244,156,187,.18), transparent 70%),
+  linear-gradient(180deg, #FFF7F9, #FEFAFB 320px, #FFFDFE); }
+html[data-theme="dark"] body { background:
+  radial-gradient(420px 200px at 92% -90px, rgba(255,255,255,.04), transparent 70%),
+  linear-gradient(180deg, #101012, #0D0D0F 320px, #0D0D0F); }
+@media (min-width: 900px) { main { padding-bottom: 20px; } body { padding-bottom: 12px; } }
+@media print { html, body { background: #fff; } main { padding-bottom: 16px; } }
+
 """
 
 def _icon(paths, size=15):
@@ -4340,8 +4352,8 @@ def _profile_dropdown_html():
     </div>
     <div class="pd-opts pd-grid">
       {view_row}
-      <button type="button" class="pd-opt" data-pd="gallery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>ছবি বেছে নিন</button>
-      <button type="button" class="pd-opt" data-pd="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>ব্রাউজার থেকে বাছুন</button>
+      <button type="button" class="pd-opt" data-pd="gallery" title="আগের ছবির লাইব্রেরি থেকে বাছুন" aria-label="ছবি বেছে নিন — আগের ছবির লাইব্রেরি থেকে"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>ছবি বেছে নিন</button>
+      <button type="button" class="pd-opt" data-pd="browse" title="ফোন বা কম্পিউটারের ফাইল থেকে বাছুন" aria-label="ব্রাউজার থেকে বাছুন — ফাইল থেকে"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>ব্রাউজার থেকে বাছুন</button>
       <button type="button" class="pd-opt" data-pd="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>ছবি তুলুন</button>
       <button type="button" class="pd-opt danger" data-pd="remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>সরান</button>
     </div>
@@ -5309,8 +5321,8 @@ CROP_OVERLAYS = """
     <div class="crop-grabber"></div>
     <div class="crop-sheet-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><p class="crop-sheet-title">ছবি বদলান</p><button type="button" class="crop-sheet-x" data-act="close" aria-label="বন্ধ করুন">×</button></div>
     <button type="button" class="crop-act" data-act="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>ছবি দেখুন</button>
-    <button type="button" class="crop-act" data-act="gallery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>ছবি বেছে নিন</button>
-    <button type="button" class="crop-act" data-act="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>ব্রাউজার থেকে বাছুন</button>
+    <button type="button" class="crop-act" data-act="gallery" title="আগের ছবির লাইব্রেরি থেকে বাছুন" aria-label="ছবি বেছে নিন — আগের ছবির লাইব্রেরি থেকে"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>ছবি বেছে নিন</button>
+    <button type="button" class="crop-act" data-act="browse" title="ফোন বা কম্পিউটারের ফাইল থেকে বাছুন" aria-label="ব্রাউজার থেকে বাছুন — ফাইল থেকে"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>ব্রাউজার থেকে বাছুন</button>
     <button type="button" class="crop-act" data-act="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>ছবি তুলুন</button>
     <button type="button" class="crop-act danger" data-act="remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>ছবি সরান</button>
     <button type="button" class="crop-cancel">বাতিল</button>
