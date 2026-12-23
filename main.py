@@ -3642,6 +3642,61 @@ a.pd-opt:hover, a.pd-opt:active { color: #fff; }
   main { padding-bottom: 32px; }
 }
 
+/* ——— ব্যাচ ৬ (নূর: প্রোফাইল জগাখিচুড়ি, মোবাইল সবার আগে):
+   প্রোফাইল শিট কমপ্যাক্ট গ্রিড — এক সারিতে দুই বাটন, বাটন বিশাল
+   নয়, সেটিংস বাকিগুলোর মতোই, ইমেইল নেই, নাম একবার ——— */
+.profile-drop { width: min(360px, calc(100vw - 20px)); padding: 14px; }
+.pd-head { gap: 12px; padding-bottom: 10px; }
+.pd-head .crop-avatar { width: 56px; height: 56px; }
+.pd-head .crop-avatar-img { max-width: 56px; max-height: 56px; }
+.pd-head .crop-avatar-initial { font-size: 1.3rem; }
+.pd-head .crop-badge { width: 20px; height: 20px; }
+.pd-id b { font-size: 1.05rem; }
+.pd-role { font-size: .82rem; }
+.pd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  padding-top: 8px; }
+.pd-grid .pd-opt { min-height: 46px; padding: 7px 10px; gap: 8px;
+  font-size: .95rem; border-radius: 12px; background: rgba(244,156,187,.14);
+  border-bottom: none; text-align: left; }
+html[data-theme="dark"] .pd-grid .pd-opt { background: rgba(255,255,255,.06); }
+.pd-grid .pd-opt svg { width: 18px; height: 18px; }
+.pd-grid .pd-opt[data-pd="remove"] { grid-column: 1 / -1; }
+.pd-grid .pd-opt:hover, .pd-grid .pd-opt:active { color: #fff;
+  background: linear-gradient(135deg, #DD2D4A, #880D1E); }
+.profile-drop form { display: block; margin: 0; padding: 0; }
+.profile-drop .pd-opts + .pd-opts { border-top: none; margin-top: 6px;
+  padding-top: 0; }
+.adm-backup-ok { display: block; text-align: center; padding-top: 8px;
+  font-size: .9rem; }
+.adm-backup-ok[hidden] { display: none; }
+@media (max-width: 640px) {
+  .profile-drop { width: 100%; padding: 18px 14px calc(14px + env(safe-area-inset-bottom)); }
+  .pd-grid .pd-opt { min-height: 48px; }
+}
+
+/* মোবাইল অডিট ৩৬০–৪৩০px: কার্ড কাটা নয়, ওভারফ্লো নয়, নেভ
+   কনটেন্ট ঢাকে না, ট্যাপের জায়গা যথেষ্ট, আরও এক সারিতে */
+@media (max-width: 640px) {
+  html, body { overflow-x: clip; }
+  main { padding-left: 12px; padding-right: 12px;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  img, video { max-width: 100%; height: auto; }
+  .home-essentials, .demo-strip { padding: 14px; }
+  .main-nav { left: 10px; right: 10px; width: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .main-nav a, .main-nav .nav-profile-btn, .main-nav .nav-more-btn {
+    min-height: 50px; min-width: 0; }
+  .more-sheet { left: 10px; right: 10px; width: auto;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 110px); overflow-y: auto; }
+  .pending-row { grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); }
+  .pending-item { min-height: 56px; padding: 6px 2px; }
+  table { display: block; overflow-x: auto; max-width: 100%; }
+  input, select, textarea { max-width: 100%; font-size: 16px; }
+  .search-box { max-width: 100%; }
+  .letter-paper { padding: 14px 2px; overflow-wrap: anywhere; }
+}
+
 """
 
 def _icon(paths, size=15):
@@ -4076,10 +4131,35 @@ NAV_WRITER = [
 ]
 
 
+def _current_photo():
+    """আসল প্রোফাইল ছবি — সেশনে না থাকলে (পুরনো সেশন) ডেটা থেকে নাও,
+    যাতে ছবি থাকতে অক্ষরের অ্যাভাটার না দেখায়।"""
+    photo = (session.get("writer_photo") or "").strip()
+    if photo:
+        return photo
+    u = session_user()
+    if not u:
+        return ""
+    try:
+        data = load_data()
+        if u["role"] == "admin":
+            photo = ((data.get("settings", {}) or {}).get("admin_photo") or "").strip()
+        else:
+            for w in data.get("users", []):
+                if str(w.get("id")) == str(u["id"]):
+                    photo = (w.get("photo") or "").strip()
+                    break
+    except Exception:
+        photo = ""
+    if photo:
+        session["writer_photo"] = photo
+    return photo
+
+
 def _nav_avatar_html():
     """নেভের প্রোফাইল ছবি — লেখকের ছবি থাকলে ছবি, না থাকলে নামের প্রথম অক্ষর।"""
     u = session_user() or {}
-    photo = (u.get("photo") or "").strip()
+    photo = _current_photo()
     name = (u.get("name") or "অ্যাডমিন").strip() or "অ্যাডমিন"
     if photo:
         return (f'<img class="nav-avatar" src="{escape(photo)}" alt="" '
@@ -4209,7 +4289,7 @@ def _profile_dropdown_html():
     else:
         name = session.get("writer_name") or ""
         email, role_lbl = session.get("user_email") or "", "লেখক"
-    photo = (session.get("writer_photo") or "").strip()
+    photo = _current_photo()
     # ছবির পাঁচটা অপশনই সবসময় থাকে (মেশানো হয় না); ছবি না থাকলে
     # "ছবি দেখুন" শুধু নিষ্ক্রিয় থাকে।
     view_row = ('<button type="button" class="pd-opt" data-pd="view"'
@@ -4217,16 +4297,16 @@ def _profile_dropdown_html():
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>ছবি দেখুন</button>')
     role_html = (f'<span class="pd-role">{role_lbl}</span>'
                  if role_lbl and role_lbl != name else "")
-    backup_row = ""
+    settings_row = backup_row = ""
     if u["role"] == "admin":
-        backup_row = (
+        settings_row = (
             '<a class="pd-opt" href="/admin/settings">'
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>'
-            'সেটিংস</a>'
+            'সেটিংস</a>')
+        backup_row = (
             '<button type="button" class="pd-opt" id="backupBtn">'
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>'
-            'ব্যাকআপ নিন</button>'
-            '<span class="adm-backup-ok" id="backupOk" hidden>ব্যাকআপ হয়েছে</span>')
+            'ব্যাকআপ নিন</button>')
     return f"""
 <div class="profile-drop" id="profileDrop" hidden>
   <form method="post" action="/profile" enctype="multipart/form-data">
@@ -4234,7 +4314,7 @@ def _profile_dropdown_html():
       <span class="pd-id"><b>{escape(name)}</b>{role_html}</span>
       <button type="button" class="pd-x" id="profileDropClose" aria-label="বন্ধ করুন">×</button>
     </div>
-    <div class="pd-opts">
+    <div class="pd-opts pd-grid">
       {view_row}
       <button type="button" class="pd-opt" data-pd="gallery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>ছবি বেছে নিন</button>
       <button type="button" class="pd-opt" data-pd="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>ব্রাউজার থেকে বাছুন</button>
@@ -4242,11 +4322,13 @@ def _profile_dropdown_html():
       <button type="button" class="pd-opt danger" data-pd="remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>সরান</button>
     </div>
   </form>
-  <div class="pd-opts">
+  <div class="pd-opts pd-grid">
     <button type="button" class="pd-opt theme-toggle-row" data-theme-toggle><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>থিম বদলান</button>
+    {settings_row}
     {backup_row}
     <a class="pd-opt danger" href="/logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>লগআউট</a>
   </div>
+  <span class="adm-backup-ok" id="backupOk" hidden>ব্যাকআপ হয়েছে</span>
 </div>
 """
 
@@ -7860,7 +7942,7 @@ def admin_home(data):
         + _sec("approve", lead)
         + _sec("writers", writers_card)
         + _sec("letters", letters_card)
-        + _sec("stories", stories_card)
+        + _sec("stories", _demo_strip_html(data) + stories_card)
         + _SECTION_JS
         + '</div>'
     )
@@ -8174,7 +8256,8 @@ def home():
         + (_notices_html or '<p class="adm-empty">কোনো বার্তা নেই।</p>')
         + '</section>')
     _stories_sec_inner = (
-        '<div class="sec-head"><h2>আমার গল্প</h2></div>' + feed_html)
+        _demo_strip_html(data, own_author=me)
+        + '<div class="sec-head"><h2>আমার গল্প</h2></div>' + feed_html)
     body = (
         _essentials
         + ("" if _section else _demo_strip_html(data, own_author=me))
@@ -10313,7 +10396,9 @@ def api_ads():
             "demo": bool(a.get("demo")),
         }
         for a in data.get("ads", [])
-        if _ad_is_live(a)
+        # ডেমো বিজ্ঞাপন মেয়াদ শেষ হলেও ফিডে "ডেমো" লেবেলসহ দেখা যাবে
+        # (সক্রিয় ডেমো প্রদর্শন); আয়ে কখনো গোনা নয়।
+        if _ad_is_live(a) or a.get("demo")
     ]
     house = (data.get("settings", {}).get("house_banner") or {})
     return jsonify({"ads": active, "book_url": ADVERTISE_URL,
