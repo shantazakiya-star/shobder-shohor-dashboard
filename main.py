@@ -1647,33 +1647,33 @@ html { -webkit-text-size-adjust: 100%; }
    হালকা = আমাদের গোলাপি-ব্লাশ; গাঢ় = প্রায় পুরো কালো — জমিনে লাল আভা
    যতটা সম্ভব কম, গোলাপি শুধু বোতাম/সংখ্যা/লেখার আভায়। */
 html[data-theme="dark"] {
-  --blush: #17070D; --blush-2: #22101A; --card: #22101A;
-  --ink: #f6e3e8; --muted: #F49CBB; --line: #4A2436;
+  --blush: #0D0D0F; --blush-2: #1B1B1E; --card: #1B1B1E;
+  --ink: #FFFFFF; --muted: #C9C9CE; --line: #3A3A40;
   --her-pink: #F49CBB;
 }
-html[data-theme="dark"] body { background: #17070D; }
-html[data-theme="dark"] .hero { background: linear-gradient(135deg, #22101A, #17070D); }
+html[data-theme="dark"] body { background: #0D0D0F; }
+html[data-theme="dark"] .hero { background: linear-gradient(135deg, #1B1B1E, #0D0D0F); }
 /* ডার্ক মোডে লেখার ঘরগুলো সাদা নয় — গাঢ় কালো, লেখা হালকা গোলাপি-সাদা,
    বর্ডার গাঢ় রোজ। ফোকাসে গোলাপি বর্ডার + নরম গোলাপি ছায়া। */
 html[data-theme="dark"] input[type=text], html[data-theme="dark"] input[type=password],
 html[data-theme="dark"] input[type=email], html[data-theme="dark"] input[type=search],
 html[data-theme="dark"] select,
-html[data-theme="dark"] textarea { background: #2C1420; color: #FFD9E4; border-color: #4A2436; }
+html[data-theme="dark"] textarea { background: #232327; color: #FFFFFF; border-color: #3A3A40; }
 /* লেখার স্টুডিওর শিরোনাম/গল্পের ঘর — ওগুলোর নিজের রং (var(--ink)) ডার্ক
    মোডে সাদা-সাদা দেখায়; এখানেও একই হালকা গোলাপি আভা। */
 html[data-theme="dark"] .card.studio input[name=title],
 html[data-theme="dark"] .card.studio textarea,
 html[data-theme="dark"] .card.studio .studio-meta input,
-html[data-theme="dark"] .card.studio .studio-meta select { color: #FFD9E4; }
+html[data-theme="dark"] .card.studio .studio-meta select { color: #FFFFFF; }
 html[data-theme="dark"] .searchbar input[type=search],
 html[data-theme="dark"] .toolbar input[type=search],
-html[data-theme="dark"] .search-box input[type=search] { color: #FFD9E4; }
-html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #C98AA0; }
+html[data-theme="dark"] .search-box input[type=search] { color: #FFFFFF; }
+html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #9A9AA2; }
 html[data-theme="dark"] input[type=text]:focus, html[data-theme="dark"] input[type=password]:focus,
 html[data-theme="dark"] input[type=email]:focus, html[data-theme="dark"] select:focus,
 html[data-theme="dark"] textarea:focus { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(221, 45, 74, .35); }
-html[data-theme="dark"] .join-photo-box { background: #2C1420; border-color: #4A2436; }
-html[data-theme="dark"] .join-photo-box:hover, html[data-theme="dark"] .join-photo-box.drag { background: #2C1420; border-color: var(--rose); }
+html[data-theme="dark"] .join-photo-box { background: #232327; border-color: #3A3A40; }
+html[data-theme="dark"] .join-photo-box:hover, html[data-theme="dark"] .join-photo-box.drag { background: #232327; border-color: var(--rose); }
 /* ডার্ক মোডে সাদা বাক্সগুলোও কালো — নেভের মতো ভাসমান পিল (স্টুডিও স্টিকি),
    লেখার কাগজ, কভার কার্ড, প্রিভিউ ব্যানার, ফাইল ড্রপ, সার্চ বার, পিল, হালকা
    বোতামগুলো — কোনোটাই সাদা হয়ে ভেসে থাকবে না। */
@@ -1681,8 +1681,8 @@ html[data-theme="dark"] .studio-sticky, html[data-theme="dark"] .write-paper,
 html[data-theme="dark"] .cover-field, html[data-theme="dark"] .pv-banner,
 html[data-theme="dark"] .file-drop, html[data-theme="dark"] .searchbar,
 html[data-theme="dark"] .stat-pills span, html[data-theme="dark"] .btn.light,
-html[data-theme="dark"] .btn.danger { background: #2C1420; border-color: #4A2436; }
-html[data-theme="dark"] .file-drop:hover, html[data-theme="dark"] .file-drop.drag { background: #2C1420; border-color: var(--rose); }
+html[data-theme="dark"] .btn.danger { background: #232327; border-color: #3A3A40; }
+html[data-theme="dark"] .file-drop:hover, html[data-theme="dark"] .file-drop.drag { background: #232327; border-color: var(--rose); }
 /* ডার্ক মোডে সব লেখা — গোলাপি লেখা কালো পটে অন্ধকার হয়ে যায়, তাই হালকা
    গোলাপি (#F49CBB) করে দেওয়া হলো: লিংক, শিরোনাম, লেবেল, নেভের লেখা,
    কমেন্টের নাম, প্রিভিউ শিরোনাম — প্রত্যেকটা। বিপদের লাল (#a33) হালকা
@@ -1709,17 +1709,17 @@ html[data-theme="dark"] .genre-chip { color: #F49CBB; }
 html[data-theme="dark"] .genre-chip { background: #1a1a1a; }
 html[data-theme="dark"] .btn.danger, html[data-theme="dark"] .mini-btn.danger,
 html[data-theme="dark"] .char-count.over { color: #ff9d9d; }
-html[data-theme="dark"] .pill-off, html[data-theme="dark"] .w-pill.off { background: #2C1420; border-color: #4A2436; }
+html[data-theme="dark"] .pill-off, html[data-theme="dark"] .w-pill.off { background: #232327; border-color: #3A3A40; }
 html[data-theme="dark"] .dd-opt.sel { background: #211a30; color: #c9a8e8; }
-html[data-theme="dark"] .pv-cta { background: #1a1a1a; border-color: #4A2436; }
+html[data-theme="dark"] .pv-cta { background: #1a1a1a; border-color: #3A3A40; }
 .theme-toggle { border: none; background: transparent; color: var(--her-pink);
   border-radius: 999px; width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0 0 0 8px;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   vertical-align: middle; box-shadow: none; flex: none; }
 .theme-toggle:hover, .theme-toggle:active { background: rgba(136, 13, 30, .12); color: var(--purple); border: none; box-shadow: none; transform: none; }
 .theme-toggle svg { width: 27px; height: 27px; display: block; }
-html[data-theme="dark"] .theme-toggle { color: #F49CBB; background: #2C1420; border: 1px solid #4A2436; }
-html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-toggle:active { border: 1px solid #4A2436; background: rgba(136, 13, 30, .18); }
+html[data-theme="dark"] .theme-toggle { color: #F49CBB; background: #232327; border: 1px solid #3A3A40; }
+html[data-theme="dark"] .theme-toggle:hover, html[data-theme="dark"] .theme-toggle:active { border: 1px solid #3A3A40; background: rgba(255,255,255,.08); }
 /* লগইন — গোলাপি "শ" চিহ্ন, শিরোনাম, ইমেইল, পাসওয়ার্ড, ঢুকুন বোতাম,
    নিচে আবেদনের লিংক — সব এক কার্ডে, কাটা-কাটা নয়। */
 .card.login-card { max-width: 420px; margin: 24px auto; margin-left: auto; margin-right: auto; padding: 8px 20px 24px; }
@@ -2680,26 +2680,22 @@ html[data-theme="dark"] .wc-stat svg { color: #f28bab; }
 }
 .comment .cbubble { box-shadow: 0 1px 3px rgba(221,45,74,.06); }
 /* ——— চিঠি — কাগজের চিঠির মতো: খাম-সাদা কাগজ, ভেতরে চিকন দ্বিতীয়
-   রেখা, গোলাপি মোম-সিল; উত্তরটা নিচে ব্লাশ রঙের উত্তর-স্লিপে। ——— */
+   রেখা। চিঠি একমুখী — উত্তর/চ্যাটের কোনো চিহ্ন নেই। ——— */
 .letter-count { margin-left: auto; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: var(--rose); color: #fff; font-size: .85rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .letter-stack { display: grid; gap: 16px; }
 .letter-paper { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 6px 18px 18px 18px; padding: 18px; box-shadow: 0 10px 28px rgba(221,45,74,.10); }
 .letter-paper::before { content: ""; position: absolute; inset: 6px; border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; pointer-events: none; }
-.letter-seal { position: absolute; top: 14px; right: 14px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--rose-soft), var(--rose) 55%, var(--rose-deep)); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(221,45,74,.35), inset 0 0 0 2px rgba(255,255,255,.28); }
-.letter-seal svg { width: 18px; height: 18px; }
-.letter-head { position: relative; z-index: 1; display: flex; gap: 12px; align-items: center; padding-right: 50px; }
+.letter-head { position: relative; z-index: 1; display: flex; gap: 12px; align-items: center; }
 .letter-head .avatar { flex: none; width: 40px; height: 40px; }
 .letter-who { min-width: 0; }
 .letter-who b { color: var(--rose); }
 .letter-who .meta { display: block; }
 .letter-text { position: relative; z-index: 1; margin: 14px 0 0; font-size: 1rem; line-height: 1.9; color: var(--ink); white-space: pre-wrap; overflow-wrap: break-word; }
 .letter-empty { text-align: center; padding: 30px 18px 26px; background: var(--card); border: 1px dashed var(--line); border-radius: 18px; color: var(--muted); }
-.letter-empty .letter-seal { position: static; margin: 0 auto 10px; }
 .letter-empty p { margin: 0; }
 @media (max-width: 520px) {
   .letter-stack { gap: 12px; }
   .letter-paper { padding: 14px 14px 12px; }
-  .letter-head { padding-right: 48px; }
   .letter-text { font-size: .98rem; }
 }
 .list .cmt { padding: 18px 0; }
@@ -3078,7 +3074,7 @@ button.adm-btn-ghost { font: inherit; cursor: pointer; width: 100%; }
    প্যালেট: #880D1E গাঢ় মেরুন · #DD2D4A মূল · #F26A8D মাঝারি গোলাপি
    · #F49CBB হালকা গোলাপি · #CBEEF3 ফ্যাকাশে আকাশি (খুব কম)।
    গ্লসি গ্লাসমরফিজম: নরম গোলাপি জমিনে সাদা-স্বচ্ছ কার্ড/হেডার/নেভ,
-   নরম বর্ডার, হালকা ছায়া, backdrop blur। ডার্ক: মেরুন-কালো জমিন।
+   নরম বর্ডার, হালকা ছায়া, backdrop blur। ডার্ক: নিরপেক্ষ কালো-ধূসর জমিন, লালচে আভা নয়।
    ============================================================ */
 :root {
   --maroon: #880D1E; --primary: #DD2D4A; --mid: #F26A8D;
@@ -3091,9 +3087,9 @@ button.adm-btn-ghost { font: inherit; cursor: pointer; width: 100%; }
   --glass-strong: rgba(255,255,255,.88); --radius: 18px;
 }
 html[data-theme="dark"] {
-  --blush: #17070D; --blush-2: #22101A; --card: rgba(62,18,32,.55);
-  --glass: rgba(48,13,25,.66); --glass-strong: rgba(62,18,32,.82);
-  --ink: #FFFFFF; --muted: #F49CBB; --line: rgba(244,156,187,.32);
+  --blush: #0D0D0F; --blush-2: #1B1B1E; --card: rgba(38,38,42,.55);
+  --glass: rgba(34,34,38,.66); --glass-strong: rgba(38,38,42,.82);
+  --ink: #FFFFFF; --muted: #C9C9CE; --line: rgba(255,255,255,.14);
   --her-pink: #F49CBB; --rose: #DD2D4A; --rose-soft: #F49CBB;
 }
 body {
@@ -3105,8 +3101,8 @@ body {
 }
 html[data-theme="dark"] body {
   background:
-    radial-gradient(560px 320px at 88% -60px, rgba(136,13,30,.5), transparent 70%),
-    linear-gradient(180deg, #17070D, #1E0A13 55%, #17070D);
+    radial-gradient(560px 320px at 88% -60px, rgba(255,255,255,.05), transparent 70%),
+    linear-gradient(180deg, #0D0D0F, #141416 55%, #0D0D0F);
 }
 a { color: var(--primary); }
 :focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
@@ -3147,7 +3143,7 @@ html[data-theme="dark"] header.site-head h1 { color: #fff; }
   flex-direction: column; gap: 2px; font-size: .78rem; color: var(--maroon);
   border-radius: 14px; position: relative;
 }
-html[data-theme="dark"] .main-nav a, html[data-theme="dark"] .main-nav .nav-profile-btn { color: var(--tint); }
+html[data-theme="dark"] .main-nav a, html[data-theme="dark"] .main-nav .nav-profile-btn { color: #E8E8EA; }
 .main-nav a .lbl-long, .main-nav a .lbl-short { display: block; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .main-nav a .lbl-short { display: none; }
@@ -3184,6 +3180,18 @@ main { padding: 18px 16px calc(96px + env(safe-area-inset-bottom)); }
 .more-item:last-child { border-bottom: none; }
 .more-item:hover, .more-item:active { background: var(--primary); color: #fff; }
 .more-item svg { width: 21px; height: 21px; flex: none; }
+/* আরও শিটের প্রোফাইল ছবি — ছোট গোল অ্যাভাটার; মাপ না বাঁধলে আসল
+   ছবির মাপে পুরো পপআপ ঢেকে যেত। দুই থিম/দুই মাপেই একই। */
+.more-sheet .nav-avatar, .more-sheet .nav-avatar-initial {
+  width: 40px; height: 40px; min-width: 40px; max-width: 40px;
+  max-height: 40px; border-radius: 50%; object-fit: cover; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  overflow: hidden; }
+.more-sheet .nav-avatar { display: block; border: 2px solid var(--tint); }
+.more-sheet .nav-avatar-initial { background: var(--primary); color: #fff;
+  font-weight: 700; }
+.more-sheet img { max-width: 40px; max-height: 40px; object-fit: cover; }
+.more-sheet { max-height: calc(100dvh - 110px); overflow-y: auto; }
 .more-badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px;
   border-radius: 999px; background: var(--maroon); color: #fff; font-size: .78rem;
   font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
@@ -3233,6 +3241,7 @@ html[data-theme="dark"] h3, html[data-theme="dark"] .sec { color: var(--tint); }
 .subsec[hidden], [hidden] { display: none !important; }
 .sec-head { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
 .sec-head h2 { margin: 0; font-size: 1.2rem; }
+.sec-head svg { width: 21px; height: 21px; color: var(--primary); flex: none; }
 .see-all { margin-left: auto; font-weight: 700; color: var(--primary); }
 
 /* ——— হোম: শুধু দরকারি ——— */
@@ -3384,7 +3393,9 @@ html[data-theme="dark"] .pill-on { color: var(--tint); }
   font-size: .82rem; white-space: nowrap; }
 .pill-demo { background: rgba(203,238,243,.6); color: var(--maroon);
   border: 1px solid var(--sky); border-radius: 999px; padding: 1px 11px;
-  font-size: .82rem; white-space: nowrap; }
+  font-size: .82rem; font-weight: 700; white-space: nowrap; }
+html[data-theme="dark"] .pill-demo { background: rgba(203,238,243,.22);
+  color: var(--sky); border-color: rgba(203,238,243,.55); }
 
 /* ——— স্টুডিও: শান্ত, ক্রম ঠিক, নিচে স্টিকি ——— */
 .card.studio { padding: 20px; }
@@ -3420,8 +3431,44 @@ input[type=number], select, textarea {
 html[data-theme="dark"] input[type=text], html[data-theme="dark"] input[type=password],
 html[data-theme="dark"] input[type=email], html[data-theme="dark"] input[type=search],
 html[data-theme="dark"] input[type=number], html[data-theme="dark"] select,
-html[data-theme="dark"] textarea { background: rgba(62,18,32,.72); color: #fff;
-  border-color: rgba(244,156,187,.4); }
+html[data-theme="dark"] textarea { background: rgba(38,38,42,.72); color: #fff;
+  border-color: rgba(255,255,255,.18); }
+
+/* ——— মোবাইল যাচাই (৩৬০–৪৩০px, দুই থিম): কাটা কার্ড/উপচে পড়া লেখা/
+   ঢাকা কনটেন্ট/ছোট ট্যাপ-জায়গা নয় ——— */
+html, body { overflow-x: clip; max-width: 100%; }
+img, video { max-width: 100%; height: auto; }
+/* যেকোনো জায়গায় প্রোফাইল ছবি ছোট গোলই থাকবে — বড়/কাটা নয় */
+.nav-avatar, .nav-avatar-initial { width: 40px; height: 40px;
+  max-width: 40px; max-height: 40px; border-radius: 50%;
+  object-fit: cover; flex: none; overflow: hidden; }
+.avatar { overflow: hidden; }
+.story-cover, .pv-media img { object-fit: cover; }
+main { max-width: 100%; }
+.home-total, .balance-big { overflow-wrap: anywhere; }
+.pending-item { min-height: 56px; }
+.mini-btn { min-height: 44px; display: inline-flex; align-items: center;
+  padding: 6px 8px; }
+.see-all { display: inline-flex; align-items: center; min-height: 44px;
+  padding: 6px 8px; }
+details.balance-detail summary, details.how-earn summary,
+details.policy-detail summary, .trx-details summary { min-height: 44px; }
+.trx-copy { min-height: 44px; }
+.card.studio textarea, .card.studio input { scroll-margin-bottom: 120px; }
+@media (max-width: 520px) {
+  .pending-row { grid-template-columns: repeat(2, 1fr); }
+  .home-total { font-size: 2rem; }
+  .balance-big { font-size: 1.9rem; }
+  .home-essentials { padding: 16px; }
+  .adm-kpi { grid-template-columns: repeat(3, 1fr); }
+  .adm-kpi.ads-kpi3 { grid-template-columns: repeat(3, 1fr); }
+  .studio-foot { flex-wrap: wrap; }
+  .studio-foot .btn-solid { flex: 1 1 160px; min-height: 48px; }
+  .more-sheet { left: 10px; right: 10px; width: auto; }
+  .profile-drop { max-height: 88dvh; }
+  .story-list-row, .writer-row { padding: 11px 12px; }
+  .ad-line { white-space: normal; overflow-wrap: break-word; }
+}
 
 """
 
@@ -3520,11 +3567,6 @@ THEME_JS = """
 })();
 """
 
-# চিঠি আইকন — ইউজারের messaging.svg (দুটো বুদবুদ) — আকৃতি হুবহু,
-# রং শুধু আমাদের প্যালেটে: সামনের বুদবুদ গাঢ় রোজ, পেছনেরটা নরম রোজ।
-LETTER_ICON = ('<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">'
-    '<path d="M15.2 2.4c.75.04 1.4.7 1.5 1.44l.01 5.98c-.12.91-.71 1.5-1.62 1.62l-7.9.02c-.19-.02-.34.03-.46.13l-3.32 4.41c-.41.41-1.01.31-1.14-.26V3.94c.01-.77.7-1.51 1.48-1.54z"/>'
-    '<path opacity=".55" d="M21.6 8.2l-.01 11.85c-.03.83-.79 1.59-1.64 1.51H8.85c-.91.07-1.56-.7-1.72-1.54l-.01-5.86c.13-.89.68-1.46 1.56-1.65l7.96-.01c.19.02.35-.03.48-.14l3.39-4.48c.37-.33.98-.2 1.06.31z"/></svg>')
 
 # প্রোফাইল নেভ — আইকন নয়, সরাসরি ছোট প্রোফাইল ছবি (ইউজারের সিদ্ধান্ত
 # 2026-12-04): নেভে লগইন করা মানুষের ছবির বৃত্ত দেখা যায়; ছবি না
@@ -3831,8 +3873,12 @@ NAV_CHECK = _simple_nav_icon(
 NAV_MORE = _simple_nav_icon(
     '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" '
     'r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>')
-NAV_LETTER = _simple_nav_icon(
-    '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>')
+# চিঠি আইকন — ইউজারের দেওয়া messaging.svg (দুটো বুদবুদ) হুবহু আকৃতি,
+# বদলানো/নতুন করে আঁকা নয়; রং শুধু প্যালেটে (সামনে গাঢ়, পেছনে হালকা)।
+LETTER_ICON = ('<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">'
+    '<path d="M15.2 2.4c.75.04 1.4.7 1.5 1.44l.01 5.98c-.12.91-.71 1.5-1.62 1.62l-7.9.02c-.19-.02-.34.03-.46.13l-3.32 4.41c-.41.41-1.01.31-1.14-.26V3.94c.01-.77.7-1.51 1.48-1.54z"/>'
+    '<path opacity=".55" d="M21.6 8.2l-.01 11.85c-.03.83-.79 1.59-1.64 1.51H8.85c-.91.07-1.56-.7-1.72-1.54l-.01-5.86c.13-.89.68-1.46 1.56-1.65l7.96-.01c.19.02.35-.03.48-.14l3.39-4.48c.37-.33.98-.2 1.06.31z"/></svg>')
+NAV_LETTER = LETTER_ICON
 NAV_PEOPLE = _simple_nav_icon(
     '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/>'
     '<path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.5.8 2.4 2.3 2.8 4.6"/>')
@@ -6648,6 +6694,14 @@ def _writer_mini_card_html(u, data):
     )
 
 
+def _demo_pill(item):
+    """ডেমো জিনিসে ছোট স্পষ্ট "ডেমো" লেবেল — আসল থেকে আলাদা বোঝা যায়।
+    ডেমো মোছা হয় না, আয়েও গোনা হয় না।"""
+    if item.get("demo") or item.get("is_demo"):
+        return ' <span class="pill-demo">ডেমো</span>'
+    return ""
+
+
 def _adm_story_card_html(s, prefix):
     """গল্প সারি — ছোট সমান সারি: কভার, শিরোনাম, লেখক · পর্ব সংখ্যা
     (কাটা নয়, বাংলা সংখ্যা), লেবেলসহ ভিউ/প্রতিক্রিয়া/কমেন্ট।"""
@@ -6664,7 +6718,7 @@ def _adm_story_card_html(s, prefix):
     return (
         f'<article class="story-card story-list-row">{cover_html}'
         f'<span class="story-list-main">'
-        f'<a class="story-list-title" href="/story/{s["id"]}">{escape(s["title"])}</a>'
+        f'<a class="story-list-title" href="/story/{s["id"]}">{escape(s["title"])}{_demo_pill(s)}</a>'
         f'<span class="story-list-meta">{meta}</span></span></article>'
     )
 
@@ -7515,12 +7569,12 @@ def admin_home(data):
                           key=lambda lt: (lt.get("created", ""), lt.get("id", 0)), reverse=True)
     if _all_letters:
         letters_card = ('<section class="card" style="padding:16px">'
-                        '<div class="sec-head"><h2>চিঠি</h2></div>'
+                        '<div class="sec-head">' + LETTER_ICON + '<h2>চিঠি</h2></div>'
                         '<div class="letter-stack">'
                         + _letters_stack_html(data, _all_letters) + '</div></section>')
     else:
         letters_card = ('<section class="card" style="padding:16px">'
-                        '<div class="sec-head"><h2>চিঠি</h2></div>'
+                        '<div class="sec-head">' + LETTER_ICON + '<h2>চিঠি</h2></div>'
                         '<p class="adm-empty">এখনো কোনো চিঠি আসেনি।</p></section>')
     newest = sorted(stories, key=lambda s_: (s_.get("created", ""), s_.get("id", 0)),
                     reverse=True)[:5]
@@ -7849,7 +7903,7 @@ def home():
         if _mine_lt:
             _letters_html = ('<div class="letter-stack">' + _letters_stack_html(data, _mine_lt) + '</div>')
         else:
-            _letters_html = ('<div class="letter-empty"><span class="letter-seal">{LETTER_ICON}</span>'
+            _letters_html = ('<div class="letter-empty">'
                              '<p>এখনো কোনো চিঠি আসেনি</p></div>')
     # হোমে শুধু দরকারি; বাকি অংশ মেনু/অপেক্ষার সারি দিয়ে খোলে।
     _section = _section_arg()
@@ -7879,7 +7933,7 @@ def home():
 
     _letters_sec_inner = (
         '<section class="card" style="padding:16px">'
-        '<div class="sec-head"><h2>চিঠি</h2></div>'
+        '<div class="sec-head">' + LETTER_ICON + '<h2>চিঠি</h2></div>'
         + (_letters_html or '<p class="adm-empty">এখনো কোনো চিঠি আসেনি।</p>')
         + '</section>')
     _notices_sec_inner = (
@@ -7950,7 +8004,7 @@ def manage_stories():
             return (
                 f'<div class="story-item story-list-row" data-story-title="{escape(s["title"])}">'
                 f'{row_cover}<span class="story-list-main">'
-                f'<a class="story-list-title" href="/story/{s["id"]}">{escape(s["title"])}</a>'
+                f'<a class="story-list-title" href="/story/{s["id"]}">{escape(s["title"])}{_demo_pill(s)}</a>'
                 f'<span class="story-list-meta">{meta}</span></span>'
                 f'<span class="row-actions">{edit_link}'
                 f'<form method="post" action="/story/{s["id"]}/delete" '
@@ -8209,7 +8263,6 @@ def _letters_stack_html(data, letters, show_story=True):
             story_chip = (f'<a class="letter-story" href="/story/{s["id"]}">'
                           f'{escape(s.get("title", ""))}</a>')
         rows += (f'<article class="letter-paper">'
-                 f'<span class="letter-seal">{LETTER_ICON}</span>'
                  f'<div class="letter-head">{commenter_avatar(lt.get("reader_name", ""))}'
                  f'<div class="letter-who"><b>{escape(lt.get("reader_name", "পাঠক"))}</b>'
                  f'<span class="meta">{escape(lt.get("created", ""))}</span></div></div>'
@@ -8255,11 +8308,11 @@ def story_detail(story_id):
         [lt for lt in data.get("letters", []) if lt.get("story_id") == s["id"]],
         key=lambda lt: (lt.get("created", ""), lt.get("id", 0)), reverse=True)
     if my_letters:
-        letters_html = (f'<div class="sec"><span>চিঠি</span><span class="letter-count">{bn_num(len(my_letters))}</span></div>'
+        letters_html = (f'<div class="sec">{LETTER_ICON}<span>চিঠি</span><span class="letter-count">{bn_num(len(my_letters))}</span></div>'
                         '<div class="letter-stack">' + _letters_stack_html(data, my_letters, show_story=False) + '</div>')
     else:
-        letters_html = ('<div class="sec"><span>চিঠি</span></div>'
-                        f'<div class="letter-empty"><span class="letter-seal">{LETTER_ICON}</span>'
+        letters_html = ('<div class="sec">' + LETTER_ICON + '<span>চিঠি</span></div>'
+                        '<div class="letter-empty">'
                         '<p>এখনো কোনো চিঠি আসেনি</p></div>')
     _me_name, _me_role = _commenter_role(s)
     _me_photo = ""
@@ -9026,8 +9079,8 @@ def ads_page():
             _bthumb = (f'<img class="ad-thumb" src="{escape(cloudinary_thumb(b["image_url"], 200))}" alt="" loading="lazy">'
                        if b.get("image_url") else '<span class="ad-thumb"></span>')
             booking_rows += (f'<details class="ad-item"><summary>{_bthumb}'
-                             f'<span class="ad-line">{escape(b["title"])}</span></summary>'
-                             + _ad_card_html(media, b["title"], b.get("text", ""), b.get("link", ""), "", meta, actions, tag="বিজ্ঞাপন", preview=True)
+                             f'<span class="ad-line">{escape(b["title"])}</span>{_demo_pill(b)}</summary>'
+                             + _ad_card_html(media, b["title"], b.get("text", ""), b.get("link", ""), _demo_pill(b), meta, actions, tag="বিজ্ঞাপন", preview=True)
                              + '</details>')
     house = (data.get("settings", {}).get("house_banner") or {})
     house_img = (house.get("image_url") or "").strip()
