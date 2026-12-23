@@ -3532,6 +3532,64 @@ html[data-theme="dark"] .pd-opt svg { color: #E8E8EA; }
     background: var(--tint); }
 }
 
+/* ——— ব্যাচ ৩ (নূরের ছবি-রিভিউ): কার্ডের ভেতর কার্ড নয়, ফাঁকা ঢাল
+   কম, আরও শিট পরিপাটি, চিঠি পাতলা লাইনের তালিকা, ডার্ক নিরপেক্ষ ——— */
+html { background: #FFF7F9; }
+html[data-theme="dark"] { background: #0D0D0F; }
+body { min-height: 100dvh; background:
+  radial-gradient(420px 220px at 92% -80px, rgba(203,238,243,.35), transparent 70%),
+  radial-gradient(480px 260px at -140px 0, rgba(244,156,187,.22), transparent 70%),
+  linear-gradient(180deg, #FFF7F9, #FDF2F5 40%, #FFF7F9); }
+html[data-theme="dark"] body { background:
+  radial-gradient(420px 220px at 92% -80px, rgba(255,255,255,.04), transparent 70%),
+  linear-gradient(180deg, #101012, #0D0D0F 45%, #0D0D0F); }
+.home-essentials { padding: 18px; }
+.home-stats-row { gap: 0; border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line); padding: 10px 0; margin-top: 14px; }
+.home-stat { background: none; border-radius: 0; padding: 2px 4px; }
+.home-stat + .home-stat { border-left: 1px solid var(--line); }
+.pending-row { margin-top: 10px; }
+.pending-item { background: none; border: none; border-radius: 12px; }
+.pending-item:hover, .pending-item:active { background: rgba(244,156,187,.18); }
+html[data-theme="dark"] .pending-item:hover,
+html[data-theme="dark"] .pending-item:active { background: rgba(255,255,255,.07); }
+.demo-strip { background: rgba(203,238,243,.16); }
+.more-sheet { bottom: calc(70px + env(safe-area-inset-bottom)); padding: 6px;
+  height: auto; }
+.more-item { justify-content: flex-start; text-align: left; min-height: 52px;
+  padding: 8px 12px; }
+.more-item svg { width: 22px; height: 22px; margin: 0 3px; }
+.more-sheet .nav-avatar, .more-sheet .nav-avatar-initial {
+  width: 28px; height: 28px; min-width: 28px; max-width: 28px;
+  max-height: 28px; }
+.more-sheet img { max-width: 28px; max-height: 28px; }
+.letters-sec { padding: 4px 2px; }
+.letter-stack { gap: 0; }
+.letter-paper { background: none; border: none;
+  border-bottom: 1px solid var(--line); border-radius: 0;
+  box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  padding: 16px 2px; }
+.letter-paper::before { display: none; }
+.letter-paper:last-child { border-bottom: none; }
+.letter-empty { background: none; border: none;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  border-radius: 0; }
+.letter-story { background: rgba(244,156,187,.18); }
+html[data-theme="dark"] .letter-story { background: rgba(255,255,255,.07);
+  color: var(--tint); }
+html[data-theme="dark"] .home-stat { background: none; }
+html[data-theme="dark"] .main-nav { background: rgba(28,28,31,.88);
+  border-color: rgba(255,255,255,.14); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+html[data-theme="dark"] .pending-item { color: #fff; }
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder,
+html[data-theme="dark"] .search-box input[type=search]::placeholder,
+html[data-theme="dark"] .writers-toolbar .search-box input::placeholder {
+  color: #B9B9BF; opacity: 1; }
+html[data-theme="dark"] .search-box { background: rgba(38,38,42,.72);
+  border-color: rgba(255,255,255,.18); }
+html[data-theme="dark"] .search-box svg { color: #E8E8EA; }
+
 """
 
 def _icon(paths, size=15):
@@ -6796,7 +6854,7 @@ def _demo_strip_html(data, own_author=None):
                      '<span class="story-list-main"><a class="story-list-title" href="/ads">'
                      + str(escape(b.get("title", "") or b.get("name", ""))) + '</a>'
                      '<span class="story-list-meta">বুকিং <span class="pill-demo">ডেমো</span> '
-                     + str(escape(b.get("created", ""))) + '</span></span></article>')
+                     + str(bn_num(escape(b.get("created", "")))) + '</span></span></article>')
     for st in data.get("stories", []):
         if st.get("demo") or st.get("is_demo"):
             if own_author is not None and _norm_name(st.get("author")) != _norm_name(own_author):
@@ -6825,7 +6883,7 @@ def _adm_story_card_html(s, prefix):
     return (
         f'<article class="story-card story-list-row">{cover_html}'
         f'<span class="story-list-main">'
-        f'<a class="story-list-title" href="/story/{s["id"]}">{escape(s["title"])}{_demo_pill(s)}</a>'
+        f'<a class="story-list-title" href="/story/{s["id"]}">{bn_num(escape(s["title"]))}{_demo_pill(s)}</a>'
         f'<span class="story-list-meta">{meta}</span></span></article>'
     )
 
@@ -6857,7 +6915,7 @@ def _adm_ad_card_html(a):
         + '<a class="story-list-title" href="/ads">'
         + str(escape(a.get("title", ""))) + '</a>'
         + f'<span class="story-list-meta"><span class="{pill_cls}">{status}</span>{demo} '
-        + str(escape(a.get("created", ""))) + '</span></span></article>'
+        + str(bn_num(escape(a.get("created", "")))) + '</span></span></article>'
     )
 
 
@@ -7041,7 +7099,7 @@ def writer_profile(user_id):
                 f'<div class="cbody"><div class="cbubble">'
                 f'<b>{escape(cname)}</b>'
                 f'{comment_badge(crole, author_gender)} '
-                f'<span class="meta">{escape(c.get("created", ""))}</span>'
+                f'<span class="meta">{bn_num(escape(c.get("created", "")))}</span>'
                 f'<p>{escape(c.get("text", ""))}</p></div></div></div></div>')
         if cmts:
             cmt_html += (f'<p><a href="/story/{s2["id"]}">সব কমেন্ট দেখুন '
@@ -7050,9 +7108,9 @@ def writer_profile(user_id):
             f'<article class="card feed-post">'
             f'<div class="pv-feedhead">{_writer_card_photo_html(u) if u.get("photo") else avatar(name)}'
             f'<div class="pv-who"><b>{escape(name)}</b>'
-            f'<span>{escape(s2.get("created", ""))}</span></div></div>'
+            f'<span>{bn_num(escape(s2.get("created", "")))}</span></div></div>'
             f'{cover}'
-            f'<h3><a href="/story/{s2["id"]}">{escape(s2.get("title", ""))}</a></h3>'
+            f'<h3><a href="/story/{s2["id"]}">{bn_num(escape(s2.get("title", "")))}</a></h3>'
             f'<p><span class="badge">{escape(s2.get("genre", ""))}</span> '
             f'<span class="meta">পর্ব {bn_num(len(chapters))} • '
             f'ভিউ {bn_num(s2.get("views", 0))} • প্রতিক্রিয়া {bn_num(_total_reactions(s2))} • '
@@ -7425,7 +7483,7 @@ def _withdrawals_card_html(data):
             f'<div class="adm-row">{avatar_cm(w.get("writer_name", ""))}'
             f'<span class="er-body">'
             f'<span class="er-name">{escape(w.get("writer_name", ""))} · {_taka2(avail)}</span>'
-            f'<span class="er-meta">বিকাশ {escape(w.get("bkash", ""))} · {escape(w.get("created", ""))} · '
+            f'<span class="er-meta">বিকাশ {escape(w.get("bkash", ""))} · {bn_num(escape(w.get("created", "")))} · '
             f'{"দেওয়ার সময় হয়েছে" if due else "এখনো ৳৫০০ হয়নি"}</span>'
             f'</span>'
             + (f'<form method="post" action="/withdrawals/{w.get("id", 0)}/pay" class="wd-pay">'
@@ -7439,7 +7497,7 @@ def _withdrawals_card_html(data):
             f'<div class="adm-row">{avatar_cm(w.get("writer_name", ""))}'
             f'<span class="er-body">'
             f'<span class="er-name">{escape(w.get("writer_name", ""))} · {_taka2(w.get("amount", 0))}</span>'
-            f'<span class="er-meta">TrxID {escape(w.get("trxid", ""))} · {escape(w.get("paid_at", ""))} · {escape(w.get("paid_by", ""))}</span>'
+            f'<span class="er-meta">TrxID {escape(w.get("trxid", ""))} · {bn_num(escape(w.get("paid_at", "")))} · {escape(w.get("paid_by", ""))}</span>'
             f'</span></div>'
         )
     return (
@@ -7508,7 +7566,7 @@ def _love_row_html(d, who_html):
     return (
         f'<div class="love-row">{avatar_cm(d.get("donor_name", ""))}'
         f'<span class="love-main"><span class="love-who">{who_html}</span>'
-        f'<span class="love-date">{escape(d.get("created", ""))}{proof}</span>'
+        f'<span class="love-date">{bn_num(escape(d.get("created", "")))}{proof}</span>'
         f'{trx_html}</span>'
         f'<span class="love-amt"><b>{_taka2(d.get("amount", 0))}</b>{mark}</span></div>'
     )
@@ -7547,7 +7605,7 @@ def admin_home(data):
         app_rows += (
             f'<details class="approve-row"><summary>{cover}'
             f'<span class="approve-main"><span class="approve-title">{escape(a.get("name", ""))}</span>'
-            f'<span class="approve-meta">{escape((role + " · ") if role else "")}{escape(a.get("created", ""))}</span></span></summary>'
+            f'<span class="approve-meta">{escape((role + " · ") if role else "")}{bn_num(escape(a.get("created", "")))}</span></span></summary>'
             f'<div class="approve-body">'
             f'<p class="meta">{escape(a.get("username", ""))} · {escape(a.get("mobile", ""))}</p>'
             f'{samples}'
@@ -7571,7 +7629,7 @@ def admin_home(data):
         bk_rows += (
             f'<details class="approve-row"><summary>{cover}'
             f'<span class="approve-main"><span class="approve-title">{escape(b.get("title", "") or b.get("name", ""))}</span>'
-            f'<span class="approve-meta">{escape(b.get("name", ""))} · {escape(b.get("created", ""))}</span></span></summary>'
+            f'<span class="approve-meta">{escape(b.get("name", ""))} · {bn_num(escape(b.get("created", "")))}</span></span></summary>'
             f'<div class="approve-body"><p>{escape(b.get("text", ""))}</p>'
             f'<p class="meta">{escape(_ad_pay_line(b))}</p>'
             f'<div class="approve-actions">'
@@ -7685,12 +7743,12 @@ def admin_home(data):
     _all_letters = sorted(data.get("letters", []),
                           key=lambda lt: (lt.get("created", ""), lt.get("id", 0)), reverse=True)
     if _all_letters:
-        letters_card = ('<section class="card" style="padding:16px">'
+        letters_card = ('<section class="letters-sec">'
                         '<div class="sec-head">' + LETTER_ICON + '<h2>চিঠি</h2></div>'
                         '<div class="letter-stack">'
                         + _letters_stack_html(data, _all_letters) + '</div></section>')
     else:
-        letters_card = ('<section class="card" style="padding:16px">'
+        letters_card = ('<section class="letters-sec">'
                         '<div class="sec-head">' + LETTER_ICON + '<h2>চিঠি</h2></div>'
                         '<p class="adm-empty">এখনো কোনো চিঠি আসেনি।</p></section>')
     newest = sorted(stories, key=lambda s_: (s_.get("created", ""), s_.get("id", 0)),
@@ -7725,7 +7783,7 @@ def admin_home(data):
                   if (w.get("status") or "pending") == "pending")
     essentials = _home_essentials_html(
         total, tot_views, tot_likes, tot_cmts, len(stories), tot_ch, [
-            _pending_item("/?section=approve", NAV_CHECK, "অনুমোদন", len(apps)),
+            _pending_item("/?section=love", _heart(True), "ভালোবাসা", len(_dn_all)),
             _pending_item("/?section=withdraw", NAV_COIN, "টাকা তোলা", wd_pend),
             _pending_item("/?section=letters", NAV_LETTER, "চিঠি", len(_all_letters)),
             _pending_item("/ads", NAV_ADS, "বিজ্ঞাপন বুকিং", len(bookings)),
@@ -7840,9 +7898,9 @@ def home():
             f'<div class="pv-feedhead">{_head_photo}'
             f'<div class="pv-who"><span class="wh-who-name"><b>{escape(me or (s.get("author") or ""))}</b>'
             f'{VERIFIED_BADGE_SVG}</span>'
-            f'<span>{escape(s.get("created", ""))}</span></div></div>'
+            f'<span>{bn_num(escape(s.get("created", "")))}</span></div></div>'
             f'{_cover}'
-            f'<h3><a href="/story/{s["id"]}">{escape(s.get("title", ""))}</a>{_demo_pill(s)}</h3>'
+            f'<h3><a href="/story/{s["id"]}">{bn_num(escape(s.get("title", "")))}</a>{_demo_pill(s)}</h3>'
             f'{_text_html}'
             + _card_footer(s)
             + _comments_html
@@ -7950,7 +8008,7 @@ def home():
                          if n.get("story_id") else "")
                 _rows += (f'<div class="cmt"><div class="comment"><div class="cbody"><div class="cbubble">'
                           f'<b>{escape(_label)}</b> '
-                          f'<span class="meta">{escape(n.get("created", ""))}</span>'
+                          f'<span class="meta">{bn_num(escape(n.get("created", "")))}</span>'
                           f'<p>{escape(n.get("text", ""))}</p>{_link}</div></div></div></div>')
             _notices_html = ('<div class="card list">' + _rows + '</div>')
             _changed = False
@@ -7982,7 +8040,7 @@ def home():
                 f'<div class="don-row-body">'
                 f'<div class="don-row-top"><b>{escape(d.get("donor_name", ""))}</b>'
                 f'<span class="don-amt">{_taka2(d.get("amount", 0))}</span></div>'
-                f'<div class="don-row-meta">{escape(d.get("created", ""))}</div>'
+                f'<div class="don-row-meta">{bn_num(escape(d.get("created", "")))}</div>'
                 f'<details class="trx-details"><summary>বিবরণ</summary>'
                 f'<button type="button" class="trx-copy" data-copy="{escape(d.get("trxid", ""))}">TrxID {escape(d.get("trxid", ""))} · কপি করুন</button>'
                 f'<span class="meta"> {escape(d.get("sender_mobile", ""))}</span></details>'
@@ -8050,7 +8108,7 @@ def home():
         return f'<div class="subsec" data-subsec="{name}"{hidden}>{inner}</div>'
 
     _letters_sec_inner = (
-        '<section class="card" style="padding:16px">'
+        '<section class="letters-sec">'
         '<div class="sec-head">' + LETTER_ICON + '<h2>চিঠি</h2></div>'
         + (_letters_html or '<p class="adm-empty">এখনো কোনো চিঠি আসেনি।</p>')
         + '</section>')
@@ -8129,7 +8187,7 @@ def manage_stories():
             return (
                 f'<div class="story-item story-list-row" data-story-title="{escape(s["title"])}">'
                 f'{row_cover}<span class="story-list-main">'
-                f'<a class="story-list-title" href="/story/{s["id"]}">{escape(s["title"])}{_demo_pill(s)}</a>'
+                f'<a class="story-list-title" href="/story/{s["id"]}">{bn_num(escape(s["title"]))}{_demo_pill(s)}</a>'
                 f'<span class="story-list-meta">{meta}</span></span>'
                 f'<span class="row-actions">{edit_link}{delete_form}</span></div>'
             )
@@ -8328,7 +8386,7 @@ def _comments_thread_html(s, data, author_gender, feed=False):
                 f'<div class="reply">{commenter_avatar(r.get("name", ""), rrole, _comment_photo(r, s, data))}'
                 f'<div class="cbody"><div class="cbubble">'
                 f'<b>{escape(rname)}</b>{comment_badge(rrole, author_gender)} '
-                f'<span class="meta">{escape(r.get("created", ""))}</span>'
+                f'<span class="meta">{bn_num(escape(r.get("created", "")))}</span>'
                 f'<p>{escape(r["text"])}</p></div>'
                 f'<div class="c-actions">'
                 f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply/{ridx}/like">'
@@ -8346,7 +8404,7 @@ def _comments_thread_html(s, data, author_gender, feed=False):
             f'<div class="cmt" id="{_cid(idx)}"><div class="comment">{commenter_avatar(c.get("name", ""), crole, _comment_photo(c, s, data))}'
             f'<div class="cbody"><div class="cbubble">'
             f'<b>{escape(cname)}</b>{comment_badge(crole, author_gender)} '
-            f'<span class="meta">{escape(c.get("created", ""))}</span>'
+            f'<span class="meta">{bn_num(escape(c.get("created", "")))}</span>'
             f'<p>{escape(c["text"])}</p></div>'
             f'<div class="c-actions">'
             f'<form method="post" action="/story/{s["id"]}/comment/{idx}/like">'
@@ -8382,11 +8440,11 @@ def _letters_stack_html(data, letters, show_story=True):
         story_chip = ""
         if show_story and s:
             story_chip = (f'<a class="letter-story" href="/story/{s["id"]}">'
-                          f'{escape(s.get("title", ""))}</a>')
+                          f'{bn_num(escape(s.get("title", "")))}</a>')
         rows += (f'<article class="letter-paper">'
                  f'<div class="letter-head">{commenter_avatar(lt.get("reader_name", ""))}'
                  f'<div class="letter-who"><b>{escape(lt.get("reader_name", "পাঠক"))}</b>'
-                 f'<span class="meta">{escape(lt.get("created", ""))}</span></div></div>'
+                 f'<span class="meta">{bn_num(escape(lt.get("created", "")))}</span></div></div>'
                  f'{story_chip}'
                  f'<p class="letter-text">{escape(lt.get("text", ""))}</p></article>')
     return rows
@@ -8407,9 +8465,9 @@ def story_detail(story_id):
     chapters_html = ""
     for ch in s.get("chapters", []):
         chapters_html += (
-            f'<div class="card read"><h3>{escape(ch["title"])}</h3>'
+            f'<div class="card read"><h3>{bn_num(escape(ch["title"]))}</h3>'
             f'{_story_html(ch["text"])}'
-            f'<p class="meta">{escape(ch.get("created", ""))}</p></div>'
+            f'<p class="meta">{bn_num(escape(ch.get("created", "")))}</p></div>'
         )
     if not chapters_html:
         chapters_html = '<p class="empty">এখনো কোনো পর্ব নেই।</p>'
@@ -8452,10 +8510,10 @@ def story_detail(story_id):
 </div>
 """
     body = f"""
-<h2>{escape(s["title"])}</h2>
+<h2>{bn_num(escape(s["title"]))}</h2>
 {detail_cover}
 <p><span class="badge">{escape(s.get("genre", ""))}</span>
-<span class="meta">{escape(s.get("author", ""))} • {escape(s.get("created", ""))}</span></p>
+<span class="meta">{escape(s.get("author", ""))} • {bn_num(escape(s.get("created", "")))}</span></p>
 {reaction_row(s)}
 <div class="btn-row">
 <a class="btn-solid" href="/story/{s["id"]}/chapter">＋ নতুন পর্ব</a>
@@ -9146,7 +9204,7 @@ def ads_page():
                 media = (f'<video src="{escape(a["video_url"])}" controls preload="metadata"></video>')
             elif a.get("image_url"):
                 media = f'<img src="{escape(cloudinary_thumb(a["image_url"], 800))}" alt="">'
-            meta = escape(a.get("created", ""))
+            meta = bn_num(escape(a.get("created", "")))
             actions = f"""
 <form method="post" action="/ads/{a["id"]}/toggle" style="display:inline">
   <button type="submit" class="btn light">{"বন্ধ করুন" if a.get("active") else "চালু করুন"}</button>
@@ -9180,7 +9238,7 @@ def ads_page():
                 media = (f'<video src="{escape(b["video_url"])}" controls preload="metadata"></video>')
             elif b.get("image_url"):
                 media = f'<img src="{escape(cloudinary_thumb(b["image_url"], 800))}" alt="">'
-            meta = (f'{escape(b.get("name", ""))} • {escape(b.get("mobile", ""))} • {escape(b.get("created", ""))}'
+            meta = (f'{escape(b.get("name", ""))} • {escape(b.get("mobile", ""))} • {bn_num(escape(b.get("created", "")))}'
                     f'<br>{escape(_ad_pay_line(b))}')
             actions = f"""
 <form method="post" action="/ads/bookings/{b["id"]}/approve" style="display:inline">
