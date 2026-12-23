@@ -3590,6 +3590,31 @@ html[data-theme="dark"] .search-box { background: rgba(38,38,42,.72);
   border-color: rgba(255,255,255,.18); }
 html[data-theme="dark"] .search-box svg { color: #E8E8EA; }
 
+/* ——— ব্যাচ ৪ (নূরের ছবি-রিভিউ): ছাপা/PDF-এও ডেস্কটপ সাইডবার,
+   হেডার/ট্যাব ওভারল্যাপ নয়, আরও বোতাম পাশেরগুলোর মতোই ———
+   স্ক্রিনশট PDF Letter মাপে ছাপা হয় (~৭০০px), তাই 900px ব্রেকপয়েন্টে
+   পড়ে মোবাইল নিচের বার দেখাত, sticky হেডার ট্যাবের ওপর উঠত, fixed
+   নেভ পরের পাতায় সাদা ফাঁকা পিল হতো। ছাপায় ডেস্কটপ সাজ জোর করে। */
+.main-nav .nav-more-btn { background: transparent; box-shadow: none;
+  border: none; border-radius: 14px; height: 50px; }
+.demo-sep { border-top: 1px dashed var(--tint); margin: 16px 0 6px; }
+.earn-inner-tabs { position: relative; z-index: 1; }
+@media print {
+  header.site-head { position: static; }
+  body { min-height: auto; }
+  .main-nav { position: absolute; left: 14px; right: auto; top: 84px;
+    bottom: auto; width: 104px; height: auto; flex-direction: column;
+    padding: 10px 8px; border-radius: 22px; border: 1px solid var(--line);
+    transform: none; }
+  .main-nav a, .main-nav .nav-profile-btn { flex: none; width: 100%;
+    height: 58px; }
+  .main-nav .nav-desktop-only { display: flex !important; }
+  .main-nav .nav-more-btn { display: none !important; }
+  main { padding-left: 140px; padding-bottom: 24px; }
+  .more-sheet, .toasts { display: none !important; }
+  .profile-drop { position: absolute; }
+}
+
 """
 
 def _icon(paths, size=15):
@@ -6847,27 +6872,26 @@ def _demo_strip_html(data, own_author=None):
     rows = ""
     for a in data.get("ads", []):
         if a.get("demo"):
-            rows += _adm_ad_card_html(a)
+            rows += _adm_ad_card_html(a, show_demo=False)
     for b in data.get("ad_bookings", []):
         if b.get("demo") and (b.get("status") or "pending") == "pending":
             rows += ('<article class="story-card story-list-row"><span class="ad-thumb"></span>'
                      '<span class="story-list-main"><a class="story-list-title" href="/ads">'
                      + str(escape(b.get("title", "") or b.get("name", ""))) + '</a>'
-                     '<span class="story-list-meta">বুকিং <span class="pill-demo">ডেমো</span> '
+                     '<span class="story-list-meta">বুকিং '
                      + str(bn_num(escape(b.get("created", "")))) + '</span></span></article>')
     for st in data.get("stories", []):
         if st.get("demo") or st.get("is_demo"):
             if own_author is not None and _norm_name(st.get("author")) != _norm_name(own_author):
                 continue
-            rows += _adm_story_card_html(st, "demo")
+            rows += _adm_story_card_html(st, "demo", show_demo=False)
     if not rows:
         return ""
     return ('<section class="card demo-strip" data-demo-strip>'
-            '<div class="sec-head"><h2>ডেমো</h2>'
-            '<span class="pill-demo">ডেমো</span></div>' + rows + '</section>')
+            '<div class="sec-head"><h2>ডেমো</h2></div>' + rows + '</section>')
 
 
-def _adm_story_card_html(s, prefix):
+def _adm_story_card_html(s, prefix, show_demo=True):
     """গল্প সারি — ছোট সমান সারি: কভার, শিরোনাম, লেখক · পর্ব সংখ্যা
     (কাটা নয়, বাংলা সংখ্যা), লেবেলসহ ভিউ/প্রতিক্রিয়া/কমেন্ট।"""
     cv = story_cover(s)
@@ -6883,7 +6907,7 @@ def _adm_story_card_html(s, prefix):
     return (
         f'<article class="story-card story-list-row">{cover_html}'
         f'<span class="story-list-main">'
-        f'<a class="story-list-title" href="/story/{s["id"]}">{bn_num(escape(s["title"]))}{_demo_pill(s)}</a>'
+        f'<a class="story-list-title" href="/story/{s["id"]}">{bn_num(escape(s["title"]))}{_demo_pill(s) if show_demo else ""}</a>'
         f'<span class="story-list-meta">{meta}</span></span></article>'
     )
 
@@ -6897,7 +6921,7 @@ def _ad_status_label(a, today=None):
     return "বন্ধ"
 
 
-def _adm_ad_card_html(a):
+def _adm_ad_card_html(a, show_demo=True):
     """চলমান বিজ্ঞাপনের ছোট সারি — ছবি + এক লাইন + আসল অবস্থা।"""
     img = (a.get("image_url") or "").strip()
     if img:
@@ -6907,7 +6931,7 @@ def _adm_ad_card_html(a):
         media_html = '<span class="ad-thumb"></span>'
     status = _ad_status_label(a)
     pill_cls = "pill-on" if status == "চালু" else "pill-off"
-    demo = ' <span class="pill-demo">ডেমো</span>' if a.get("demo") else ""
+    demo = ' <span class="pill-demo">ডেমো</span>' if (show_demo and a.get("demo")) else ""
     return (
         '<article class="story-card story-list-row">'
         + media_html
@@ -7687,7 +7711,7 @@ def admin_home(data):
                  if a.get("demo") and a.get("id") not in _live_ids]
     _demo_block = ""
     if _demo_ads:
-        _demo_block = ('<div class="demo-sep"><span class="pill-demo">ডেমো</span></div>'
+        _demo_block = ('<div class="demo-sep" aria-hidden="true"></div>'
                        + "".join(_adm_ad_card_html(a) for a in _demo_ads))
     ads_block = ('<div class="sec-head" style="margin-top:20px"><h2>চলমান বিজ্ঞাপন</h2>'
                  f'<a class="see-all" href="/ads">সব দেখুন</a></div>'
