@@ -3833,6 +3833,100 @@ html[data-theme="dark"] .react-picker button[data-react-pick="like"]:hover { col
 }
 html[data-theme="dark"] .mini-btn.on { color: #CBEEF3; }
 
+/* ——— ব্যাচ ২২ (নূর): ডবল কার্ড নয় — এক স্তরেই। বাইরের অংশ কার্ড
+   থাকলে ভেতরের সারি শুধু পাতলা লাইনে আলাদা; ভেতরে আবার
+   জমিন/বর্ডার/ছায়া/গোল কোণা নয়। লেখক তালিকা নতুন করে
+   মিনিমাল: একটাই নরম পৃষ্ঠ, লাইন-সারি। স্টুডিও শান্ত। ——— */
+.adm-sec .story-card, .adm-sec .writer-card, .card .story-card,
+.card .writer-card, .earn-card .story-card, .demo-strip .writer-card,
+.adm-card .story-card, .adm-card .writer-card {
+  background: transparent; border: none; border-bottom: 1px solid var(--line);
+  border-radius: 0; box-shadow: none; backdrop-filter: none;
+  -webkit-backdrop-filter: none; margin: 0; padding: 12px 2px; }
+.adm-sec .story-card:last-child, .adm-sec .writer-card:last-child,
+.card .story-card:last-child, .earn-card .story-card:last-child {
+  border-bottom: none; }
+.home-essentials .home-stat, .home-essentials .pending-item {
+  background: none; border: none; box-shadow: none; }
+.earn-inner-tabs, .story-toggle { background: none; border: none;
+  border-bottom: 1px solid var(--line); border-radius: 0;
+  box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  padding: 0 0 8px; }
+.search-box input[type=search] { background: transparent !important;
+  border: none !important; box-shadow: none !important; border-radius: 0; }
+.comment .cbubble, .cbox-body { background: none; border: none;
+  border-radius: 0; padding: 2px 0; box-shadow: none; }
+details.ad-item { background: none; border: none; box-shadow: none; }
+.adm-sec details.ad-item > summary { background: none; border: none;
+  border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+.letter-paper .letter-story { background: none; border: none; padding: 0; }
+
+/* লেখক তালিকা — একটাই পৃষ্ঠ, ভেতরে লাইন-সারি */
+.writer-grid { display: block; margin-top: 14px; padding: 4px 16px;
+  background: var(--glass); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: 0 8px 26px rgba(136,13,30,.08);
+  backdrop-filter: blur(12px) saturate(1.25);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25); }
+.writer-grid .writer-row { background: transparent; border: none;
+  border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  margin: 0; padding: 14px 2px; gap: 14px; }
+.writer-grid .writer-row:last-of-type { border-bottom: none; }
+.writer-row .wc-photo { width: 54px; height: 54px; border: none;
+  border-radius: 50%; box-shadow: 0 0 0 2px var(--tint); }
+.writer-row .wc-photo img, .writer-row .wc-photo-fallback {
+  width: 54px; height: 54px; }
+.writer-name-line { font-size: 1.05rem; }
+.writer-counts { display: block; margin-top: 2px; }
+.writer-edit { width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(244,156,187,.18); }
+.writer-edit svg { width: 18px; height: 18px; }
+html[data-theme="dark"] .writer-edit { background: rgba(255,255,255,.07); }
+.writers-toolbar { margin: 14px 0 0; }
+.wsearch .search-box { box-shadow: none; background: rgba(244,156,187,.16);
+  border-color: transparent; padding: 4px 16px; }
+html[data-theme="dark"] .wsearch .search-box {
+  background: rgba(255,255,255,.07); border-color: transparent; }
+
+/* স্টুডিও — শান্ত, সহজ: শিরোনাম বড়, ধরন/পর্ব এক সারিতে
+   আন্ডারলাইন, লেখা খোলা জায়গায়, কভার পাতলা ড্যাশ, প্রিভিউ
+   কার্ড নয় লাইন-অংশ, নিচের বার কার্ড নয়। */
+.card.studio { background: transparent; border: none; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  padding: 2px; max-width: 640px; }
+.card.studio label { margin: 18px 0 2px; font-size: .82rem; }
+.card.studio input[name=title] { font-size: 1.7rem; padding: 8px 2px 10px; }
+.card.studio .studio-meta { display: grid; grid-template-columns: 1fr 1fr;
+  gap: 0 18px; }
+.card.studio select[name=genre], .card.studio input[name=chapter_title] {
+  width: 100%; border: none; border-bottom: 1px solid var(--line);
+  border-radius: 0; background-color: transparent; box-shadow: none;
+  padding: 9px 2px; font: inherit; color: var(--ink); }
+.card.studio select[name=genre]:focus,
+.card.studio input[name=chapter_title]:focus { outline: none;
+  box-shadow: none; border-bottom-color: var(--primary); }
+.card.studio textarea { min-height: 38dvh; line-height: 1.95;
+  font-size: 1.06rem; padding: 10px 2px; }
+.studio-cover-preview { margin-top: 8px; gap: 10px; }
+.card.studio .file-drop { border: 1px dashed var(--tint); background: none;
+  border-radius: 16px; box-shadow: none; padding: 16px 12px; }
+.card.studio .cv-preview { background: none; border: none;
+  border-top: 1px solid var(--line); border-radius: 0; box-shadow: none;
+  padding: 12px 2px 2px; }
+.studio-foot { background: rgba(255,250,251,.92); border: none;
+  border-top: 1px solid var(--line); border-radius: 0; box-shadow: none;
+  padding: 10px 2px calc(8px + env(safe-area-inset-bottom));
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+html[data-theme="dark"] .studio-foot { background: rgba(16,16,18,.92); }
+.studio-foot .btn-solid { border-radius: 999px; min-height: 50px; }
+.card.studio .dd > button, .card.studio .dd-btn { background: none;
+  border: none; border-bottom: 1px solid var(--line); border-radius: 0;
+  box-shadow: none; padding: 9px 2px; width: 100%; text-align: left; }
+@media (max-width: 640px) {
+  .card.studio input[name=title] { font-size: 1.5rem; }
+  .writer-grid { padding: 2px 14px; }
+}
+
 """
 
 def _icon(paths, size=15):
@@ -4412,6 +4506,16 @@ def bn_num(n):
     return str(n).translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
 
 
+def _episode_count_meta(s, sep=" · "):
+    """শিরোনামেই পর্ব নম্বর থাকলে (রক্তজবা রাজনীতি — পর্ব ১০) মেটায় আবার
+    অধ্যায়-সংখ্যা (প্রতিটা গল্পে ১) দেখালে সব সারিতে ‘পর্ব ১’ লাগে —
+    তখন বাদ। শিরোনামে পর্ব না থাকলে আসল পর্ব সংখ্যা।"""
+    import re as _re
+    if _re.search(r"পর্ব\s*[০-৯0-9]", s.get("title") or ""):
+        return ""
+    return f"পর্ব {bn_num(len(s.get('chapters', []) or []))}{sep}"
+
+
 def _profile_dropdown_html():
     """প্রোফাইল ড্রপডাউন — ওপর থেকে নামে; ছবি + নাম + জিমেইল, আর
     তার নিচেই WhatsApp-এর মতো ছবি বাছাই/ক্রপ লাইব্রেরির অপশন।
@@ -4591,6 +4695,11 @@ def _section_arg():
         return ""
 
 
+LOVE_CSS = '/* ভালোবাসা গেজ লোডিং — জাকিয়ার ছবির হুবহু উপরের অংশ, নিচের পিন নেই */\n.love-loading{text-align:center;margin:24px auto}\n.love-gauge{position:relative;width:190px;max-width:62vw;aspect-ratio:329/216;margin:0 auto}\n.love-gauge img{position:absolute;inset:0;width:100%;height:100%;display:block}\n.love-gauge .gauge-needle-img{transform-origin:49.8% 85.6%;animation:gauge-sweep 1.5s ease-in-out infinite alternate}\n@keyframes gauge-sweep{from{transform:rotate(0deg)}to{transform:rotate(148deg)}}\nhtml[data-theme="dark"] .love-gauge .gauge-needle-img{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.85))}\n.love-loading-label{color:var(--muted,#8a6a72);font-size:.9rem;margin-top:2px}\n@media (prefers-reduced-motion:reduce){.love-gauge .gauge-needle-img{animation:none}}\n\n#loveLoading{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(255,247,249,.72);backdrop-filter:blur(3px)}\n#loveLoading.on{display:flex}\nhtml[data-theme="dark"] #loveLoading{background:rgba(10,10,12,.72)}\n'
+LOVE_OVERLAY = '<div id="loveLoading" aria-hidden="true"><div class="love-loading" role="status" aria-label="লোড হচ্ছে"><div class="love-gauge" aria-hidden="true"><img alt="" src="data:image/png;base64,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"><img class="gauge-needle-img" alt="" src="data:image/png;base64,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"></div><div class="love-loading-label">লোড হচ্ছে…</div></div></div>'
+LOVE_JS = "(function(){var ov=document.getElementById('loveLoading');if(!ov)return;\nfunction show(){ov.classList.add('on');ov.setAttribute('aria-hidden','false');}\nfunction hide(){ov.classList.remove('on');ov.setAttribute('aria-hidden','true');}\nwindow.__loveLoading={show:show,hide:hide};\nwindow.addEventListener('pageshow',hide);\ndocument.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;\n var h=a.getAttribute('href');if(!h||h.charAt(0)==='#'||a.target==='_blank'||a.hasAttribute('download'))return;\n try{var u=new URL(a.href,location.href);if(u.origin!==location.origin)return;\n if(u.pathname===location.pathname&&u.search===location.search)return;}catch(_){return;}\n show();},true);\ndocument.addEventListener('submit',function(e){setTimeout(function(){if(!e.defaultPrevented)show();},0);});\nif(window.fetch){var of=window.fetch;window.fetch=function(){show();\n return of.apply(this,arguments).then(function(r){hide();return r;},function(err){hide();throw err;});};}\n})();\n"
+
+
 def page(title, active, body, bare=False, wide=False, back=None, hide_nav=False):
     # রোল অনুযায়ী মেনু — লগইন ছাড়া মেনু থাকে না (লগইন পাতা)।
     # স্টুডিওতে নিচের মেনু থাকে না (hide_nav)।
@@ -4698,11 +4807,12 @@ def page(title, active, body, bare=False, wide=False, back=None, hide_nav=False)
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)} — শব্দের শহর</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
-<style>{CSS}</style>
+<style>{CSS}</style><style>{LOVE_CSS}</style>
 </head>
 <body>
 {ICON_DEFS_SVG}
 {toast_html}
+{LOVE_OVERLAY}
 {header_html}
 <main{wide_cls}>{_back_button(back)}{body}</main>
 {nav_html}
@@ -4715,6 +4825,7 @@ def page(title, active, body, bare=False, wide=False, back=None, hide_nav=False)
 <script>{REACT_JS}</script>
 <script>{PW_EYE_JS}</script>
 {'<script>document.documentElement.removeAttribute("data-theme");</script>' if bare else f'<script>{THEME_JS}</script>'}
+<script>{LOVE_JS}</script>
 </body>
 </html>"""
 
@@ -7167,8 +7278,7 @@ def _adm_story_card_html(s, prefix, show_demo=True):
                       f'<img src="{escape(cloudinary_thumb(cv, 200))}" alt="" loading="lazy"></span>')
     else:
         cover_html = f'<span class="story-list-cover">{escape(cover_initial(s))}</span>'
-    eps = len(s.get("chapters", []) or [])
-    meta = (f'{escape((s.get("author") or "").strip())} · পর্ব {bn_num(eps)} · '
+    meta = (f'{escape((s.get("author") or "").strip())} · {_episode_count_meta(s)}'
             f'{bn_num(s.get("views", 0))} ভিউ · {bn_num(_total_reactions(s))} প্রতিক্রিয়া · '
             f'{bn_num(len(s.get("comments", []) or []))} কমেন্ট')
     return (
@@ -7405,7 +7515,7 @@ def writer_profile(user_id):
             f'{cover}'
             f'<h3><a href="/story/{s2["id"]}">{bn_num(escape(s2.get("title", "")))}</a></h3>'
             f'<p><span class="badge">{escape(s2.get("genre", ""))}</span> '
-            f'<span class="meta">পর্ব {bn_num(len(chapters))} • '
+            f'<span class="meta">{_episode_count_meta(s2, sep=" • ")}'
             f'ভিউ {bn_num(s2.get("views", 0))} • প্রতিক্রিয়া {bn_num(_total_reactions(s2))} • '
             f'কমেন্ট {bn_num(len(cmts))}</span></p>'
             + (f'<p class="row-excerpt">{excerpt}</p>' if excerpt else "")
@@ -8477,7 +8587,7 @@ def manage_stories():
                 f'onSubmit="return confirm(\'এই গল্পটি মুছে ফেলবেন?\')">'
                 f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
                 if user_can_edit_story(s) else "")
-            meta = (f'{author} · পর্ব {bn_num(len(s.get("chapters", [])))} · '
+            meta = (f'{author} · {_episode_count_meta(s)}'
                     f'{bn_num(s.get("views", 0))} ভিউ · '
                     f'{bn_num(_total_reactions(s))} প্রতিক্রিয়া · '
                     f'{bn_num(len(s.get("comments", [])))} কমেন্ট')
@@ -9197,7 +9307,7 @@ def write():
     <input type="hidden" id="storyAuthor" name="author" value="{escape(author_val)}">
     <label>শিরোনাম</label>
     <input type="text" id="storyTitle" name="title" placeholder="গল্পের নাম…" required aria-label="শিরোনাম">
-    <label>ধরন</label>
+    <div class="studio-meta"><div><label>ধরন</label>
     <select id="storyGenre" name="genre">
       <option>রোমান্টিক</option>
       <option>রোমাঞ্চ</option>
@@ -9206,8 +9316,9 @@ def write():
       <option>হাস্যরস</option>
       <option>অন্যান্য</option>
     </select>
-    <label>পর্বের নাম</label>
+    </div><div><label>পর্বের নাম</label>
     <input type="text" name="chapter_title" placeholder="পর্ব ১">
+    </div></div>
     <label>লেখা</label>
     <textarea id="chapterText" name="chapter_text" placeholder="এখানে লিখুন…"></textarea>
     <p class="studio-save-note" id="studioSaveNote"></p>
