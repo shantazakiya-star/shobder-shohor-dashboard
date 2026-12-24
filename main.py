@@ -4080,6 +4080,30 @@ main, main.wide { width: 100%; max-width: 1060px;
   min-height: 48px; margin: 0 0 0 16px; vertical-align: middle;
   white-space: nowrap; }
 
+/* ——— ব্যাচ ৩০: ছবি যোগের বাক্স ফর্মের ঘরগুলোর সমান প্রস্থে
+   (আগে 360px সরু হয়ে মাঝখানে ছোট লাগত)। বাছাই-করা ছবির
+   সারিও একই প্রস্থে। ——— */
+.ads-form .file-drop, .ads-house-form .file-drop,
+.ads-form .file-picked, .ads-house-form .file-picked {
+  width: 100%; max-width: none; box-sizing: border-box;
+  margin-left: 0; margin-right: 0; }
+
+/* ——— ব্যাচ ৩০ অডিট: সেটিংসের শতাংশ ঘর পুরো মাপের (আগে ছোট
+   ভাঙা, সংরক্ষণ বোতাম পাশে চেপে ছিল), স্টুডিওর শিরোনাম/ফেরা
+   ফর্মের 640px কলামের সঙ্গে এক লাইনে, প্রকাশ বার কভার/প্রিভিউ
+   ঢেকে রাখে না (নিচে ফাঁক)। ——— */
+input[name=vat_rate], input[name=site_share_rate] {
+  width: 200px; max-width: 100%; min-height: 48px;
+  padding: 11px 14px; font: inherit; font-size: 1rem; display: block; }
+input[name=site_share_rate] + button[type=submit] {
+  display: block; margin-top: 22px; }
+@media (min-width: 900px) {
+  main:has(.card.studio) .page-back, .studio-head {
+    width: 100%; max-width: 640px;
+    margin-left: auto; margin-right: auto; }
+}
+.card.studio form { padding-bottom: 96px; }
+
 """
 
 def _icon(paths, size=15):
@@ -9463,7 +9487,7 @@ def write():
             return redirect(url_for("story_detail", story_id=story["id"]))
     author_val = _real_author_name() if is_admin() else writer_name()
     body = f"""
-<div class="sec-head"><h2>লেখার স্টুডিও</h2></div>
+<div class="sec-head studio-head"><h2>লেখার স্টুডিও</h2></div>
 <div class="card studio">
   <form method="post" enctype="multipart/form-data">
     <input type="hidden" id="storyAuthor" name="author" value="{escape(author_val)}">
