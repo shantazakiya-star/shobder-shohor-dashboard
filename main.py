@@ -538,7 +538,8 @@ def _apply_reaction(s, kind, key):
     """প্রতিক্রিয়া বসানো (set) — একই চাবি এক গল্পে একটাই প্রতিক্রিয়া
     রাখতে পারে; আগের ধরন থাকলে সরে নতুনটায় যায়; kind খালি হলে শুধু
     সরিয়ে নেওয়া হয়। ফেরত: নতুন reactions dict।"""
-    kinds = ("love", "like", "sad", "haha")
+    kinds = ("love", "like", "sad", "haha")  # পুরনো লাভ সংখ্যা মোটে থাকে
+    new_kinds = ("like", "sad", "haha")  # ব্যাচ ১৮: নতুন লাভ দেওয়া যায় না
     r = _reactions_of(s)
     rn = s.get("reaction_names") or {}
     if not isinstance(rn, dict):
@@ -550,7 +551,7 @@ def _apply_reaction(s, kind, key):
         while key in rn[_k]:
             rn[_k].remove(key)
             r[_k] = max(0, int(r.get(_k, 0) or 0) - 1)
-    if kind in kinds:
+    if kind in new_kinds:
         rn[kind].append(key)
         r[kind] = int(r.get(kind, 0) or 0) + 1
     s["reactions"] = {k: int(r.get(k, 0) or 0) for k in kinds}
@@ -3814,7 +3815,8 @@ html[data-theme="dark"] .act-btn[data-share-link] svg { color: #ffffff; }
 .react-wrap.reacted-sad .react-btn { color: #F26A8D; }
 .react-wrap.reacted-haha .react-btn { color: #E56B9A; }
 html[data-theme="dark"] .react-wrap.reacted-like .react-btn { color: #CBEEF3; }
-.react-picker button[data-react-pick="love"]:hover { color: #DD2D4A; }
+svg.react-ic-svg.react-like path { fill: currentColor; }
+svg.react-ic-svg.react-like-off path { fill: none; stroke: currentColor; stroke-width: 46; stroke-linejoin: round; }
 .react-picker button[data-react-pick="like"]:hover { color: #880D1E; }
 html[data-theme="dark"] .react-picker button[data-react-pick="like"]:hover { color: #CBEEF3; }
 .react-picker button[data-react-pick="sad"]:hover { color: #F26A8D; }
@@ -4143,8 +4145,7 @@ ICON_REACT_LOVE = """<svg class="react-ic-svg react-love" viewBox="5321.75 553.9
 # ভালোবাসার ছোট ভরা লাভ — star_icon-2 শিটের Love হার্টের একই পথ,
 # শুধু হার্টটুকু, গোলাপি ভরা (আউটলাইন নয়); ভালোবাসার সংখ্যার পাশে বসে।
 ICON_LOVE_HEART = """<svg class="love-ic" viewBox="5321.75 553.97 863.96 867.96" aria-hidden="true"><path d="M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z" /></svg>"""
-ICON_REACT_LIKE = """<svg class="react-ic-svg react-like" viewBox="4109.81 561.97 863.96 855.96" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg">
-    <path class="st2" d="M4143.4,1025.03c-25.51-613.86,899.22-553.93,789.86,55.43-97.38,431.05-748.03,396.88-789.86-55.43Z" />
+ICON_REACT_LIKE = """<svg class="react-ic-svg react-like" viewBox="4294 705 500 500" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg">
     <path class="st39" d="M4741.98,1103.07c.38,17.14.6,32.07-8.71,44.27-6.89,9.03-19.95,17.07-35.95,18.41-69.96,5.87-218.77-2.69-221.69-34.97-5.88-65.25-5.05-128.85-1.98-193.44,35-29.39,68.62-58.08,87.14-99.55l17.17-77.47c3.69-16.65,20.32-19.16,36.29-16.56,37.03,6.03,28.17,94.99,12.32,157.1,36.39-2.4,67.33-.04,99.33,9.49,25.97,8.64,32.75,37.68,18.11,63.14,22.29,19.59,23.52,43.86,5.63,66.38,13.52,21.22,14.2,45.5-7.67,63.21Z" />
     <path class="st38" d="M4460.44,1127.9c.03,15.3-9.13,25.87-22.44,25.61l-112.03-2.2-.82-238.7c43.43-5.58,82.43-4.24,123.96-.7,7.83.67,10.91,15.6,10.93,22.25l.4,193.74Z" />
   </g>
@@ -5493,7 +5494,7 @@ function replyTo(idx, name) {
 REACT_JS = """
 (function () {
   var KEY = 'shobder-shohor-react-';
-  var NAMES = {love: 'Love', like: 'Like', sad: 'Sad', haha: 'Haha'};
+  var NAMES = {like: 'Like', sad: 'Sad', haha: 'Haha'};
   function bn(n) { return String(n).replace(/\\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; }); }
   function escapeHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -5513,7 +5514,7 @@ REACT_JS = """
     var sid = wrap.getAttribute('data-story');
     var kind = null;
     try { kind = localStorage.getItem(KEY + sid); } catch (e) {}
-    if (kind && NAMES[kind]) setPicked(wrap, kind);
+    if (kind === 'love') kind = 'like'; if (kind && NAMES[kind]) setPicked(wrap, kind);
   }
   function closePickers() {
     document.querySelectorAll('.react-wrap.open').forEach(function (w) {
@@ -5534,8 +5535,9 @@ REACT_JS = """
       var n = reactions[k] || 0;
       if (!n) return;
       var pick = wrap.querySelector('[data-react-pick="' + k + '"]');
-      var ic = pick ? pick.innerHTML : '';
-      html += '<span class="rc">' + ic + '<b>' + bn(n) + '</b></span>';
+      var old = box.querySelector('[data-rc="' + k + '"] svg');
+      var ic = pick ? pick.innerHTML : (old ? old.outerHTML : '');
+      html += '<span class="rc" data-rc="' + k + '">' + ic + '<b>' + bn(n) + '</b></span>';
     });
     box.innerHTML = html || '<span class="rc-total">০</span>';
   }
@@ -5547,7 +5549,8 @@ REACT_JS = """
       var n = (d.reactions && d.reactions[k]) || 0;
       if (!n) return;
       var pick = wrap.querySelector('[data-react-pick="' + k + '"]');
-      var ic = pick ? pick.innerHTML : '';
+      var old = wrap.querySelector('[data-rc="' + k + '"] svg');
+      var ic = pick ? pick.innerHTML : (old ? old.outerHTML : '');
       html += '<div class="rw-kind">' + ic + '<b>' + bn(n) + '</b><span>' + label + '</span></div>';
       var names = (d.names && d.names[k]) || [];
       names.forEach(function (nm) {
@@ -8580,8 +8583,7 @@ def _card_footer(s):
         f'<form method="post" action="/story/{s["id"]}/react">'
         f'<input type="hidden" name="kind" value="{_k}">'
         f'<button type="submit" title="{_t}" data-react-pick="{_k}">{_ic}</button></form>'
-        for _k, _t, _ic in (("love", "Love", ICON_REACT_LOVE),
-                            ("like", "Like", ICON_REACT_LIKE),
+        for _k, _t, _ic in (("like", "Like", ICON_REACT_LIKE),
                             ("sad", "Sad", ICON_REACT_SAD),
                             ("haha", "Haha", ICON_REACT_HAHA)))
     react = (
@@ -8604,22 +8606,21 @@ def _card_footer(s):
 
 
 def reaction_row(s, show_comment=True):
-    """ফেসবুক-ধরনের প্রতিক্রিয়া সারি — Love/Like/Sad/Haha পিকার + সংখ্যা
+    """ফেসবুক-ধরনের প্রতিক্রিয়া সারি — Like/Sad/Haha পিকার + সংখ্যা
     + কমেন্ট ও শেয়ার। চাপলে Like, চেপে ধরলে/হোভারে পিকার খোলে।"""
     r = _reactions_of(s)
     counts = ""
     for _kind, _ic in (("love", ICON_REACT_LOVE), ("like", ICON_REACT_LIKE),
                        ("sad", ICON_REACT_SAD), ("haha", ICON_REACT_HAHA)):
         if r.get(_kind):
-            counts += (f'<span class="rc">{_ic}<b>{bn_num(r[_kind])}</b></span>')
+            counts += (f'<span class="rc" data-rc="{_kind}">{_ic}<b>{bn_num(r[_kind])}</b></span>')
     if not counts:
         counts = '<span class="rc-total">০</span>'
     _pick = "".join(
         f'<form method="post" action="/story/{s["id"]}/react">'
         f'<input type="hidden" name="kind" value="{_k}">'
         f'<button type="submit" title="{_t}" data-react-pick="{_k}">{_ic}</button></form>'
-        for _k, _t, _ic in (("love", "Love", ICON_REACT_LOVE),
-                            ("like", "Like", ICON_REACT_LIKE),
+        for _k, _t, _ic in (("like", "Like", ICON_REACT_LIKE),
                             ("sad", "Sad", ICON_REACT_SAD),
                             ("haha", "Haha", ICON_REACT_HAHA)))
     _cm = (f'<button type="button" class="act-btn" data-comment-focus aria-label="কমেন্ট">'
@@ -8837,13 +8838,13 @@ def like_story(story_id):
 
 @app.route("/story/<int:story_id>/react", methods=["POST"])
 def react_story(story_id):
-    """প্রতিক্রিয়া — Love, Like, Sad, Haha। পছন্দ ব্রাউজারে মনে রাখা হয়।
+    """প্রতিক্রিয়া — Like, Sad, Haha (লাভ বাদ, ব্যাচ ১৮)। পছন্দ ব্রাউজারে মনে রাখা হয়।
     নামও জমে (কে কী দিয়েছে) — শুধু নতুন প্রতিক্রিয়া থেকে। একই
     প্রতিক্রিয়া আবার চাপলে তুলে নেওয়া হয় (টগল), বারবার +১ বাড়ে না।"""
     data = load_data()
     s = get_story(data, story_id)
     kind = (request.form.get("kind") or "").strip()
-    if s and user_can_story(s) and (kind in ("love", "like", "sad", "haha") or kind == ""):
+    if s and user_can_story(s) and (kind in ("like", "sad", "haha") or kind == ""):
         r = _apply_reaction(s, kind, "n:" + _reactor_name())
         save_data(data)
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
@@ -10201,7 +10202,7 @@ def api_story_react(story_id):
     if not st:
         return jsonify({"ok": False, "error": "not found"}), 404
     kind = _api_field("kind")
-    if kind not in ("love", "like", "sad", "haha", ""):
+    if kind not in ("like", "sad", "haha", ""):
         return jsonify({"ok": False, "error": "bad kind"}), 400
     name = _api_field("name")
     client = _api_field("client")
