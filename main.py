@@ -4027,6 +4027,39 @@ main, main.wide { width: 100%; max-width: 1060px;
 .story-toggle, .story-search, .writer-grid, .writers-toolbar {
   margin-left: auto; margin-right: auto; }
 
+/* ——— ব্যাচ ২৮: গল্পের টগল/সার্চ সরু মাঝখানে, ডেস্কটপে ← হোম
+   নেই (সাইডবারে হোম আছে; মোবাইলে থাকে), বিজ্ঞাপন প্রিভিউ
+   ফর্মের মাথার সঙ্গে এক লাইনে, ছবি-যোগ ছোট সরু মাঝখানে,
+   সব অংশ সমান সামঞ্জস্যপূর্ণ। ——— */
+@media (min-width: 900px) {
+  .story-toggle { max-width: 420px; margin-left: auto; margin-right: auto; }
+  .sl-tools { max-width: 560px; margin-left: auto; margin-right: auto; }
+  .page-back-home { display: none; }
+  .ads-form > .ads-preview { grid-column: 2; grid-row: 1 / span 20;
+    align-self: start; position: sticky; top: 96px; margin-top: 22px;
+    width: 100%; max-width: 400px; }
+}
+.ads-preview .pv-feedhead { padding: 0 4px 10px; margin: 0; }
+.ads-preview .pv-banner { margin: 0; width: 100%; max-width: 400px; }
+@media (max-width: 899px) {
+  .ads-preview { max-width: 440px; margin: 16px auto; }
+  .ads-preview .pv-banner { max-width: 440px; }
+}
+.ads-form .file-drop, .ads-house-form .file-drop {
+  max-width: 360px; margin-left: auto; margin-right: auto;
+  padding: 18px 14px 16px; }
+.ads-form .file-drop .fd-ic svg, .ads-house-form .file-drop .fd-ic svg {
+  width: 24px; height: 24px; }
+.ads-form .file-picked, .ads-house-form .file-picked {
+  max-width: 360px; margin-left: auto; margin-right: auto; }
+.ads-form .ad-size-note, .ads-house-form .ad-size-note {
+  text-align: center; }
+.ads-sec-head, .ads-tabs, .ads-composer, .ads-house-form {
+  width: 100%; max-width: 1060px; margin-left: auto; margin-right: auto; }
+.ads-house-form { max-width: 640px; }
+.ads-form > button[type=submit] { justify-self: center;
+  display: block; margin-left: auto; margin-right: auto; }
+
 """
 
 def _icon(paths, size=15):
@@ -4783,13 +4816,14 @@ BACK_ARROW_SVG = (
 )
 
 
-def _back_button(back):
+def _back_button(back, has_sidebar=False):
     """ফিরে যাওয়ার বোতাম — back = (ঠিকানা, নাম)। চাপলে আগের ঘরে
     ফেরে; ইতিহাস না থাকলে ঠিকানায় যায়। হোমে বোতাম লাগে না।"""
     if not back:
         return ""
     url, label = back
-    return (f'<div class="page-back"><button type="button" class="back-btn" '
+    _cls = "page-back page-back-home" if (has_sidebar and label == "হোম") else "page-back"
+    return (f'<div class="{_cls}"><button type="button" class="back-btn" '
             f'onclick="if (history.length > 1) {{ history.back(); }} '
             f'else {{ location.href = \'{escape(url)}\'; }}">'
             f'{BACK_ARROW_SVG}{escape(label)}</button></div>')
@@ -4922,7 +4956,7 @@ def page(title, active, body, bare=False, wide=False, back=None, hide_nav=False)
 {toast_html}
 {LOVE_OVERLAY}
 {header_html}
-<main{wide_cls}>{_back_button(back)}{body}</main>
+<main{wide_cls}>{_back_button(back, bool(nav_items and not bare and not hide_nav))}{body}</main>
 {nav_html}
 {more_html}
 {_profile_dropdown_html() if not bare else ""}
@@ -9911,6 +9945,7 @@ def ads_page():
       {_crop_wide_btn("adCropBtn")}
       <p class="ad-size-note">১২০০ × ৬২৮ ছবি দিলে ক্রপ লাগবে না।</p>
     </div>
+  <div class="ads-preview">
   <div class="pv-feedhead">
     <div class="pv-avatar">শ</div>
     <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
@@ -9926,6 +9961,7 @@ def ads_page():
       <div class="pv-text" id="pvText">এক লাইনে বিজ্ঞাপনের কথা লিখুন</div>
       <span class="pv-cta" id="pvCta">{ICON_WEB}<span>Visit Website</span></span>
     </div>
+  </div>
   </div>
     <div class="field">
       <label for="adTitle">শিরোনাম <span class="char-count" id="titleCount"></span></label>
@@ -10102,6 +10138,7 @@ def advertise():
       {_crop_wide_btn("bkCropBtn")}
       <p class="ad-size-note">১২০০ × ৬২৮ ছবি দিলে ক্রপ লাগবে না।</p>
     </div>
+  <div class="ads-preview">
   <div class="pv-feedhead">
     <div class="pv-avatar">শ</div>
     <div class="pv-who"><b>শব্দের শহর</b><span>এখনই</span></div>
@@ -10117,6 +10154,7 @@ def advertise():
       <div class="pv-text" id="bkPvText">এক লাইনে বিজ্ঞাপনের কথা লিখুন</div>
       <span class="pv-cta" id="bkPvCta">{ICON_WEB}<span>Visit Website</span></span>
     </div>
+  </div>
   </div>
     <div class="field">
       <label for="bkTitle">শিরোনাম</label>
