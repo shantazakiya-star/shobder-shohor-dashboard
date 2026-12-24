@@ -4060,6 +4060,26 @@ main, main.wide { width: 100%; max-width: 1060px;
 .ads-form > button[type=submit] { justify-self: center;
   display: block; margin-left: auto; margin-right: auto; }
 
+/* ——— ব্যাচ ২৯: প্রিভিউ ফর্মের একদম ওপরের লাইনে (নতুন বিজ্ঞাপন
+   শিরোনামের সঙ্গে এক লাইনে, ডানে ওপরে ফাঁকা নয়), কত দিন ঘর
+   পুরো মাপের (আগে নম্বর-ঘরে প্রস্থ/প্যাডিং ছিল না বলে ছোট ভাঙা
+   লাগত) মোট টাকার সঙ্গে ফাঁক রেখে, গল্পের সব অংশ একই 640px
+   মাঝখানের কলামে। ——— */
+@media (min-width: 900px) {
+  .ads-form-admin > .ads-preview { margin-top: -57px; }
+  .stories-head, .stories-toggle, .stories-tools, .stories-pane {
+    width: 100%; max-width: 640px;
+    margin-left: auto; margin-right: auto; }
+  .stories-head { justify-content: space-between; }
+  .stories-pane .story-list-row { padding-left: 4px; padding-right: 4px; }
+}
+.days-field input[type=number] { width: 200px; max-width: 55%;
+  min-height: 48px; padding: 11px 14px; font: inherit; font-size: 1rem;
+  vertical-align: middle; }
+.days-field .bk-amt { display: inline-flex; align-items: center;
+  min-height: 48px; margin: 0 0 0 16px; vertical-align: middle;
+  white-space: nowrap; }
+
 """
 
 def _icon(paths, size=15):
@@ -8712,7 +8732,7 @@ def manage_stories():
         w = writer_name()
         stories = [s for s in stories if _norm_name(s.get("author")) == _norm_name(w)]
     if not stories:
-        body = ('<div class="sec-head"><h2>গল্প</h2></div>'
+        body = ('<div class="sec-head stories-head"><h2>গল্প</h2></div>'
                 '<p class="adm-empty">এখনো কোনো গল্প নেই।</p>'
                 '<p style="text-align:center"><a class="btn-primary" href="/write">প্রথম গল্প লিখুন</a></p>')
     else:
@@ -8747,17 +8767,17 @@ def manage_stories():
                                      s.get("created", ""), s.get("id", 0)),
                       reverse=True)
         body = (
-            '<div class="sec-head"><h2>গল্প</h2>'
+            '<div class="sec-head stories-head"><h2>গল্প</h2>'
             '<a class="btn-secondary" href="/write">নতুন গল্প</a></div>'
-            '<div class="story-toggle" data-story-toggle>'
+            '<div class="story-toggle stories-toggle" data-story-toggle>'
             '<button type="button" class="active" data-story-list="recent">সাম্প্রতিক</button>'
             '<button type="button" data-story-list="top">সেরা</button></div>'
-            f'<div class="sl-tools"><div class="searchbar">{ICON_SEARCH}'
+            f'<div class="sl-tools stories-tools"><div class="searchbar">{ICON_SEARCH}'
             '<span class="search-div" aria-hidden="true"></span>'
             '<input type="search" id="storySearch" placeholder="গল্প খুঁজুন…" aria-label="গল্প খুঁজুন"></div></div>'
-            '<div data-story-pane="recent"><div class="sl-list">'
+            '<div class="stories-pane" data-story-pane="recent"><div class="sl-list">'
             + "".join(_row(s) for s in stories) + '</div></div>'
-            '<div data-story-pane="top" hidden><div class="sl-list">'
+            '<div class="stories-pane" data-story-pane="top" hidden><div class="sl-list">'
             + "".join(_row(s) for s in best) + '</div></div>'
             '<p class="empty" id="searchEmpty" style="display:none">খুঁজে পাওয়া যায়নি।</p>'
             f'<script>{STORY_SEARCH_JS}</script>' + _SECTION_JS)
@@ -9929,7 +9949,7 @@ def ads_page():
   <div class="ads-sec-head"><h3>নতুন বিজ্ঞাপন</h3></div>
 <div class="composer ads-composer">
 <div class="card">
-  <form class="ads-form" method="post" enctype="multipart/form-data">
+  <form class="ads-form ads-form-admin" method="post" enctype="multipart/form-data">
     <div class="field">
       <label class="file-drop" for="adMedia" id="fileDrop">
         <div class="fd-ic">{ICON_IMG}</div>
@@ -9984,7 +10004,7 @@ def ads_page():
       <label for="adLink">লিংক</label>
       <input type="text" id="adLink" name="link" placeholder="https://…">
     </div>
-    <div class="field">
+    <div class="field days-field">
       <label for="adDays">কত দিন</label>
       <input type="number" id="adDays" name="days" min="0" max="365" value="0">
       <span class="bk-amt" id="adAmt">মোট ৳০</span>
@@ -10181,7 +10201,7 @@ def advertise():
       <label>পেমেন্ট — বিকাশ</label>
       <p class="bkash-note">বিকাশ <b>Send Money</b> করুন <b>{BKASH_NUMBER}</b> নম্বরে — <b>৳১০/দিন</b>। তারপর নিচে TrxID লিখুন।</p>
     </div>
-    <div class="field">
+    <div class="field days-field">
       <label for="bkDays">কত দিন</label>
       <input type="number" id="bkDays" name="days" min="1" max="365" value="1" required>
       <span class="bk-amt" id="bkAmt">মোট ৳১০</span>
