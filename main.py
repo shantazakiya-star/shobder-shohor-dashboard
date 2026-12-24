@@ -3927,6 +3927,106 @@ html[data-theme="dark"] .studio-foot { background: rgba(16,16,18,.92); }
   .writer-grid { padding: 2px 14px; }
 }
 
+/* ——— ব্যাচ ২৭: প্রোফাইল শিট কার্ড-ছাড়া, মাঝখানে ছবি/নাম,
+   একটাই ছবি বদলান (খুললে পাঁচ অপশনই), বাকি পাতলা লাইন।
+   বিজ্ঞাপন মাঝখানে সীমিত প্রস্থ, ফর্ম বাঁয়ে প্রিভিউ ডানে,
+   ট্যাব পাতলা লাইনে। ডেস্কটপ সাইডবার হেডারের নিচে। ——— */
+.profile-drop { background: rgba(255,255,255,.98); border: none;
+  box-shadow: 0 18px 48px rgba(136,13,30,.18); padding: 26px 22px 14px; }
+html[data-theme="dark"] .profile-drop { background: rgba(24,24,27,.98); }
+.pd-x { position: absolute; top: 8px; right: 10px; }
+.pd-head { flex-direction: column; align-items: center; text-align: center;
+  gap: 10px; padding: 0 0 6px; border-bottom: none; }
+.pd-head .crop-avatar { width: 88px; height: 88px; }
+.pd-head .crop-avatar-img, .pd-head .crop-avatar-initial { max-width: 88px; max-height: 88px; }
+.pd-id { flex: none; text-align: center; }
+.pd-id b { font-size: 1.18rem; }
+.pd-change { display: block; margin: 8px auto 4px; min-height: 44px;
+  padding: 9px 26px; border-radius: 999px; border: 1px solid var(--tint);
+  background: rgba(244,156,187,.16); color: var(--maroon); font: inherit;
+  font-weight: 700; cursor: pointer; }
+html[data-theme="dark"] .pd-change { color: var(--tint); background: rgba(255,255,255,.06); }
+.pd-change:hover, .pd-change:active, .pd-change.open { background: var(--primary); color: #fff; border-color: var(--primary); }
+.pd-photo-opts[hidden] { display: none; }
+.pd-photo-opts { display: block; padding: 6px 0 2px; }
+.pd-rows { display: block; padding-top: 4px; }
+.profile-drop .pd-opt { justify-content: flex-start; box-shadow: none; margin: 0; display: flex; width: 100%; min-height: 52px;
+  padding: 8px 4px; gap: 14px; background: none; border: none;
+  border-bottom: 1px solid var(--line); border-radius: 0;
+  font-size: 1rem; text-align: left; }
+.profile-drop .pd-opt:last-child { border-bottom: none; }
+.profile-drop .pd-opt svg { width: 22px; height: 22px; flex: none; }
+.profile-drop .pd-opt:hover, .profile-drop .pd-opt:active {
+  background: rgba(244,156,187,.16); color: var(--ink); border-radius: 0; }
+html[data-theme="dark"] .profile-drop .pd-opt:hover { background: rgba(255,255,255,.07); color: #fff; }
+.profile-drop .pd-opt:hover svg, .profile-drop .pd-opt:active svg { color: var(--primary); }
+.profile-drop .pd-opts + .pd-opts { border-top: 1px solid var(--line); margin-top: 8px; }
+/* বিজ্ঞাপন পেজ */
+.ads-page, .ads-composer { max-width: 1060px; margin-left: auto; margin-right: auto; }
+.ads-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line);
+  margin: 4px 0 20px; overflow-x: auto; scrollbar-width: none; }
+.ads-tabs::-webkit-scrollbar { display: none; }
+.ads-tab { box-shadow: none; border-radius: 0; margin: 0; background: none; border: none; border-bottom: 2px solid transparent;
+  margin-bottom: -1px; padding: 10px 14px; min-height: 46px; font: inherit;
+  font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.ads-tabs .ads-tab.active { background: none; box-shadow: none; color: var(--primary); border-bottom-color: var(--primary); }
+.ads-sec[hidden] { display: none; }
+.ads-composer .card { background: none; border: none; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none; padding: 2px; }
+.ads-form > button[type=submit] { width: auto; min-width: 180px; }
+@media (min-width: 900px) {
+  .ads-form { display: grid; grid-template-columns: minmax(0,1fr) 400px;
+    column-gap: 36px; align-items: start; }
+  .ads-form > * { grid-column: 1; min-width: 0; }
+  .ads-form > .pv-feedhead { grid-column: 2; grid-row: 1; margin-top: 4px; }
+  .ads-form > .pv-banner { grid-column: 2; grid-row: 2 / span 12;
+    position: sticky; top: 96px; margin: 0; max-width: 400px; width: 100%; }
+  /* ডেস্কটপ সাইডবার: হেডারের নিচে, ওপরে নয়; প্রোফাইল একদম নিচে */
+  .main-nav { top: 92px; bottom: 20px; height: auto; width: 108px;
+    flex-direction: column; align-items: stretch; gap: 4px;
+    padding: 12px 8px; border-radius: 22px; overflow-y: auto; }
+  .main-nav a, .main-nav .nav-profile-btn { flex: none; width: 100%;
+    height: 62px; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; padding: 7px 4px; border-radius: 16px;
+    font-size: .82rem; text-align: center; }
+  .main-nav a svg, .main-nav .nav-profile-btn svg { width: 24px; height: 24px; }
+  .main-nav .nav-avatar, .main-nav .nav-avatar-initial { width: 28px; height: 28px; }
+  .main-nav a.active { background: #DD2D4A; color: #fff;
+    box-shadow: 0 5px 16px rgba(221,45,74,.35); }
+  .main-nav a:not(.active):hover { background: rgba(244,156,187,.20); color: var(--maroon); }
+  html[data-theme="dark"] .main-nav a:not(.active):hover { background: rgba(255,255,255,.08); color: #fff; }
+  .main-nav .nav-profile-item { margin-top: auto; }
+  main { padding-left: 148px; }
+}
+@media (max-width: 899px) {
+  .ads-form { display: block; }
+  .ads-form .pv-banner { max-width: 440px; margin: 16px auto; }
+}
+
+/* ব্যাচ ২৭খ: সব ড্যাশবোর্ড পেজ একই মাঝখানের কলামে — হোম, হিসাব,
+   গল্প, বিজ্ঞাপন, চিঠি, লেখক সব এক প্রস্থে, ডেস্কটপে সাইডবারের
+   পরের জায়গার ঠিক মাঝখানে (বাঁয়ে চাপা/ডানে খালি নয়), মোবাইলে
+   পর্দার মাঝখানে। বিজ্ঞাপনের প্রতিটি অংশ — ট্যাব, তালিকা, ফর্ম,
+   ছবি যোগের জায়গা, প্রিভিউ — একই কলামে মাঝখানে। */
+main, main.wide { width: 100%; max-width: 1060px;
+  margin-left: auto; margin-right: auto; box-sizing: border-box; }
+@media (min-width: 900px) {
+  main, main.wide { width: min(1060px, calc(100vw - 196px));
+    margin-left: max(156px, calc(156px + (100vw - 156px - min(1060px, calc(100vw - 196px))) / 2));
+    margin-right: auto; padding-left: 16px; padding-right: 16px; }
+}
+.ads-page, .ads-composer, .ads-sec, .ads-tabs, .ads-form {
+  width: 100%; max-width: 1060px; margin-left: auto; margin-right: auto; }
+.ads-form .file-drop, .ads-form .file-picked, .ads-house-form .file-drop,
+.ads-house-form .file-picked { margin-left: auto; margin-right: auto;
+  text-align: center; }
+.ads-form .pv-banner, .ads-sec .pv-banner { margin-left: auto; margin-right: auto; }
+@media (min-width: 900px) {
+  .ads-form > .pv-banner { margin-left: 0; margin-right: 0; }
+}
+.story-toggle, .story-search, .writer-grid, .writers-toolbar {
+  margin-left: auto; margin-right: auto; }
+
 """
 
 def _icon(paths, size=15):
@@ -4551,11 +4651,12 @@ def _profile_dropdown_html():
     return f"""
 <div class="profile-drop" id="profileDrop" hidden>
   <form method="post" action="/profile" enctype="multipart/form-data">
+    <button type="button" class="pd-x" id="profileDropClose" aria-label="বন্ধ করুন">×</button>
     <div class="pd-head">{_photo_field_html(photo, name)}
       <span class="pd-id"><b>{escape(name)}</b>{role_html}</span>
-      <button type="button" class="pd-x" id="profileDropClose" aria-label="বন্ধ করুন">×</button>
     </div>
-    <div class="pd-opts pd-grid">
+    <button type="button" class="pd-change" id="pdChangeBtn" aria-expanded="false" aria-controls="pdPhotoOpts">ছবি বদলান</button>
+    <div class="pd-opts pd-photo-opts" id="pdPhotoOpts" hidden>
       {view_row}
       <button type="button" class="pd-opt" data-pd="gallery" title="আগের ছবির লাইব্রেরি থেকে বাছুন" aria-label="ছবি বেছে নিন — আগের ছবির লাইব্রেরি থেকে"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>ছবি বেছে নিন</button>
       <button type="button" class="pd-opt" data-pd="browse" title="ফোন বা কম্পিউটারের ফাইল থেকে বাছুন" aria-label="ব্রাউজার থেকে বাছুন — ফাইল থেকে"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>ব্রাউজার থেকে বাছুন</button>
@@ -4563,7 +4664,7 @@ def _profile_dropdown_html():
       <button type="button" class="pd-opt danger" data-pd="remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>সরান</button>
     </div>
   </form>
-  <div class="pd-opts pd-grid">
+  <div class="pd-opts pd-rows">
     <button type="button" class="pd-opt theme-toggle-row" data-theme-toggle><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>থিম বদলান</button>
     {settings_row}
     {backup_row}
@@ -4599,6 +4700,13 @@ PROFILE_DROP_JS = """
   });
   var x = document.getElementById('profileDropClose');
   if (x) x.addEventListener('click', closeProfile);
+  var chg = document.getElementById('pdChangeBtn');
+  var popts = document.getElementById('pdPhotoOpts');
+  if (chg && popts) chg.addEventListener('click', function () {
+    popts.hidden = !popts.hidden;
+    chg.setAttribute('aria-expanded', popts.hidden ? 'false' : 'true');
+    chg.classList.toggle('open', !popts.hidden);
+  });
   if (moreBtn && more) {
     moreBtn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -4728,7 +4836,7 @@ def page(title, active, body, bare=False, wide=False, back=None, hide_nav=False)
         cls = "active" if href == active_href else ""
         if href == "#profile":
             nav_parts.append(
-                '<button type="button" class="nav-profile-btn ' + cls + '" '
+                '<button type="button" class="nav-profile-btn nav-profile-item ' + cls + '" '
                 'data-profile-open aria-haspopup="true" aria-expanded="false">'
                 + _nav_avatar_html()
                 + f'<span class="lbl-long">{label}</span></button>')
@@ -4759,7 +4867,7 @@ def page(title, active, body, bare=False, wide=False, back=None, hide_nav=False)
             f'<span class="lbl-long">{_label}</span></a>')
     if is_admin():
         _desk_parts.append(
-            '<button type="button" class="nav-profile-btn nav-desktop-only" '
+            '<button type="button" class="nav-profile-btn nav-profile-item nav-desktop-only" '
             'data-profile-open aria-haspopup="true" aria-expanded="false">'
             + _nav_avatar_html() + '<span class="lbl-long">প্রোফাইল</span></button>')
     # বাড়তি আইটেম "আরও"/প্রোফাইলের আগে বসে — ক্রম ঠিক থাকে।
@@ -9765,22 +9873,29 @@ def ads_page():
         accounting_html = "" 
     _live_n = sum(1 for a in ads if _ad_is_live(a))
     body = f"""
+<div class="ads-page">
 <div class="sec-head"><h2>বিজ্ঞাপন</h2></div>
-<section class="ads-sec">
+<nav class="ads-tabs" aria-label="বিজ্ঞাপন">
+<button type="button" class="ads-tab active" data-ads-tab="live">চলমান</button>
+<button type="button" class="ads-tab" data-ads-tab="booking">বুকিং</button>
+<button type="button" class="ads-tab" data-ads-tab="new">নতুন বিজ্ঞাপন</button>
+<button type="button" class="ads-tab" data-ads-tab="house">হাউস ব্যানার</button>
+</nav>
+<section class="ads-sec" data-ads-panel="live">
   <div class="ads-sec-head"><h3>চলমান</h3>{f'<span class="ads-badge">{bn_num(_live_n)}</span>' if _live_n else ''}</div>
   {rows or '<p class="adm-empty">এখনো কোনো চালু বিজ্ঞাপন নেই।</p>'}
   {('<div class="ads-sec-head" style="margin-top:16px"><h3>বন্ধ / মেয়াদ শেষ</h3></div>' + rows_off) if rows_off else ''}
   {accounting_html}
 </section>
-<section class="ads-sec">
+<section class="ads-sec" data-ads-panel="booking" hidden>
   <div class="ads-sec-head"><h3>বুকিং</h3>{f'<span class="ads-badge">{bn_num(len(pending))}</span>' if pending else ''}</div>
   {booking_rows}
 </section>
-<section class="ads-sec">
+<section class="ads-sec" data-ads-panel="new" hidden>
   <div class="ads-sec-head"><h3>নতুন বিজ্ঞাপন</h3></div>
-<div class="composer">
+<div class="composer ads-composer">
 <div class="card">
-  <form method="post" enctype="multipart/form-data">
+  <form class="ads-form" method="post" enctype="multipart/form-data">
     <div class="field">
       <label class="file-drop" for="adMedia" id="fileDrop">
         <div class="fd-ic">{ICON_IMG}</div>
@@ -9855,9 +9970,11 @@ def ads_page():
 </div>
 </div>
 </section>
-<section class="ads-sec">
+<section class="ads-sec" data-ads-panel="house" hidden>
 {house_html}
 </section>
+</div>
+<script>(function(){{var t=document.querySelectorAll('[data-ads-tab]');t.forEach(function(b){{b.addEventListener('click',function(){{t.forEach(function(x){{x.classList.toggle('active',x===b)}});document.querySelectorAll('[data-ads-panel]').forEach(function(pn){{pn.hidden=pn.getAttribute('data-ads-panel')!==b.getAttribute('data-ads-tab')}});}})}})}})();</script>
 <script>{AD_ICONS_JS}</script>
 <script>{BANNER_DROP_JS}</script>
 <script>{ADS_PREVIEW_JS}</script>
@@ -9959,9 +10076,9 @@ def advertise():
 """
         return page("বিজ্ঞাপন বুক করুন", "", body, back=("/", "হোম"))
     body = f"""
-<div class="composer">
+<div class="composer ads-composer">
 <div class="card">
-  <form method="post" enctype="multipart/form-data">
+  <form class="ads-form" method="post" enctype="multipart/form-data">
     <div class="field">
       <label for="bkName">নাম</label>
       <input type="text" id="bkName" name="name" placeholder="আপনার নাম" required>
