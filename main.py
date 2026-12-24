@@ -3790,9 +3790,16 @@ html[data-theme="dark"] .react-counts .rc, html[data-theme="dark"] .rw-kind { co
 /* ব্যাচ ১৫: রিঅ্যাকশন তার দেওয়া star_icon-2 শিটের হুবহু আর্ট
    (ডিস্কসহ, নিজের গ্রেডিয়েন্টে) — রং বদল নয়। শেয়ার প্লেনের
    ভাঁজ হুবহু, রং কালো (ডার্কে সাদা), ভাঁজ অপাসিটিতে আলাদা। */
+/* ব্যাচ ১৬ (নূর): শেয়ার প্লেনের ভাঁজের অংশ মূল ডিজাইনে হালকা/
+   অন্য রঙের — পুরোটা এক কালো নয়। মূল ভাঁজ উজ্জ্বল গোলাপি,
+   তাই ভাঁজ হালকা গোলাপি, মূল অংশ কালো (ডার্কে সাদা,
+   ভাঁজ আরো হালকা গোলাপি)। পথ হুবহু। */
 .share-ic-svg path { fill: currentColor; }
 .share-ic-svg path.st21, .share-ic-svg path.st25,
-.share-ic-svg path.st32 { opacity: .45; }
+.share-ic-svg path.st32 { fill: #F26A8D !important; opacity: 1; }
+html[data-theme="dark"] .share-ic-svg path.st21,
+html[data-theme="dark"] .share-ic-svg path.st25,
+html[data-theme="dark"] .share-ic-svg path.st32 { fill: #F49CBB !important; }
 /* ব্যাচ ১৪খ (নূর): শেয়ার আইকন তার দেওয়া Share.icon.svg-র হুবহু
    ডিজাইন, রং লাইটে কালো, ডার্কে সাদা। */
 .act-btn[data-share-link] { color: #141414; }
