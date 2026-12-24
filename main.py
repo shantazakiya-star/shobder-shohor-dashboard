@@ -3733,6 +3733,22 @@ html[data-theme="dark"] body { background:
 @media (min-width: 900px) { main { padding-bottom: 20px; } body { padding-bottom: 12px; } }
 @media print { html, body { background: #fff; } main { padding-bottom: 16px; } }
 
+/* ব্যাচ ৯ (নূর): ডেমোতে অন্য ব্র্যান্ডের ছবি নয় — শব্দের শহরের নিজের
+   রোজ-পেটাল ডেমো দৃশ্য, ডেমো লেখাসহ। আসল বিজ্ঞাপনের ছবি অপরিবর্তিত। */
+.demo-brand-thumb { display: inline-flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 1px; text-align: center; color: #fff;
+  background: linear-gradient(135deg, #880D1E, #DD2D4A 55%, #F26A8D);
+  font-weight: 800; line-height: 1.1; box-sizing: border-box; }
+.demo-brand-thumb b { font-size: .66rem; }
+.demo-brand-thumb span { font-size: .58rem; font-weight: 700; opacity: .92; }
+.demo-brand-media { display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 6px; width: 100%; aspect-ratio: 1200 / 628;
+  text-align: center; color: #fff;
+  background: radial-gradient(420px 180px at 85% -40px, rgba(203,238,243,.45), transparent 70%),
+    linear-gradient(135deg, #880D1E, #DD2D4A 55%, #F26A8D); }
+.demo-brand-media b { font-size: clamp(1.6rem, 6vw, 2.6rem); line-height: 1.15; }
+.demo-brand-media span { font-size: 1rem; font-weight: 700; opacity: .95; }
+
 """
 
 def _icon(paths, size=15):
@@ -7017,6 +7033,18 @@ def _demo_pill(item):
     return ""
 
 
+def _demo_brand_thumb_html():
+    """ডেমো বিজ্ঞাপনের ছোট ছবি — অন্য ব্র্যান্ড নয়, শব্দের শহরের নিজের।"""
+    return ('<span class="ad-thumb demo-brand-thumb" role="img" '
+            'aria-label="শব্দের শহর ডেমো"><b>শব্দের শহর</b><span>ডেমো</span></span>')
+
+
+def _demo_brand_media_html():
+    """ডেমো বিজ্ঞাপনের বড় দৃশ্য — রোজ-পেটাল, শব্দের শহর + ডেমো।"""
+    return ('<div class="demo-brand-media" role="img" '
+            'aria-label="শব্দের শহর ডেমো"><b>শব্দের শহর</b><span>ডেমো</span></div>')
+
+
 def _demo_strip_html(data, own_author=None):
     """ডেমো জিনিস হোমেই স্পষ্ট দেখা যাবে — আলাদা কার্ডে, "ডেমো" লেবেলসহ,
     আসল সংখ্যা/আয়ে কখনো গোনা নয়। ডেমো না থাকলে কিছুই দেখায় না;
@@ -7027,7 +7055,7 @@ def _demo_strip_html(data, own_author=None):
             rows += _adm_ad_card_html(a, show_demo=False)
     for b in data.get("ad_bookings", []):
         if b.get("demo") and (b.get("status") or "pending") == "pending":
-            rows += ('<article class="story-card story-list-row"><span class="ad-thumb ad-thumb-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>ছবি নেই</span>'
+            rows += ('<article class="story-card story-list-row">' + _demo_brand_thumb_html() + ''
                      '<span class="story-list-main"><a class="story-list-title" href="/ads">'
                      + str(escape(b.get("title", "") or b.get("name", ""))) + '</a>'
                      '<span class="story-list-meta">বুকিং '
@@ -7076,7 +7104,9 @@ def _ad_status_label(a, today=None):
 def _adm_ad_card_html(a, show_demo=True):
     """চলমান বিজ্ঞাপনের ছোট সারি — ছবি + এক লাইন + আসল অবস্থা।"""
     img = (a.get("image_url") or "").strip()
-    if img:
+    if a.get("demo"):
+        media_html = _demo_brand_thumb_html()
+    elif img:
         media_html = (f'<img class="ad-thumb" src="{escape(cloudinary_thumb(img, 200))}" '
                       f'alt="" loading="lazy">')
     else:
@@ -9380,7 +9410,9 @@ def ads_page():
             if a.get("demo"):
                 badge += ' <span class="pill-demo">ডেমো</span>'
             media = ""
-            if a.get("video_url"):
+            if a.get("demo"):
+                media = _demo_brand_media_html()
+            elif a.get("video_url"):
                 media = (f'<video src="{escape(a["video_url"])}" controls preload="metadata"></video>')
             elif a.get("image_url"):
                 media = f'<img src="{escape(cloudinary_thumb(a["image_url"], 800))}" alt="">'
@@ -9396,7 +9428,8 @@ def ads_page():
       onsubmit="return confirm('এই বিজ্ঞাপনটি মুছে ফেলবেন?')">
   <button type="submit" class="btn danger">মুছুন</button>
 </form>"""
-            _thumb = (f'<img class="ad-thumb" src="{escape(cloudinary_thumb(a["image_url"], 200))}" alt="" loading="lazy">'
+            _thumb = (_demo_brand_thumb_html() if a.get("demo") else
+                      f'<img class="ad-thumb" src="{escape(cloudinary_thumb(a["image_url"], 200))}" alt="" loading="lazy">'
                       if a.get("image_url") else '<span class="ad-thumb ad-thumb-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>ছবি নেই</span>')
             _item = (f'<details class="ad-item"><summary>{_thumb}'
                      f'<span class="ad-line">{escape(a["title"])}</span>{badge}</summary>'
@@ -9414,7 +9447,9 @@ def ads_page():
         booking_rows = ''
         for b in pending:
             media = ""
-            if b.get("video_url"):
+            if b.get("demo"):
+                media = _demo_brand_media_html()
+            elif b.get("video_url"):
                 media = (f'<video src="{escape(b["video_url"])}" controls preload="metadata"></video>')
             elif b.get("image_url"):
                 media = f'<img src="{escape(cloudinary_thumb(b["image_url"], 800))}" alt="">'
@@ -9435,7 +9470,8 @@ def ads_page():
             # অনুমোদনের আগের রিভিউ — ফিডে যেমন দেখাবে ঠিক তেমন প্রিভিউ:
             # ব্যানার + শিরোনাম + লেখা + আইকনসহ বোতাম; বোতামে চাপ দিলে
             # কোথাও যায় না। অনুমোদন/মোছা বোতাম প্রিভিউয়ের সঙ্গেই থাকে।
-            _bthumb = (f'<img class="ad-thumb" src="{escape(cloudinary_thumb(b["image_url"], 200))}" alt="" loading="lazy">'
+            _bthumb = (_demo_brand_thumb_html() if b.get("demo") else
+                       f'<img class="ad-thumb" src="{escape(cloudinary_thumb(b["image_url"], 200))}" alt="" loading="lazy">'
                        if b.get("image_url") else '<span class="ad-thumb ad-thumb-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>ছবি নেই</span>')
             booking_rows += (f'<details class="ad-item"><summary>{_bthumb}'
                              f'<span class="ad-line">{escape(b["title"])}</span>{_demo_pill(b)}</summary>'
@@ -10429,8 +10465,10 @@ def api_ads():
         {
             "title": a["title"],
             "text": a.get("text", ""),
-            "image_url": a.get("image_url", ""),
-            "video_url": a.get("video_url", ""),
+            # ডেমোতে অন্য ব্র্যান্ডের ছবি/ভিডিও পাঠানো হয় না — গেটওয়ে
+            # শব্দের শহরের নিজের ডেমো দৃশ্য দেখায়।
+            "image_url": "" if a.get("demo") else a.get("image_url", ""),
+            "video_url": "" if a.get("demo") else a.get("video_url", ""),
             "link": a.get("link", ""),
             "button_type": ad_button_type(a.get("link", "")),
             "button_label": ad_button_label(a.get("link", "")),
