@@ -474,11 +474,12 @@ def _reactions_of(s):
         love = int(r.get("love", 0) or 0)
         sad = int(r.get("sad", 0) or 0)
         haha = int(r.get("haha", 0) or 0)
+        angry = int(r.get("angry", 0) or 0)
     except (TypeError, ValueError):
-        like, love, sad, haha = 0, 0, 0, 0
-    if like == 0 and love == 0 and sad == 0 and haha == 0:
+        like, love, sad, haha, angry = 0, 0, 0, 0, 0
+    if like == 0 and love == 0 and sad == 0 and haha == 0 and angry == 0:
         like = int(s.get("likes", 0) or 0)
-    return {"like": like, "love": love, "sad": sad, "haha": haha}
+    return {"like": like, "love": love, "sad": sad, "haha": haha, "angry": angry}
 
 
 def _total_reactions(s):
@@ -498,7 +499,7 @@ def _reaction_names_of(s):
     if not isinstance(r, dict):
         r = {}
     out = {}
-    for _k in ("love", "like", "sad", "haha"):
+    for _k in ("love", "like", "sad", "haha", "angry"):
         _v = r.get(_k) or []
         if not isinstance(_v, list):
             _v = []
@@ -538,8 +539,8 @@ def _apply_reaction(s, kind, key):
     """প্রতিক্রিয়া বসানো (set) — একই চাবি এক গল্পে একটাই প্রতিক্রিয়া
     রাখতে পারে; আগের ধরন থাকলে সরে নতুনটায় যায়; kind খালি হলে শুধু
     সরিয়ে নেওয়া হয়। ফেরত: নতুন reactions dict।"""
-    kinds = ("love", "like", "sad", "haha")  # পুরনো লাভ সংখ্যা মোটে থাকে
-    new_kinds = ("like", "sad", "haha")  # ব্যাচ ১৮: নতুন লাভ দেওয়া যায় না
+    kinds = ("love", "like", "sad", "haha", "angry")  # পুরনো লাভ সংখ্যা মোটে থাকে
+    new_kinds = ("like", "sad", "haha", "angry")  # ব্যাচ ১৮: নতুন লাভ দেওয়া যায় না
     r = _reactions_of(s)
     rn = s.get("reaction_names") or {}
     if not isinstance(rn, dict):
@@ -3814,6 +3815,7 @@ html[data-theme="dark"] .act-btn[data-share-link] svg { color: #ffffff; }
 .react-wrap.reacted-like .react-btn { color: #880D1E; }
 .react-wrap.reacted-sad .react-btn { color: #F26A8D; }
 .react-wrap.reacted-haha .react-btn { color: #E56B9A; }
+.react-wrap.reacted-angry .react-btn { color: #880D1E; }
 html[data-theme="dark"] .react-wrap.reacted-like .react-btn { color: #CBEEF3; }
 svg.react-ic-svg.react-like path { fill: currentColor; }
 svg.react-ic-svg.react-like-off path { fill: none; stroke: currentColor; stroke-width: 46; stroke-linejoin: round; }
@@ -3821,6 +3823,7 @@ svg.react-ic-svg.react-like-off path { fill: none; stroke: currentColor; stroke-
 html[data-theme="dark"] .react-picker button[data-react-pick="like"]:hover { color: #CBEEF3; }
 .react-picker button[data-react-pick="sad"]:hover { color: #F26A8D; }
 .react-picker button[data-react-pick="haha"]:hover { color: #E56B9A; }
+.react-picker button[data-react-pick="angry"]:hover { color: #880D1E; }
 
 """
 
@@ -4176,6 +4179,7 @@ ICON_REACT_HAHA = """<svg class="react-ic-svg react-haha" viewBox="1901.91 561.9
       </g>
     </g>
   </svg>"""
+ICON_REACT_ANGRY = """<svg class="react-ic-svg react-angry" viewBox="2969.86 557.97 863.96 863.96" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg"><ellipse class="st6" cx="3403.09" cy="989.68" rx="399.57" ry="399.61" /><path class="st34" d="M3120,845 L3362,928 L3342,978 L3100,895 Z" /><path class="st34" d="M3686,845 L3444,928 L3464,978 L3706,895 Z" /><ellipse class="st18" cx="3235.87" cy="1005" rx="70" ry="70" /><ellipse class="st18" cx="3578.38" cy="1005" rx="70" ry="70" /><path class="st34" d="M3485,1225c-17.91-26.15-48.37-40.94-78.9-40.97-30.93-.03-61.28,14.24-79.26,40.56-7.44,10.88-17.63,16-30.93,11.35-8.66-3.03-19.82-16.22-13.53-28.42,22.7-44.04,67.83-73.49,118.36-75.04,53.64-1.65,102.76,27.84,128.06,74.05,6.37,11.63-3.23,24.62-11.41,28.53-13.6,6.5-24.7,1.14-32.38-10.07Z" /></g></svg>"""
 ICON_REACT_LIKE_OFF = ICON_REACT_LIKE.replace('class="react-ic-svg react-like"', 'class="react-ic-svg react-like-off"')
 COMMENT_SVG = """<svg viewBox="7741.64 637.97 867.96 703.97" width="20" height="20" aria-hidden="true"><g xmlns="http://www.w3.org/2000/svg">
     <path class="st19" d="M8499.05,1261l-392.06-2.71c-46.06-.32-74.18-46.54-65.74-85.63l270.82-2.62c59.01-.57,116.39-56.93,116.98-115.54l2-198.15,60.3-1.67c44.59-1.24,85.3,28.88,85.36,75.15l.44,379.95c-33.55-13.38-50.68-28.93-78.1-48.77Z" />
@@ -5494,7 +5498,7 @@ function replyTo(idx, name) {
 REACT_JS = """
 (function () {
   var KEY = 'shobder-shohor-react-';
-  var NAMES = {like: 'Like', sad: 'Sad', haha: 'Haha'};
+  var NAMES = {like: 'Like', sad: 'Sad', haha: 'Haha', angry: 'Angry'};
   function bn(n) { return String(n).replace(/\\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; }); }
   function escapeHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -5506,7 +5510,7 @@ REACT_JS = """
     var pick = wrap.querySelector('[data-react-pick="' + kind + '"]');
     var ic = wrap.querySelector('[data-react-ic]');
     if (pick && ic) ic.innerHTML = pick.innerHTML;
-    ['love', 'like', 'sad', 'haha'].forEach(function (k) { wrap.classList.remove('reacted-' + k); });
+    ['love', 'like', 'sad', 'haha', 'angry'].forEach(function (k) { wrap.classList.remove('reacted-' + k); });
     wrap.classList.add('reacted-' + kind);
     try { localStorage.setItem(KEY + sid, kind); } catch (e) {}
   }
@@ -5529,7 +5533,7 @@ REACT_JS = """
   function renderCounts(wrap, reactions) {
     var box = wrap.querySelector('.react-counts');
     if (!box) return;
-    var order = ['love', 'like', 'sad', 'haha'];
+    var order = ['love', 'like', 'sad', 'haha', 'angry'];
     var html = '';
     order.forEach(function (k) {
       var n = reactions[k] || 0;
@@ -5542,7 +5546,7 @@ REACT_JS = """
     box.innerHTML = html || '<span class="rc-total">০</span>';
   }
   function renderWho(box, wrap, d) {
-    var order = [['love', 'Love'], ['like', 'Like'], ['sad', 'Sad'], ['haha', 'Haha']];
+    var order = [['love', 'Love'], ['like', 'Like'], ['sad', 'Sad'], ['haha', 'Haha'], ['angry', 'Angry']];
     var html = '';
     order.forEach(function (pair) {
       var k = pair[0], label = pair[1];
@@ -5598,7 +5602,7 @@ REACT_JS = """
             else {
               var ic2 = wrap.querySelector('[data-react-ic]');
               if (ic2 && wrap.dataset.offIcon) ic2.innerHTML = wrap.dataset.offIcon;
-              ['love', 'like', 'sad', 'haha'].forEach(function (k) { wrap.classList.remove('reacted-' + k); });
+              ['love', 'like', 'sad', 'haha', 'angry'].forEach(function (k) { wrap.classList.remove('reacted-' + k); });
             }
             var total = wrap.querySelector('.react-count');
             if (total) total.textContent = bn(d.likes || 0);
@@ -8585,7 +8589,8 @@ def _card_footer(s):
         f'<button type="submit" title="{_t}" data-react-pick="{_k}">{_ic}</button></form>'
         for _k, _t, _ic in (("like", "Like", ICON_REACT_LIKE),
                             ("sad", "Sad", ICON_REACT_SAD),
-                            ("haha", "Haha", ICON_REACT_HAHA)))
+                            ("haha", "Haha", ICON_REACT_HAHA),
+                            ("angry", "Angry", ICON_REACT_ANGRY)))
     react = (
         f'<div class="react-wrap card-react" data-react-wrap data-story="{s["id"]}">'
         f'<form method="post" action="/story/{s["id"]}/react" class="react-main">'
@@ -8611,7 +8616,7 @@ def reaction_row(s, show_comment=True):
     r = _reactions_of(s)
     counts = ""
     for _kind, _ic in (("love", ICON_REACT_LOVE), ("like", ICON_REACT_LIKE),
-                       ("sad", ICON_REACT_SAD), ("haha", ICON_REACT_HAHA)):
+                       ("sad", ICON_REACT_SAD), ("haha", ICON_REACT_HAHA), ("angry", ICON_REACT_ANGRY)):
         if r.get(_kind):
             counts += (f'<span class="rc" data-rc="{_kind}">{_ic}<b>{bn_num(r[_kind])}</b></span>')
     if not counts:
@@ -8622,7 +8627,8 @@ def reaction_row(s, show_comment=True):
         f'<button type="submit" title="{_t}" data-react-pick="{_k}">{_ic}</button></form>'
         for _k, _t, _ic in (("like", "Like", ICON_REACT_LIKE),
                             ("sad", "Sad", ICON_REACT_SAD),
-                            ("haha", "Haha", ICON_REACT_HAHA)))
+                            ("haha", "Haha", ICON_REACT_HAHA),
+                            ("angry", "Angry", ICON_REACT_ANGRY)))
     _cm = (f'<button type="button" class="act-btn" data-comment-focus aria-label="কমেন্ট">'
            f'{COMMENT_SVG}<b>{bn_num(len(s.get("comments", []) or []))}</b></button>'
            if show_comment else "")
@@ -8844,7 +8850,7 @@ def react_story(story_id):
     data = load_data()
     s = get_story(data, story_id)
     kind = (request.form.get("kind") or "").strip()
-    if s and user_can_story(s) and (kind in ("like", "sad", "haha") or kind == ""):
+    if s and user_can_story(s) and (kind in ("like", "sad", "haha", "angry") or kind == ""):
         r = _apply_reaction(s, kind, "n:" + _reactor_name())
         save_data(data)
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
@@ -10202,7 +10208,7 @@ def api_story_react(story_id):
     if not st:
         return jsonify({"ok": False, "error": "not found"}), 404
     kind = _api_field("kind")
-    if kind not in ("like", "sad", "haha", ""):
+    if kind not in ("like", "sad", "haha", "angry", ""):
         return jsonify({"ok": False, "error": "bad kind"}), 400
     name = _api_field("name")
     client = _api_field("client")
