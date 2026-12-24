@@ -3824,6 +3824,14 @@ html[data-theme="dark"] .react-picker button[data-react-pick="like"]:hover { col
 .react-picker button[data-react-pick="sad"]:hover { color: #F26A8D; }
 .react-picker button[data-react-pick="haha"]:hover { color: #E56B9A; }
 .react-picker button[data-react-pick="angry"]:hover { color: #880D1E; }
+.mini-btn svg.react-ic-svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 3px; }
+.mini-btn.on { color: #880D1E; }
+@media (max-width: 640px) {
+  .earn-tab { white-space: nowrap; font-size: .92rem; padding-left: 4px; padding-right: 4px; }
+  .react-counts { display: none; }
+  .main-nav a .lbl-long, .main-nav a .lbl-short, .main-nav .nav-profile-btn .lbl-long { font-size: .78rem; white-space: nowrap; }
+}
+html[data-theme="dark"] .mini-btn.on { color: #CBEEF3; }
 
 """
 
@@ -8679,7 +8687,7 @@ def _comments_thread_html(s, data, author_gender, feed=False):
                 f'<p>{escape(r["text"])}</p></div>'
                 f'<div class="c-actions">'
                 f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply/{ridx}/like">'
-                f'<button type="submit" class="mini-btn{" on" if rlikes else ""}">♥ লাইক ({bn_num(rlikes)})</button></form>'
+                f'<button type="submit" class="mini-btn{" on" if rlikes else ""}">{ICON_REACT_LIKE if rlikes else ICON_REACT_LIKE_OFF} লাইক ({bn_num(rlikes)})</button></form>'
                 f'<form method="post" action="/story/{s["id"]}/comment/{idx}/reply/{ridx}/delete" '
                 f'onSubmit="return confirm(\'এই উত্তরটি মুছে ফেলবেন?\')">'
                 f'<button type="submit" class="mini-btn danger">মুছুন</button></form>'
@@ -8697,7 +8705,7 @@ def _comments_thread_html(s, data, author_gender, feed=False):
             f'<p>{escape(c["text"])}</p></div>'
             f'<div class="c-actions">'
             f'<form method="post" action="/story/{s["id"]}/comment/{idx}/like">'
-            f'<button type="submit" class="mini-btn{" on" if clikes else ""}">♥ লাইক ({bn_num(clikes)})</button></form>'
+            f'<button type="submit" class="mini-btn{" on" if clikes else ""}">{ICON_REACT_LIKE if clikes else ICON_REACT_LIKE_OFF} লাইক ({bn_num(clikes)})</button></form>'
             f'<button type="button" class="mini-btn" onclick="{_reply_onclick(idx, cname)}">উত্তর</button>'
             f'<form method="post" action="/story/{s["id"]}/comment/{idx}/delete" '
             f'onSubmit="return confirm(\'এই কমেন্টটি মুছে ফেলবেন?\')">'
