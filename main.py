@@ -4104,6 +4104,32 @@ input[name=site_share_rate] + button[type=submit] {
 }
 .card.studio form { padding-bottom: 96px; }
 
+/* ——— ব্যাচ ৩১: ডেস্কটপে হোম গল্প পেজের প্রস্থে (640px কলাম)
+   মাঝখানে — আগে হোম/হিসাব/লেখক/অনুমোদন/চিঠি/সেটিংস/গল্প পেজ
+   1060px ছড়ানো ছিল, গল্প পেজ 640px, মাপ মিলত না। এখন সব
+   ড্যাশবোর্ড পেজ একই 640px মাঝখানের কলামে (main 672px,
+   দুই পাশে 16px প্যাডিং), সাইডবারের পরের জায়গার ঠিক মাঝখানে।
+   শুধু বিজ্ঞাপন 1060px থাকে — ফর্ম বাঁয়ে, প্রিভিউ ডানে লাগে।
+   মোবাইলে আগের মতো পুরো প্রস্থ। হোমের নিচের ফাঁকও কমানো। ——— */
+@media (min-width: 900px) {
+  main, main.wide { width: min(672px, calc(100vw - 196px));
+    max-width: 672px;
+    margin-left: max(156px, calc(156px + (100vw - 156px - min(672px, calc(100vw - 196px))) / 2));
+    margin-right: auto; padding-left: 16px; padding-right: 16px;
+    padding-bottom: 16px; }
+  main:has(.ads-page), main:has(.ads-composer) {
+    width: min(1060px, calc(100vw - 196px)); max-width: 1060px;
+    margin-left: max(156px, calc(156px + (100vw - 156px - min(1060px, calc(100vw - 196px))) / 2)); }
+  .adm-home { gap: 12px; }
+  .home-essentials { padding: 16px 18px; }
+  .adm-home .home-essentials { margin-bottom: 0; }
+  .demo-strip { margin-bottom: 0; }
+}
+@media print {
+  main, main.wide { width: auto; max-width: none;
+    margin-left: auto; margin-right: auto; }
+}
+
 """
 
 def _icon(paths, size=15):
