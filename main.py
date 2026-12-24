@@ -3749,6 +3749,29 @@ html[data-theme="dark"] body { background:
 .demo-brand-media b { font-size: clamp(1.6rem, 6vw, 2.6rem); line-height: 1.15; }
 .demo-brand-media span { font-size: 1rem; font-weight: 700; opacity: .95; }
 
+/* ব্যাচ ১১ (নূর): ডেমো অংশে কার্ডের ভেতর কার্ড নয় — একটাই কার্ড,
+   ভেতরের সারি পাতলা লাইনে আলাদা, নিজস্ব জমিন/বর্ডার/ছায়া নেই। */
+.demo-strip .story-card { background: transparent; border: none;
+  box-shadow: none; border-radius: 0; padding: 11px 2px; }
+.demo-strip .story-card + .story-card { border-top: 1px solid var(--line); }
+.demo-brand-img { width: 100%; aspect-ratio: 1200 / 628; object-fit: cover; display: block; }
+img.ad-thumb.demo-brand-img { width: auto; }
+.demo-strip .story-card { backdrop-filter: none; -webkit-backdrop-filter: none; margin: 0; }
+/* ব্যাচ ১১: হেডারের ডানদিকে থিম + প্রোফাইল — একই মাপের গোল, পাশাপাশি পরিপাটি */
+.head-actions { gap: 8px; align-items: center; }
+.head-actions .theme-toggle, .head-profile-btn { width: 40px; height: 40px;
+  min-width: 40px; min-height: 40px; max-height: 40px; border-radius: 50%; padding: 0; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--tint); background: var(--glass);
+  box-sizing: border-box; overflow: hidden; flex: none; }
+.head-actions .theme-toggle svg { width: 22px; height: 22px; }
+.head-profile-btn .nav-avatar, .head-profile-btn .nav-avatar-initial {
+  width: 100%; height: 100%; max-width: 40px; max-height: 40px;
+  border: none; border-radius: 50%; object-fit: cover; }
+html[data-theme="dark"] .head-actions .theme-toggle,
+html[data-theme="dark"] .head-profile-btn { border-color: rgba(255,255,255,.22);
+  background: rgba(38,38,42,.8); }
+
 """
 
 def _icon(paths, size=15):
@@ -7035,14 +7058,14 @@ def _demo_pill(item):
 
 def _demo_brand_thumb_html():
     """ডেমো বিজ্ঞাপনের ছোট ছবি — অন্য ব্র্যান্ড নয়, শব্দের শহরের নিজের।"""
-    return ('<span class="ad-thumb demo-brand-thumb" role="img" '
-            'aria-label="শব্দের শহর ডেমো"><b>শব্দের শহর</b><span>ডেমো</span></span>')
+    return ('<img class="ad-thumb demo-brand-img" width="1200" height="628" '
+            'src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221200%22%20height%3D%22628%22%20viewBox%3D%220%200%201200%20628%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23880D1E%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23DD2D4A%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23F26A8D%22%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D%22s%22%20cx%3D%22.85%22%20cy%3D%220%22%20r%3D%22.7%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23CBEEF3%22%20stop-opacity%3D%22.55%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23CBEEF3%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221200%22%20height%3D%22628%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Crect%20width%3D%221200%22%20height%3D%22628%22%20fill%3D%22url%28%23s%29%22%2F%3E%3Ccircle%20cx%3D%221030%22%20cy%3D%22110%22%20r%3D%22150%22%20fill%3D%22%23F49CBB%22%20opacity%3D%22.35%22%2F%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%22540%22%20r%3D%22180%22%20fill%3D%22%23880D1E%22%20opacity%3D%22.35%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.95%22%3E%3Cpath%20d%3D%22M600%20430c-70-42-150-52-230-30v-190c80-22%20160-12%20230%2030%2070-42%20150-52%20230-30v190c-80-22-160-12-230%2030z%22%2F%3E%3Cpath%20d%3D%22M600%20240v190%22%2F%3E%3C%2Fg%3E%3Ctext%20x%3D%22600%22%20y%3D%22165%22%20text-anchor%3D%22middle%22%20font-family%3D%22%27Noto%20Serif%20Bengali%27%2Cserif%22%20font-size%3D%22104%22%20font-weight%3D%22800%22%20fill%3D%22%23fff%22%3E%E0%A6%B6%E0%A6%AC%E0%A7%8D%E0%A6%A6%E0%A7%87%E0%A6%B0%20%E0%A6%B6%E0%A6%B9%E0%A6%B0%3C%2Ftext%3E%3Crect%20x%3D%22505%22%20y%3D%22478%22%20width%3D%22190%22%20height%3D%2262%22%20rx%3D%2231%22%20fill%3D%22%23fff%22%2F%3E%3Ctext%20x%3D%22600%22%20y%3D%22521%22%20text-anchor%3D%22middle%22%20font-family%3D%22%27Noto%20Serif%20Bengali%27%2Cserif%22%20font-size%3D%2238%22%20font-weight%3D%22800%22%20fill%3D%22%23880D1E%22%3E%E0%A6%A1%E0%A7%87%E0%A6%AE%E0%A7%8B%3C%2Ftext%3E%3C%2Fsvg%3E" alt="শব্দের শহর ডেমো বিজ্ঞাপন">')
 
 
 def _demo_brand_media_html():
     """ডেমো বিজ্ঞাপনের বড় দৃশ্য — রোজ-পেটাল, শব্দের শহর + ডেমো।"""
-    return ('<div class="demo-brand-media" role="img" '
-            'aria-label="শব্দের শহর ডেমো"><b>শব্দের শহর</b><span>ডেমো</span></div>')
+    return ('<img class="demo-brand-media demo-brand-img" width="1200" height="628" '
+            'src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221200%22%20height%3D%22628%22%20viewBox%3D%220%200%201200%20628%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23880D1E%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23DD2D4A%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23F26A8D%22%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D%22s%22%20cx%3D%22.85%22%20cy%3D%220%22%20r%3D%22.7%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23CBEEF3%22%20stop-opacity%3D%22.55%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23CBEEF3%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221200%22%20height%3D%22628%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Crect%20width%3D%221200%22%20height%3D%22628%22%20fill%3D%22url%28%23s%29%22%2F%3E%3Ccircle%20cx%3D%221030%22%20cy%3D%22110%22%20r%3D%22150%22%20fill%3D%22%23F49CBB%22%20opacity%3D%22.35%22%2F%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%22540%22%20r%3D%22180%22%20fill%3D%22%23880D1E%22%20opacity%3D%22.35%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.95%22%3E%3Cpath%20d%3D%22M600%20430c-70-42-150-52-230-30v-190c80-22%20160-12%20230%2030%2070-42%20150-52%20230-30v190c-80-22-160-12-230%2030z%22%2F%3E%3Cpath%20d%3D%22M600%20240v190%22%2F%3E%3C%2Fg%3E%3Ctext%20x%3D%22600%22%20y%3D%22165%22%20text-anchor%3D%22middle%22%20font-family%3D%22%27Noto%20Serif%20Bengali%27%2Cserif%22%20font-size%3D%22104%22%20font-weight%3D%22800%22%20fill%3D%22%23fff%22%3E%E0%A6%B6%E0%A6%AC%E0%A7%8D%E0%A6%A6%E0%A7%87%E0%A6%B0%20%E0%A6%B6%E0%A6%B9%E0%A6%B0%3C%2Ftext%3E%3Crect%20x%3D%22505%22%20y%3D%22478%22%20width%3D%22190%22%20height%3D%2262%22%20rx%3D%2231%22%20fill%3D%22%23fff%22%2F%3E%3Ctext%20x%3D%22600%22%20y%3D%22521%22%20text-anchor%3D%22middle%22%20font-family%3D%22%27Noto%20Serif%20Bengali%27%2Cserif%22%20font-size%3D%2238%22%20font-weight%3D%22800%22%20fill%3D%22%23880D1E%22%3E%E0%A6%A1%E0%A7%87%E0%A6%AE%E0%A7%8B%3C%2Ftext%3E%3C%2Fsvg%3E" alt="শব্দের শহর ডেমো বিজ্ঞাপন">')
 
 
 def _demo_strip_html(data, own_author=None):
