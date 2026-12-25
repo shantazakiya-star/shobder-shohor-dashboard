@@ -353,12 +353,12 @@ def _save_json(data):
 # একাধিক স্টেটমেন্ট চালানো যায় (BEGIN … COMMIT সহ)।
 _TURSO_SCHEMA = [
     "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
-    "CREATE TABLE IF NOT EXISTS stories (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', author TEXT NOT NULL DEFAULT '', genre TEXT NOT NULL DEFAULT '', cover TEXT NOT NULL DEFAULT '', pinned INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, views_by_date TEXT NOT NULL DEFAULT '{}', reactions TEXT NOT NULL DEFAULT '{}', reaction_names TEXT NOT NULL DEFAULT '{}')",
+    "CREATE TABLE IF NOT EXISTS stories (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', author TEXT NOT NULL DEFAULT '', genre TEXT NOT NULL DEFAULT '', cover TEXT NOT NULL DEFAULT '', pinned INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, views_by_date TEXT NOT NULL DEFAULT '{}', reactions TEXT NOT NULL DEFAULT '{}', reaction_names TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'approved')",
     "CREATE TABLE IF NOT EXISTS letters (id INTEGER PRIMARY KEY, story_id INTEGER NOT NULL DEFAULT 0, writer_name TEXT NOT NULL DEFAULT '', reader_name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', reply TEXT NOT NULL DEFAULT '', reply_created TEXT NOT NULL DEFAULT '', reply_by TEXT NOT NULL DEFAULT '')",
     "CREATE TABLE IF NOT EXISTS writer_notices (id INTEGER PRIMARY KEY, writer_name TEXT NOT NULL DEFAULT '', type TEXT NOT NULL DEFAULT '', story_id INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', read INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY, writer_id INTEGER NOT NULL DEFAULT 0, writer_name TEXT NOT NULL DEFAULT '', donor_name TEXT NOT NULL DEFAULT '', sender_mobile TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, trxid TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created TEXT NOT NULL DEFAULT '', confirmed_at TEXT NOT NULL DEFAULT '', confirmed_by TEXT NOT NULL DEFAULT '', proof_url TEXT NOT NULL DEFAULT '', proof_expires TEXT NOT NULL DEFAULT '')",
     "CREATE TABLE IF NOT EXISTS withdrawals (id INTEGER PRIMARY KEY, writer_id INTEGER NOT NULL DEFAULT 0, writer_name TEXT NOT NULL DEFAULT '', bkash TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created TEXT NOT NULL DEFAULT '', paid_at TEXT NOT NULL DEFAULT '', paid_by TEXT NOT NULL DEFAULT '', trxid TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0)",
-    "CREATE TABLE IF NOT EXISTS chapters (story_id INTEGER NOT NULL, cid INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, cid))",
+    "CREATE TABLE IF NOT EXISTS chapters (story_id INTEGER NOT NULL, cid INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'approved', PRIMARY KEY (story_id, cid))",
     "CREATE TABLE IF NOT EXISTS comments (story_id INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, pos))",
     "CREATE TABLE IF NOT EXISTS comment_replies (story_id INTEGER NOT NULL, comment_pos INTEGER NOT NULL, pos INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '', likes INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL DEFAULT '', PRIMARY KEY (story_id, comment_pos, pos))",
     "CREATE TABLE IF NOT EXISTS ads (id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '', video_url TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT '', amount REAL NOT NULL DEFAULT 0, trxid TEXT NOT NULL DEFAULT '', days INTEGER NOT NULL DEFAULT 0, start_date TEXT NOT NULL DEFAULT '', end_date TEXT NOT NULL DEFAULT '', payer TEXT NOT NULL DEFAULT '', demo INTEGER NOT NULL DEFAULT 0)",
@@ -377,6 +377,8 @@ _TURSO_BOOKING_DEMO = False  # ad_bookings-এ demo কলাম আছে ক�
 _TURSO_COMMENT_ROLE = False  # comments-এ role কলাম আছে কি না
 _TURSO_REPLY_ROLE = False  # comment_replies-এ role কলাম আছে কি না
 _TURSO_LETTER_REPLY_BY = False  # letters-এ reply_by কলাম আছে কি না
+_TURSO_STORY_STATUS = False  # stories-এ status (প্রকাশের অনুমোদন) কলাম আছে কি না
+_TURSO_CHAPTER_STATUS = False  # chapters-এ status কলাম আছে কি না
 
 
 def _turso_endpoint():
@@ -571,7 +573,7 @@ def _reactor_name():
 
 def _turso_ensure_ready():
     """টেবিল বানানো + প্রথমবার stories.json থেকে মাইগ্রেশন — প্রসেসে একবার।"""
-    global _TURSO_READY, _TURSO_USER_GENDER, _TURSO_STORY_REACTIONS, _TURSO_STORY_REACTION_NAMES, _TURSO_ADS_PAY, _TURSO_ADS_DEMO, _TURSO_BOOKING_PAY, _TURSO_BOOKING_DEMO, _TURSO_COMMENT_ROLE, _TURSO_REPLY_ROLE, _TURSO_LETTER_REPLY_BY
+    global _TURSO_READY, _TURSO_USER_GENDER, _TURSO_STORY_REACTIONS, _TURSO_STORY_REACTION_NAMES, _TURSO_ADS_PAY, _TURSO_ADS_DEMO, _TURSO_BOOKING_PAY, _TURSO_BOOKING_DEMO, _TURSO_COMMENT_ROLE, _TURSO_REPLY_ROLE, _TURSO_LETTER_REPLY_BY, _TURSO_STORY_STATUS, _TURSO_CHAPTER_STATUS
     if _TURSO_READY:
         return
     reqs = [{"type": "execute", "stmt": {"sql": sql}} for sql in _TURSO_SCHEMA]
@@ -600,7 +602,9 @@ def _turso_ensure_ready():
                 "ALTER TABLE ad_bookings ADD COLUMN demo INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE comments ADD COLUMN role TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE comment_replies ADD COLUMN role TEXT NOT NULL DEFAULT ''",
-                "ALTER TABLE letters ADD COLUMN reply_by TEXT NOT NULL DEFAULT ''"):
+                "ALTER TABLE letters ADD COLUMN reply_by TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE stories ADD COLUMN status TEXT NOT NULL DEFAULT 'approved'",
+                "ALTER TABLE chapters ADD COLUMN status TEXT NOT NULL DEFAULT 'approved'"):
         try:
             _turso_exec(_sql)
         except TursoError:
@@ -611,6 +615,9 @@ def _turso_ensure_ready():
         cols = _turso_query("PRAGMA table_info(stories)")
         _TURSO_STORY_REACTIONS = any(c.get("name") == "reactions" for c in cols)
         _TURSO_STORY_REACTION_NAMES = any(c.get("name") == "reaction_names" for c in cols)
+        _TURSO_STORY_STATUS = any(c.get("name") == "status" for c in cols)
+        cols = _turso_query("PRAGMA table_info(chapters)")
+        _TURSO_CHAPTER_STATUS = any(c.get("name") == "status" for c in cols)
         cols = _turso_query("PRAGMA table_info(ads)")
         _TURSO_ADS_PAY = any(c.get("name") == "trxid" for c in cols)
         _TURSO_ADS_DEMO = any(c.get("name") == "demo" for c in cols)
@@ -643,8 +650,8 @@ def _turso_maybe_migrate():
 def _turso_load():
     _turso_ensure_ready()
     results = _turso_pipeline([
-        {"type": "execute", "stmt": {"sql": "SELECT id, title, author, genre, cover, pinned, created, likes, views, views_by_date" + (", reactions" if _TURSO_STORY_REACTIONS else "") + (", reaction_names" if _TURSO_STORY_REACTION_NAMES else "") + " FROM stories ORDER BY id"}},
-        {"type": "execute", "stmt": {"sql": "SELECT story_id, cid, title, text, created FROM chapters ORDER BY story_id, cid"}},
+        {"type": "execute", "stmt": {"sql": "SELECT id, title, author, genre, cover, pinned, created, likes, views, views_by_date" + (", reactions" if _TURSO_STORY_REACTIONS else "") + (", reaction_names" if _TURSO_STORY_REACTION_NAMES else "") + (", status" if _TURSO_STORY_STATUS else "") + " FROM stories ORDER BY id"}},
+        {"type": "execute", "stmt": {"sql": "SELECT story_id, cid, title, text, created" + (", status" if _TURSO_CHAPTER_STATUS else "") + " FROM chapters ORDER BY story_id, cid"}},
         {"type": "execute", "stmt": {"sql": "SELECT story_id, pos, name, text, created, likes" + (", role" if _TURSO_COMMENT_ROLE else "") + " FROM comments ORDER BY story_id, pos"}},
         {"type": "execute", "stmt": {"sql": "SELECT story_id, comment_pos, pos, name, text, created, likes" + (", role" if _TURSO_REPLY_ROLE else "") + " FROM comment_replies ORDER BY story_id, comment_pos, pos"}},
         {"type": "execute", "stmt": {"sql": "SELECT id, title, text, image_url, video_url, link, active, created" + (", amount, trxid, days, start_date, end_date, payer" if _TURSO_ADS_PAY else "") + (", demo" if _TURSO_ADS_DEMO else "") + " FROM ads ORDER BY id"}},
@@ -686,11 +693,14 @@ def _turso_load():
             except (TypeError, ValueError):
                 pass
         story["reaction_names"] = _reaction_names_of(story)
+        _si = 10 + (1 if _TURSO_STORY_REACTIONS else 0) + (1 if _TURSO_STORY_REACTION_NAMES else 0)
+        story["status"] = (row[_si] or "approved") if (_TURSO_STORY_STATUS and len(row) > _si) else "approved"
     for row in results[1]["rows"]:
         s = by_story.get(row[0])
         if s is not None:
             s["chapters"].append({"id": row[1], "title": row[2] or "",
-                                  "text": row[3] or "", "created": row[4] or ""})
+                                  "text": row[3] or "", "created": row[4] or "",
+                                  "status": (row[5] or "approved") if len(row) > 5 else "approved"})
     for row in results[2]["rows"]:
         s = by_story.get(row[0])
         if s is not None:
@@ -884,16 +894,27 @@ def _turso_save(data):
         if _TURSO_STORY_REACTION_NAMES:
             _scols.append("reaction_names")
             _svals.append(json.dumps(_reaction_names_of(s), ensure_ascii=False))
+        if _TURSO_STORY_STATUS:
+            _scols.append("status")
+            _svals.append(_story_status(s))
         reqs.append(ex(
             "INSERT INTO stories (%s) VALUES (%s)"
             % (", ".join(_scols), ", ".join("?" * len(_scols))),
             tuple(_svals)))
         for ch in s.get("chapters", []):
-            reqs.append(ex(
-                "INSERT INTO chapters (story_id, cid, title, text, created)"
-                " VALUES (?, ?, ?, ?, ?)",
-                (s["id"], ch.get("id", 0), ch.get("title", ""),
-                 ch.get("text", ""), ch.get("created", ""))))
+            if _TURSO_CHAPTER_STATUS:
+                reqs.append(ex(
+                    "INSERT INTO chapters (story_id, cid, title, text, created, status)"
+                    " VALUES (?, ?, ?, ?, ?, ?)",
+                    (s["id"], ch.get("id", 0), ch.get("title", ""),
+                     ch.get("text", ""), ch.get("created", ""),
+                     _chapter_status(ch))))
+            else:
+                reqs.append(ex(
+                    "INSERT INTO chapters (story_id, cid, title, text, created)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    (s["id"], ch.get("id", 0), ch.get("title", ""),
+                     ch.get("text", ""), ch.get("created", ""))))
         for pos, c in enumerate(s.get("comments", [])):
             _ccols = ["story_id", "pos", "name", "text", "created", "likes"]
             _cvals = [s["id"], pos, c.get("name", ""), c.get("text", ""),
@@ -1108,6 +1129,10 @@ def load_data():
     for s in data.get("stories", []):
         s["reactions"] = _reactions_of(s)
         s["likes"] = _total_reactions(s)
+        # পুরনো গল্প/পর্ব = আগেই প্রকাশিত (approved)।
+        s["status"] = _story_status(s)
+        for _ch in s.get("chapters", []) or []:
+            _ch["status"] = _chapter_status(_ch)
     return data
 
 
@@ -3503,6 +3528,9 @@ html[data-theme="dark"] .pending-item svg, html[data-theme="dark"] .more-item sv
 html[data-theme="dark"] .demo-strip { background: rgba(203,238,243,.10); }
 .demo-sep { margin: 14px 0 4px; }
 .pill-demo { font-weight: 700; }
+.pill-pending { background: rgba(244,156,187,.35); color: var(--maroon); }
+.pill-rejected { background: rgba(136,13,30,.12); color: var(--maroon); }
+html[data-theme="dark"] .pill-pending, html[data-theme="dark"] .pill-rejected { color: #F49CBB; }
 /* প্রোফাইল শিট: ছোট গোল ছবি, পরিষ্কার বোতাম, গ্লাস কার্ড */
 .profile-drop { width: min(380px, calc(100vw - 24px)); border-radius: 24px;
   padding: 18px; }
@@ -7325,10 +7353,11 @@ def _writer_stats(data, name):
     (যেমন "ফারহানা  ইসলাম" বনাম "ফারহানা ইসলাম") এই লেখকের গল্প ০
     দেখাত, অথচ /api/writers-এর গল্প-লেখক তালিকায় সে থাকত।"""
     mine = [s for s in data.get("stories", [])
-            if _norm_name(s.get("author")) == _norm_name(name)]
+            if _norm_name(s.get("author")) == _norm_name(name)
+            and _is_public_story(s)]
     return {
         "stories": len(mine),
-        "chapters": sum(len(s.get("chapters", [])) for s in mine),
+        "chapters": sum(len(_public_chapters(s)) for s in mine),
         "views": sum(s.get("views", 0) for s in mine),
         "likes": sum(_total_reactions(s) for s in mine),
         "comments": sum(len(s.get("comments", [])) for s in mine),
@@ -7579,6 +7608,7 @@ def _earnings(data, stories):
     vat = float(_round2(total * cfg["vat_rate"]))
     site = float(_round2(total * cfg["site_share_rate"]))
     rest = max(0.0, round(total - vat - site, 2))
+    stories = [st for st in stories if _is_public_story(st)]
     by_points = {}
     for st in stories:
         a = (st.get("author") or "").strip() or "শব্দের শহর"
@@ -7656,6 +7686,60 @@ def _writer_mini_card_html(u, data):
     )
 
 
+# ——— প্রকাশের অনুমোদন (ব্যাচ ৩৭) ———
+# পুরনো গল্প/পর্বে status নেই = আগেই প্রকাশিত = approved (বিদ্যমান
+# ১০ গল্প যেমন ছিল তেমনই প্রকাশ্য থাকে)। লেখকের নতুন গল্প/পর্ব
+# pending — অ্যাডমিন অনুমোদন দিলে তবেই পাঠকের সাইটে যায়; বাতিল
+# হলে rejected হয়ে লেখকের কাছেই থাকে (মোছা হয় না)। অ্যাডমিনের
+# নিজের গল্প সরাসরি approved — তিনিই অনুমোদনকারী।
+def _story_status(st):
+    v = (st.get("status") or "approved").strip()
+    return v if v in ("approved", "pending", "rejected") else "approved"
+
+
+def _chapter_status(ch):
+    v = (ch.get("status") or "approved").strip()
+    return v if v in ("approved", "pending", "rejected") else "approved"
+
+
+def _is_public_story(st):
+    return _story_status(st) == "approved"
+
+
+def _public_chapters(st):
+    return [c for c in (st.get("chapters") or [])
+            if _chapter_status(c) == "approved"]
+
+
+def _pending_story_items(data):
+    """অনুমোদনের অপেক্ষায় গল্প + (প্রকাশিত গল্পের) অপেক্ষমাণ পর্ব।"""
+    stories = [st for st in data.get("stories", [])
+               if _story_status(st) == "pending"]
+    chapters = [(st, c) for st in data.get("stories", [])
+                if _is_public_story(st)
+                for c in (st.get("chapters") or [])
+                if _chapter_status(c) == "pending"]
+    return stories, chapters
+
+
+def _status_pill(st):
+    v = _story_status(st)
+    if v == "pending":
+        return ' <span class="pill-demo pill-pending">অনুমোদনের অপেক্ষায়</span>'
+    if v == "rejected":
+        return ' <span class="pill-demo pill-rejected">বাতিল</span>'
+    return ""
+
+
+def _chapter_status_pill(ch):
+    v = _chapter_status(ch)
+    if v == "pending":
+        return ' <span class="pill-demo pill-pending">অনুমোদনের অপেক্ষায়</span>'
+    if v == "rejected":
+        return ' <span class="pill-demo pill-rejected">বাতিল</span>'
+    return ""
+
+
 def _demo_pill(item):
     """ডেমো জিনিসে ছোট স্পষ্ট "ডেমো" লেবেল — আসল থেকে আলাদা বোঝা যায়।
     ডেমো মোছা হয় না, আয়েও গোনা হয় না।"""
@@ -7717,7 +7801,7 @@ def _adm_story_card_html(s, prefix, show_demo=True):
     return (
         f'<article class="story-card story-list-row">{cover_html}'
         f'<span class="story-list-main">'
-        f'<a class="story-list-title" href="/story/{s["id"]}">{bn_num(escape(s["title"]))}{_demo_pill(s) if show_demo else ""}</a>'
+        f'<a class="story-list-title" href="/story/{s["id"]}">{bn_num(escape(s["title"]))}{_demo_pill(s) if show_demo else ""}{_status_pill(s)}</a>'
         f'<span class="story-list-meta">{meta}</span></span></article>'
     )
 
@@ -8477,7 +8561,46 @@ def admin_home(data):
             f'<button type="submit" class="btn-secondary">বাতিল</button></form>'
             f'</div></div></details>'
         )
-    pend_rows = app_rows + bk_rows
+    # ——— গল্প/পর্বের অনুমোদন: লেখকের জমা, পড়ে অনুমোদন/বাতিল ———
+    _pend_stories, _pend_chapters = _pending_story_items(data)
+    story_rows = ""
+    for st in sorted(_pend_stories, key=lambda x: (x.get("created", ""), x.get("id", 0)), reverse=True):
+        _cov = (st.get("cover") or "").strip()
+        cover = (f'<img class="approve-cover" src="{escape(cloudinary_thumb(_cov, 200))}" alt="" loading="lazy">'
+                 if _cov else f'<span class="approve-cover" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--maroon)">{escape((st.get("title") or "গ")[:1])}</span>')
+        _body = "".join(f'<p>{escape(c.get("title", ""))}</p>{_story_html(c.get("text", ""))}'
+                        for c in (st.get("chapters") or []))
+        story_rows += (
+            f'<details class="approve-row"><summary>{cover}'
+            f'<span class="approve-main"><span class="approve-title">{bn_num(escape(st.get("title", "")))}</span>'
+            f'<span class="approve-meta">গল্প · {escape(st.get("author", ""))} · {bn_num(escape(st.get("created", "")))}</span></span></summary>'
+            f'<div class="approve-body">{_body or "<p>লেখা নেই।</p>"}'
+            f'<div class="approve-actions">'
+            f'<form method="post" action="/story/{st.get("id", 0)}/approve">'
+            f'<button type="submit" class="btn-primary">অনুমোদন</button></form>'
+            f'<form method="post" action="/story/{st.get("id", 0)}/reject" '
+            f'onSubmit="return confirm(\'এই গল্প বাতিল করবেন?\')">'
+            f'<button type="submit" class="btn-secondary">বাতিল</button></form>'
+            f'</div></div></details>'
+        )
+    for st, ch in sorted(_pend_chapters, key=lambda t: (t[1].get("created", ""), t[0].get("id", 0)), reverse=True):
+        _cov = (st.get("cover") or "").strip()
+        cover = (f'<img class="approve-cover" src="{escape(cloudinary_thumb(_cov, 200))}" alt="" loading="lazy">'
+                 if _cov else f'<span class="approve-cover" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--maroon)">{escape((st.get("title") or "গ")[:1])}</span>')
+        story_rows += (
+            f'<details class="approve-row"><summary>{cover}'
+            f'<span class="approve-main"><span class="approve-title">{bn_num(escape(st.get("title", "")))} — {bn_num(escape(ch.get("title", "")))}</span>'
+            f'<span class="approve-meta">নতুন পর্ব · {escape(st.get("author", ""))} · {bn_num(escape(ch.get("created", "")))}</span></span></summary>'
+            f'<div class="approve-body">{_story_html(ch.get("text", ""))}'
+            f'<div class="approve-actions">'
+            f'<form method="post" action="/story/{st.get("id", 0)}/chapter/{ch.get("id", 0)}/approve">'
+            f'<button type="submit" class="btn-primary">অনুমোদন</button></form>'
+            f'<form method="post" action="/story/{st.get("id", 0)}/chapter/{ch.get("id", 0)}/reject" '
+            f'onSubmit="return confirm(\'এই পর্ব বাতিল করবেন?\')">'
+            f'<button type="submit" class="btn-secondary">বাতিল</button></form>'
+            f'</div></div></details>'
+        )
+    pend_rows = story_rows + app_rows + bk_rows
     if not pend_rows:
         pend_rows = '<p class="adm-empty">অনুমোদনের অপেক্ষায় কিছু নেই।</p>'
     lead = ('<section class="card" style="padding:16px">'
@@ -8612,16 +8735,18 @@ def admin_home(data):
     )
 
     # ——— হোম এসেনশিয়াল + অপেক্ষার সারি ———
-    tot_ch = sum(len(s_.get("chapters", [])) for s_ in stories)
-    tot_views = sum(int(s_.get("views", 0) or 0) for s_ in stories)
-    tot_likes = sum(_total_reactions(s_) for s_ in stories)
-    tot_cmts = sum(len(s_.get("comments", []) or []) for s_ in stories)
+    _pub = [s_ for s_ in stories if _is_public_story(s_)]
+    tot_ch = sum(len(_public_chapters(s_)) for s_ in _pub)
+    tot_views = sum(int(s_.get("views", 0) or 0) for s_ in _pub)
+    tot_likes = sum(_total_reactions(s_) for s_ in _pub)
+    tot_cmts = sum(len(s_.get("comments", []) or []) for s_ in _pub)
     wd_pend = sum(1 for w in data.get("withdrawals", [])
                   if (w.get("status") or "pending") == "pending")
     essentials = _home_essentials_html(
-        total, tot_views, tot_likes, tot_cmts, len(stories), tot_ch, [
+        total, tot_views, tot_likes, tot_cmts, len(_pub), tot_ch, [
             _pending_item("/?section=approve", NAV_CHECK, "অনুমোদন",
-                          len(apps) + len(bookings)),
+                          len(apps) + len(bookings)
+                          + len(_pend_stories) + len(_pend_chapters)),
             _pending_item("/?section=love", _heart(True), "ভালোবাসা", len(_dn_all)),
             _pending_item("/?section=withdraw", NAV_COIN, "টাকা তোলা", wd_pend),
             _pending_item("/?section=letters", NAV_LETTER, "চিঠি", len(_all_letters)),
@@ -8739,7 +8864,7 @@ def home():
             f'{VERIFIED_BADGE_SVG}</span>'
             f'<span>{bn_num(escape(s.get("created", "")))}</span></div></div>'
             f'{_cover}'
-            f'<h3><a href="/story/{s["id"]}">{bn_num(escape(s.get("title", "")))}</a>{_demo_pill(s)}</h3>'
+            f'<h3><a href="/story/{s["id"]}">{bn_num(escape(s.get("title", "")))}</a>{_demo_pill(s)}{_status_pill(s)}</h3>'
             f'{_text_html}'
             + _card_footer(s)
             + _comments_html
@@ -8841,8 +8966,10 @@ def home():
         if _mine:
             _rows = ""
             for n in _mine:
-                _label = ("সম্পাদনার অনুরোধ" if n.get("type") == "edit_request"
-                          else "রেস্ট্রিকশন")
+                _label = {"edit_request": "সম্পাদনার অনুরোধ",
+                          "story_approved": "গল্প অনুমোদন",
+                          "story_rejected": "গল্প বাতিল"}.get(
+                              n.get("type"), "রেস্ট্রিকশন")
                 _link = (f' <a href="/story/{n.get("story_id", 0)}">গল্পটি দেখুন →</a>'
                          if n.get("story_id") else "")
                 _rows += (f'<div class="cmt"><div class="comment"><div class="cbody"><div class="cbubble">'
@@ -9027,7 +9154,7 @@ def manage_stories():
             return (
                 f'<div class="story-item story-list-row" data-story-title="{escape(s["title"])}">'
                 f'{row_cover}<span class="story-list-main">'
-                f'<a class="story-list-title" href="/story/{s["id"]}">{bn_num(escape(s["title"]))}{_demo_pill(s)}</a>'
+                f'<a class="story-list-title" href="/story/{s["id"]}">{bn_num(escape(s["title"]))}{_demo_pill(s)}{_status_pill(s)}</a>'
                 f'<span class="story-list-meta">{meta}</span></span>'
                 f'<span class="row-actions">{edit_link}{delete_form}</span></div>'
             )
@@ -9305,7 +9432,7 @@ def story_detail(story_id):
     chapters_html = ""
     for ch in s.get("chapters", []):
         chapters_html += (
-            f'<div class="card read"><h3>{bn_num(escape(ch["title"]))}</h3>'
+            f'<div class="card read"><h3>{bn_num(escape(ch["title"]))}{_chapter_status_pill(ch)}</h3>'
             f'{_story_html(ch["text"])}'
             f'<p class="meta">{bn_num(escape(ch.get("created", "")))}</p></div>'
         )
@@ -9350,7 +9477,7 @@ def story_detail(story_id):
 </div>
 """
     body = f"""
-<h2>{bn_num(escape(s["title"]))}</h2>
+<h2>{bn_num(escape(s["title"]))}{_status_pill(s)}</h2>
 {detail_cover}
 <p><span class="badge">{escape(s.get("genre", ""))}</span>
 <span class="meta">{escape(s.get("author", ""))} • {bn_num(escape(s.get("created", "")))}</span></p>
@@ -9532,8 +9659,14 @@ def edit_story(story_id):
                 up, up_err = save_cover(request.files.get("cover_file"), story_id)
                 if up:
                     s["cover"] = up
+            if _story_status(s) == "rejected" and not is_admin():
+                s["status"] = "pending"
+                for _ch in s.get("chapters", []) or []:
+                    if _chapter_status(_ch) == "rejected":
+                        _ch["status"] = "pending"
             save_data(data)
-            flash(_upload_error_message(up_err) if up_err else "গল্প আপডেট হয়েছে")
+            flash(_upload_error_message(up_err) if up_err else
+                  ("আবার অনুমোদনের জন্য জমা হয়েছে" if _story_status(s) == "pending" and not is_admin() else "গল্প আপডেট হয়েছে"))
             return redirect(url_for("story_detail", story_id=story_id))
     ch1 = (s.get("chapters") or [{}])[0]
     ex1 = (ch1.get("text") or "").strip()[:3000]
@@ -9594,6 +9727,80 @@ def _add_notice(data, writer_name, ntype, story_id, text):
     })
     data["next_notice_id"] = nid + 1
     return nid
+
+
+@app.route("/story/<int:story_id>/approve", methods=["POST"])
+@admin_required
+def approve_story(story_id):
+    data = load_data()
+    s = get_story(data, story_id)
+    if not s:
+        flash("গল্পটি পাওয়া যায়নি")
+        return redirect(url_for("home") + "?section=approve")
+    s["status"] = "approved"
+    for _ch in s.get("chapters", []) or []:
+        if _chapter_status(_ch) == "pending":
+            _ch["status"] = "approved"
+    _add_notice(data, (s.get("author", "") or "").strip(), "story_approved",
+                story_id, "আপনার গল্পটি অনুমোদন হয়েছে — এখন পাঠকের সাইটে আছে।")
+    save_data(data)
+    flash("গল্প অনুমোদন হয়েছে")
+    return redirect(url_for("home") + "?section=approve")
+
+
+@app.route("/story/<int:story_id>/reject", methods=["POST"])
+@admin_required
+def reject_story(story_id):
+    data = load_data()
+    s = get_story(data, story_id)
+    if not s:
+        flash("গল্পটি পাওয়া যায়নি")
+        return redirect(url_for("home") + "?section=approve")
+    s["status"] = "rejected"
+    for _ch in s.get("chapters", []) or []:
+        if _chapter_status(_ch) == "pending":
+            _ch["status"] = "rejected"
+    _add_notice(data, (s.get("author", "") or "").strip(), "story_rejected",
+                story_id, "আপনার গল্পটি এবার অনুমোদন হয়নি। সম্পাদনা করে আবার জমা দিতে পারবেন।")
+    save_data(data)
+    flash("গল্প বাতিল হয়েছে")
+    return redirect(url_for("home") + "?section=approve")
+
+
+@app.route("/story/<int:story_id>/chapter/<int:cid>/approve", methods=["POST"])
+@admin_required
+def approve_chapter(story_id, cid):
+    data = load_data()
+    s = get_story(data, story_id)
+    ch = next((c for c in (s.get("chapters", []) if s else [])
+               if c.get("id") == cid), None)
+    if not s or not ch:
+        flash("পর্বটি পাওয়া যায়নি")
+        return redirect(url_for("home") + "?section=approve")
+    ch["status"] = "approved"
+    _add_notice(data, (s.get("author", "") or "").strip(), "story_approved",
+                story_id, "আপনার নতুন পর্বটি অনুমোদন হয়েছে — এখন পাঠকের সাইটে আছে।")
+    save_data(data)
+    flash("পর্ব অনুমোদন হয়েছে")
+    return redirect(url_for("home") + "?section=approve")
+
+
+@app.route("/story/<int:story_id>/chapter/<int:cid>/reject", methods=["POST"])
+@admin_required
+def reject_chapter(story_id, cid):
+    data = load_data()
+    s = get_story(data, story_id)
+    ch = next((c for c in (s.get("chapters", []) if s else [])
+               if c.get("id") == cid), None)
+    if not s or not ch:
+        flash("পর্বটি পাওয়া যায়নি")
+        return redirect(url_for("home") + "?section=approve")
+    ch["status"] = "rejected"
+    _add_notice(data, (s.get("author", "") or "").strip(), "story_rejected",
+                story_id, "আপনার নতুন পর্বটি এবার অনুমোদন হয়নি।")
+    save_data(data)
+    flash("পর্ব বাতিল হয়েছে")
+    return redirect(url_for("home") + "?section=approve")
 
 
 @app.route("/story/<int:story_id>/edit-request", methods=["POST"])
@@ -9712,6 +9919,7 @@ def write():
                     "title": (request.form.get("chapter_title") or "").strip() or "পর্ব ১",
                     "text": ch_text,
                     "created": now_str(),
+                    "status": "approved" if is_admin() else "pending",
                 })
             story_id = data["next_id"]
             cover, cover_err = save_cover(request.files.get("cover_file"), story_id)
@@ -9724,13 +9932,15 @@ def write():
                 "cover": cover or "",
                 "created": now_str(),
                 "likes": 0,
+                "status": "approved" if is_admin() else "pending",
                 "chapters": chapters,
                 "comments": [],
             }
             data["stories"].append(story)
             data["next_id"] += 1
             save_data(data)
-            flash(_upload_error_message(cover_err) if cover_err else "গল্প তৈরি হয়েছে")
+            flash(_upload_error_message(cover_err) if cover_err else
+                  ("গল্প প্রকাশ হয়েছে" if is_admin() else "অনুমোদনের অপেক্ষায় জমা হয়েছে"))
             return redirect(url_for("story_detail", story_id=story["id"]))
     author_val = _real_author_name() if is_admin() else writer_name()
     body = f"""
@@ -9783,7 +9993,7 @@ def write():
         </div>
       </div>
     </div>
-    <div class="studio-foot"><span class="wc-row"><span id="wordCount">০ শব্দ</span></span><button type="submit" class="btn-solid">প্রকাশ করুন</button></div>
+    <div class="studio-foot"><span class="wc-row"><span id="wordCount">০ শব্দ</span></span><button type="submit" class="btn-solid">{"প্রকাশ করুন" if is_admin() else "জমা দিন"}</button></div>
   </form>
 </div>
 <script>{WRITE_JS}</script>
@@ -9807,13 +10017,14 @@ def add_chapter(story_id):
         text = (request.form.get("text") or "").strip()
         if title and text:
             s.setdefault("chapters", []).append({
-                "id": len(s["chapters"]) + 1,
+                "id": max([c.get("id", 0) for c in s["chapters"]] or [0]) + 1,
                 "title": title,
                 "text": text,
                 "created": now_str(),
+                "status": "approved" if is_admin() else "pending",
             })
             save_data(data)
-            flash("পর্ব যোগ হয়েছে")
+            flash("পর্ব প্রকাশ হয়েছে" if is_admin() else "পর্ব অনুমোদনের অপেক্ষায় জমা হয়েছে")
             return redirect(url_for("story_detail", story_id=story_id))
     body = f"""
 <div class="card studio">
@@ -10596,7 +10807,7 @@ def api_stories():
     অধ্যায়সহ পুরো গল্প, ভিউ/লাইক/কমেন্ট সংখ্যা সহ।"""
     data = load_data()
     out = []
-    for st in sorted(data.get("stories", []),
+    for st in sorted([x for x in data.get("stories", []) if _is_public_story(x)],
                      key=lambda x: (x.get("created", ""), x.get("id", 0)), reverse=True):
         out.append({
             "id": st["id"], "title": st.get("title", ""),
@@ -10613,7 +10824,7 @@ def api_stories():
                               for i, c in enumerate(st.get("comments", []) or [])],
             "chapters": [{"id": c.get("id", 0), "title": c.get("title", ""),
                           "text": c.get("text", ""), "created": c.get("created", "")}
-                         for c in st.get("chapters", [])],
+                         for c in _public_chapters(st)],
         })
     return jsonify({"stories": out})
 
@@ -10699,7 +10910,7 @@ def api_writers():
         if n:
             by_name.setdefault(_norm_name(n), u)
     authors = sorted({(s.get("author") or "").strip()
-                      for s in data.get("stories", [])})
+                      for s in data.get("stories", []) if _is_public_story(s)})
     for author in authors:
         if not author or author in _NON_WRITER_AUTHORS:
             continue
@@ -10747,7 +10958,7 @@ def api_story_view(story_id):
     except Exception:
         return jsonify({"error": "unavailable"}), 503
     st = get_story(data, story_id)
-    if not st:
+    if not st or not _is_public_story(st):
         return jsonify({"error": "not found"}), 404
     st["views"] = int(st.get("views", 0) or 0) + 1
     today = datetime.now().strftime("%Y-%m-%d")
@@ -10770,7 +10981,7 @@ def api_story_react(story_id):
     except Exception:
         return jsonify({"ok": False, "error": "unavailable"}), 503
     st = get_story(data, story_id)
-    if not st:
+    if not st or not _is_public_story(st):
         return jsonify({"ok": False, "error": "not found"}), 404
     kind = _api_field("kind")
     if kind not in ("like", "sad", "haha", "angry", ""):
@@ -10797,7 +11008,7 @@ def api_story_comment(story_id):
     except Exception:
         return jsonify({"ok": False, "error": "unavailable"}), 503
     st = get_story(data, story_id)
-    if not st:
+    if not st or not _is_public_story(st):
         return jsonify({"ok": False, "error": "not found"}), 404
     name = _api_field("name")[:40]
     text = _api_field("text")[:2000]
@@ -10846,7 +11057,7 @@ def api_letters():
     if not reader or not text:
         return jsonify({"error": "name and text required"}), 400
     st = get_story(data, story_id)
-    if not st:
+    if not st or not _is_public_story(st):
         return jsonify({"error": "not found"}), 404
     lid = data.get("next_letter_id", 1)
     data["letters"].append({
