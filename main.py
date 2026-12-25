@@ -4152,6 +4152,17 @@ main:has(.ads-page) .page-back-home { display: none; }
   .card.studio form { padding-bottom: 24px; }
 }
 
+/* ——— ব্যাচ ৩৩: বিজ্ঞাপন মোবাইলে লিংকসহ ফর্মের ঘরে চাপ দিলে
+   ব্রাউজার ঘরটা স্ক্রিনের একদম নিচে এনে নিচের মেনুর নিচে ঢেকে
+   ফেলত (পেজের নিচের ফাঁক ঠিক থাকলেও)। ঘরগুলোতে scroll-margin
+   দিলে ফোকাস/স্ক্রলে ঘর মেনুর ওপরে থামে, ঢাকা পড়ে না। ——— */
+@media (max-width: 899px) {
+  .ads-form input, .ads-form select, .ads-form textarea,
+  .ads-form button, .ads-form .field, .ads-form .switch-row {
+    scroll-margin-top: 72px;
+    scroll-margin-bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+
 """
 
 def _icon(paths, size=15):
