@@ -4961,6 +4961,27 @@ def _episode_count_meta(s, sep=" · "):
     return f"পর্ব {bn_num(len(s.get('chapters', []) or []))}{sep}"
 
 
+def _episode_label_title(story_title, chapter_title):
+    """গল্প+পর্বের যুক্ত শিরোনামে ‘পর্ব’ দুবার নয়: গল্পের শিরোনামেই
+    ‘— পর্ব ১০’ থাকলে আর পর্বের নাম ‘পর্ব ১১’ হলে ফল
+    ‘রক্তজবা রাজনীতি — পর্ব ১১’ (আগের পর্ব-নম্বর বাদ)। পর্বের নাম
+    গল্পের শিরোনামে আগেই থাকলে শিরোনামই থাকে।"""
+    import re as _re
+    story = (story_title or "").strip()
+    chapter = (chapter_title or "").strip()
+    if not chapter:
+        return story
+    if not story or chapter in story:
+        return story or chapter
+    if _re.search(r"পর্ব\s*[০-৯0-9]", chapter):
+        base = _re.sub(r"\s*[—–-]\s*পর্ব\s*[০-৯0-9]+\s*$", "", story)
+        if base == story:
+            base = _re.sub(r"\s+পর্ব\s*[০-৯0-9]+\s*$", "", story)
+        if base and base != story:
+            return f"{base} — {chapter}"
+    return f"{story} — {chapter}"
+
+
 def _profile_dropdown_html():
     """প্রোফাইল ড্রপডাউন — ওপর থেকে নামে; ছবি + নাম + জিমেইল, আর
     তার নিচেই WhatsApp-এর মতো ছবি বাছাই/ক্রপ লাইব্রেরির অপশন।
@@ -8589,7 +8610,7 @@ def admin_home(data):
                  if _cov else f'<span class="approve-cover" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--maroon)">{escape((st.get("title") or "গ")[:1])}</span>')
         story_rows += (
             f'<details class="approve-row"><summary>{cover}'
-            f'<span class="approve-main"><span class="approve-title">{bn_num(escape(st.get("title", "")))} — {bn_num(escape(ch.get("title", "")))}</span>'
+            f'<span class="approve-main"><span class="approve-title">{bn_num(escape(_episode_label_title(st.get("title", ""), ch.get("title", ""))))}</span>'
             f'<span class="approve-meta">নতুন পর্ব · {escape(st.get("author", ""))} · {bn_num(escape(ch.get("created", "")))}</span></span></summary>'
             f'<div class="approve-body">{_story_html(ch.get("text", ""))}'
             f'<div class="approve-actions">'
