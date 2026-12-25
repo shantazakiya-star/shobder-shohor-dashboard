@@ -4321,6 +4321,29 @@ html[data-theme="dark"] .letter-paper .letter-story {
   .letter-stack { gap: 12px; }
 }
 
+/* ব্যাচ ৩৬: লেখক হোন ছবির বাক্স অনেক ছোট ও হালকা;
+   স্টুডিওর বাইরের বড় কার্ড নেই (ডাবল কার্ড ভাব যাবে) —
+   ভেতরের লেখার জায়গা আর কভার আগের মতোই গোছানো। */
+.join-photo-box { max-width: 176px; padding: 14px 12px;
+  border-width: 1px; border-color: var(--tint); border-radius: 18px;
+  background: rgba(244,156,187,.07); }
+.join-photo-box:hover, .join-photo-box.drag {
+  background: rgba(244,156,187,.13); }
+html[data-theme="dark"] .join-photo-box { background: rgba(255,255,255,.04);
+  border-color: rgba(255,255,255,.22); }
+.join-photo-ph { gap: 6px; }
+.join-photo-ph svg { width: 22px; height: 22px; }
+.join-photo-ph small { font-size: .8rem; line-height: 1.5; }
+.join-photo-pick { padding: 7px 18px; font-size: .88rem; }
+.card.studio { background: transparent; border: none; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  border-radius: 0; padding: 2px 2px 6px; }
+@media (max-width: 640px) {
+  .card.studio { padding: 2px 2px 6px; border-radius: 0; }
+}
+.card.studio .cover-field { background: transparent; border: none;
+  box-shadow: none; padding: 0; margin-top: 0; }
+
 """
 
 def _icon(paths, size=15):
