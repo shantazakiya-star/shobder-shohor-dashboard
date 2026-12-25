@@ -4163,6 +4163,164 @@ main:has(.ads-page) .page-back-home { display: none; }
     scroll-margin-bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
 
+/* ——— ব্যাচ ৩৫ (জাকিয়ার মতামত ২০২৬-১২-২৫): বিজ্ঞাপন অন্য পেজের
+   একই 640px মাঝখানের মাপে (আগে 1060px চওড়া), প্রিভিউ একই
+   কলামে ফর্মের পরে, যোগ করুন সবার শেষে; লেখার স্টুডিও আর
+   চিঠি আরও স্মার্ট/সুন্দর — একটাই নরম পৃষ্ঠ, ভেতরে পাতলা লাইন,
+   ডবল কার্ড নয়, ডার্ক নিরপেক্ষ কালো-ধূসর। ——— */
+@media (min-width: 900px) {
+  main:has(.ads-page), main:has(.ads-composer) {
+    width: min(672px, calc(100vw - 196px)); max-width: 672px;
+    margin-left: max(156px, calc(156px + (100vw - 156px - min(672px, calc(100vw - 196px))) / 2)); }
+}
+.ads-page, .ads-composer, .ads-sec, .ads-tabs, .ads-form,
+.ads-sec-head, .ads-house-form {
+  width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; }
+.ads-page > .sec-head h2 { font-size: 1.35rem; color: var(--maroon); }
+html[data-theme="dark"] .ads-page > .sec-head h2 { color: #fff; }
+.ads-tabs { gap: 5px; border-bottom: none; border-radius: 999px;
+  background: rgba(244,156,187,.18); padding: 5px; margin: 6px auto 22px; }
+html[data-theme="dark"] .ads-tabs { background: rgba(255,255,255,.07); }
+.ads-tab { flex: 1 1 0; border-bottom: none; border-radius: 999px;
+  margin-bottom: 0; padding: 9px 4px; min-height: 44px;
+  text-align: center; font-size: .94rem; }
+.ads-tabs .ads-tab.active { background: var(--primary); color: #fff;
+  border-bottom-color: transparent;
+  box-shadow: 0 5px 16px rgba(221,45,74,.32); }
+.ads-form { display: flex; flex-direction: column; }
+.ads-form > * { min-width: 0; }
+.ads-form .field { margin-top: 18px; width: 100%; }
+.ads-form input[type=text], .ads-form input[type=tel],
+.ads-form select, .ads-form textarea, .ads-form .dd,
+.ads-form .dd-btn, .ads-form .file-drop, .ads-form .file-picked {
+  width: 100%; box-sizing: border-box; }
+.ads-form .field > label { color: var(--maroon); font-size: .9rem;
+  letter-spacing: .3px; }
+html[data-theme="dark"] .ads-form .field > label { color: var(--tint); }
+.ads-form input[type=text], .ads-form input[type=tel],
+.ads-form select, .ads-form textarea {
+  min-height: 52px; border-radius: 14px; border-color: var(--line);
+  background: rgba(255,255,255,.72); }
+html[data-theme="dark"] .ads-form input[type=text],
+html[data-theme="dark"] .ads-form input[type=tel],
+html[data-theme="dark"] .ads-form select,
+html[data-theme="dark"] .ads-form textarea {
+  background: rgba(255,255,255,.06); }
+.ads-form .file-drop, .ads-house-form .file-drop {
+  border: 1.5px dashed var(--tint); border-radius: 20px;
+  background: rgba(244,156,187,.10); padding: 26px 16px 22px; }
+html[data-theme="dark"] .ads-form .file-drop,
+html[data-theme="dark"] .ads-house-form .file-drop {
+  background: rgba(255,255,255,.04); }
+.ads-form .switch-row { margin: 0; padding: 15px 2px;
+  border-top: 1px solid var(--line); }
+.ads-form > .ads-preview, .ads-form.ads-form-admin > .ads-preview {
+  order: 10; position: static; width: 100%; max-width: 640px;
+  margin: 30px auto 2px; }
+.ads-preview::before { content: "প্রিভিউ"; display: block;
+  font-size: .82rem; font-weight: 700; letter-spacing: 1.2px;
+  color: var(--primary); margin: 0 2px 12px; }
+.ads-preview .pv-feedhead { padding: 0 2px 10px; }
+.ads-preview .pv-banner { width: 100%; max-width: none; margin: 0;
+  border-radius: 20px; box-shadow: 0 10px 28px rgba(136,13,30,.10); }
+.ads-preview .pv-media { aspect-ratio: 1200 / 628; }
+.ads-form > button[type=submit] { order: 11; align-self: center;
+  min-width: 230px; min-height: 54px; border-radius: 999px;
+  margin-top: 24px; font-size: 1.02rem;
+  box-shadow: 0 8px 22px rgba(221,45,74,.28); }
+@media (max-width: 520px) {
+  .ads-tab { font-size: .86rem; padding: 9px 2px; }
+  .ads-form > button[type=submit] { width: 100%; }
+}
+
+/* লেখার স্টুডিও — একটাই নরম কাচ-পৃষ্ঠ, ভেতরে শান্ত লাইন */
+.studio-head { align-items: center; margin-bottom: 16px; }
+.studio-head h2 { font-size: 1.35rem; color: var(--maroon); }
+html[data-theme="dark"] .studio-head h2 { color: #fff; }
+.studio-head::after { content: ""; flex: 1; height: 1px;
+  background: var(--line); }
+.card.studio { background: var(--glass); border: 1px solid var(--line);
+  border-radius: 24px; padding: 26px 28px 10px;
+  box-shadow: 0 12px 34px rgba(136,13,30,.08);
+  backdrop-filter: blur(12px) saturate(1.25);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25); }
+.card.studio label { color: var(--primary); font-size: .8rem;
+  font-weight: 700; letter-spacing: 1px; margin: 20px 0 2px; }
+.card.studio form > label:first-of-type { margin-top: 2px; }
+.card.studio input[name=title] { font-size: 1.85rem; line-height: 1.4;
+  padding: 6px 2px 12px; border-bottom: 2px solid var(--tint); }
+.card.studio input[name=title]:focus { border-bottom-color: var(--primary); }
+.card.studio .studio-meta { gap: 0 24px; }
+.card.studio textarea { min-height: 42dvh; margin-top: 8px;
+  padding: 18px; border: 1px solid transparent; border-radius: 18px;
+  background: rgba(244,156,187,.08); line-height: 2; }
+.card.studio textarea:focus { border-color: var(--tint);
+  background: rgba(255,255,255,.72); }
+html[data-theme="dark"] .card.studio textarea {
+  background: rgba(255,255,255,.04); }
+html[data-theme="dark"] .card.studio textarea:focus {
+  background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.22); }
+.card.studio .file-drop { border: 1.5px dashed var(--tint);
+  border-radius: 18px; background: rgba(244,156,187,.08);
+  padding: 20px 14px; }
+html[data-theme="dark"] .card.studio .file-drop {
+  background: rgba(255,255,255,.04); }
+.card.studio .cv-preview { margin-top: 18px; padding-top: 16px; }
+.studio-foot { display: flex; align-items: center; gap: 14px;
+  margin-top: 22px; padding: 14px 2px calc(12px + env(safe-area-inset-bottom)); }
+.studio-foot .wc-row { margin: 0 auto 0 0; padding: 5px 14px;
+  border-radius: 999px; background: rgba(244,156,187,.18);
+  color: var(--maroon); font-weight: 700; }
+html[data-theme="dark"] .studio-foot .wc-row {
+  background: rgba(255,255,255,.07); color: var(--tint); }
+.studio-foot .btn-solid { min-width: 200px; min-height: 52px;
+  box-shadow: 0 8px 22px rgba(221,45,74,.28); }
+@media (max-width: 640px) {
+  .card.studio { padding: 20px 18px 6px; border-radius: 20px; }
+  .card.studio input[name=title] { font-size: 1.55rem; }
+  .card.studio textarea { min-height: 36dvh; padding: 14px; }
+  .studio-foot .btn-solid { min-width: 0; }
+}
+
+/* চিঠি — কাগজের মতো একেকটা নরম পৃষ্ঠ, একমুখী, উত্তর-চিহ্ন নেই */
+.letters-sec { max-width: 640px; margin-left: auto; margin-right: auto;
+  padding: 4px 0; }
+.letters-sec .sec-head { margin-bottom: 16px; }
+.letters-sec .sec-head svg { width: 21px; height: 21px; padding: 9px;
+  box-sizing: content-box; border-radius: 50%;
+  background: rgba(244,156,187,.28); color: var(--primary); }
+html[data-theme="dark"] .letters-sec .sec-head svg {
+  background: rgba(255,255,255,.08); }
+.letters-sec .sec-head h2 { font-size: 1.35rem; color: var(--maroon); }
+html[data-theme="dark"] .letters-sec .sec-head h2 { color: #fff; }
+.letter-stack { display: grid; gap: 14px; }
+.letter-paper { background: var(--glass); border: 1px solid var(--line);
+  border-left: 3px solid var(--tint);
+  border-radius: 6px 20px 20px 20px; padding: 18px 20px 16px;
+  box-shadow: 0 8px 26px rgba(136,13,30,.07);
+  backdrop-filter: blur(12px) saturate(1.25);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25); }
+.letter-paper:last-child { border-bottom: 1px solid var(--line); }
+.letter-head { gap: 13px; }
+.letter-head .avatar { width: 44px; height: 44px;
+  box-shadow: 0 0 0 2px var(--tint); }
+.letter-who b { color: var(--maroon); font-size: 1.03rem; }
+html[data-theme="dark"] .letter-who b { color: #fff; }
+.letter-who .meta { font-size: .82rem; margin-top: 1px; }
+.letter-text { margin-top: 13px; line-height: 1.95; }
+.letter-paper .letter-story { display: inline-block; margin-top: 13px;
+  padding: 3px 13px; border-radius: 999px;
+  background: rgba(244,156,187,.22); color: var(--maroon);
+  font-weight: 600; }
+html[data-theme="dark"] .letter-paper .letter-story {
+  background: rgba(255,255,255,.07); color: var(--tint); }
+.letter-empty { background: var(--glass); border: 1px dashed var(--tint);
+  border-radius: 20px; padding: 36px 18px; }
+@media (max-width: 520px) {
+  .letter-paper { padding: 16px 16px 14px; }
+  .letter-stack { gap: 12px; }
+}
+
 """
 
 def _icon(paths, size=15):
@@ -4926,9 +5084,15 @@ def _back_button(back, has_sidebar=False):
         return ""
     url, label = back
     _cls = "page-back page-back-home" if (has_sidebar and label == "হোম") else "page-back"
+    # বাইরের ঠিকানা (পাঠকের সাইট) হলে সরাসরি সেখানেই ফেরে —
+    # history.back নয়, নইলে ড্যাশবোর্ডের ভেতরেই ঘুরতে থাকে।
+    if url.startswith("http"):
+        _onclick = f"location.href = '{escape(url)}';"
+    else:
+        _onclick = (f"if (history.length > 1) {{ history.back(); }} "
+                    f"else {{ location.href = '{escape(url)}'; }}")
     return (f'<div class="{_cls}"><button type="button" class="back-btn" '
-            f'onclick="if (history.length > 1) {{ history.back(); }} '
-            f'else {{ location.href = \'{escape(url)}\'; }}">'
+            f'onclick="{_onclick}">'
             f'{BACK_ARROW_SVG}{escape(label)}</button></div>')
 
 
@@ -6991,7 +7155,7 @@ def join():
                      for a in data.get("writer_applications", [])):
                 errors["username"] = "এই ইমেইলে আবেদন ইতিমধ্যে জমা আছে — অনুমোদনের অপেক্ষায় আছে"
         if errors:
-            return page("লেখক হোন", "", _join_form_html(values, errors), bare=True, back=("/", "হোম"))
+            return page("লেখক হোন", "", _join_form_html(values, errors), bare=True, back=("https://shobder-shohor.shantazakiya.workers.dev/", "হোম"))
         up, up_err = upload_to_cloudinary(request.files.get("photo_file"))
         # /join-এ ছবির লিংক ঘর নেই — শুধু আপলোড করা ছবিই নেওয়া হয়।
         # ছবি দিয়েও আপলোড না হলে কারণটা জানিয়ে মানগুলো রেখে ফর্মেই
@@ -7004,7 +7168,7 @@ def join():
                       "nid": request.form.get("nid") or "",
                       "address": address, "sample1": sample1,
                       "sample2": sample2}
-            return page("লেখক হোন", "", _join_form_html(values, {"photo": msg}), bare=True, back=("/", "হোম"))
+            return page("লেখক হোন", "", _join_form_html(values, {"photo": msg}), bare=True, back=("https://shobder-shohor.shantazakiya.workers.dev/", "হোম"))
         photo = up or ""
         aid = data.get("next_application_id", 1)
         data.setdefault("writer_applications", []).append({
@@ -7028,8 +7192,8 @@ def join():
   <a class="btn-solid" href="/login">লগইনে যান</a>
 </div>
 """
-        return page("লেখক হওয়ার আবেদন", "", body, bare=True, back=("/", "হোম"))
-    return page("লেখক হোন", "", _join_form_html(), bare=True, back=("/", "হোম"))
+        return page("লেখক হওয়ার আবেদন", "", body, bare=True, back=("https://shobder-shohor.shantazakiya.workers.dev/", "হোম"))
+    return page("লেখক হোন", "", _join_form_html(), bare=True, back=("https://shobder-shohor.shantazakiya.workers.dev/", "হোম"))
 
 
 def _writer_photo_html(u):
