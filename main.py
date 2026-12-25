@@ -4130,6 +4130,28 @@ input[name=site_share_rate] + button[type=submit] {
     margin-left: auto; margin-right: auto; }
 }
 
+/* ——— ব্যাচ ৩২: বিজ্ঞাপন মোবাইলে ← হোম নেই (নিচের মেনুতে হোম
+   আছেই), ফর্মের সব ঘর আগে, প্রিভিউ সবার পরে (আগে ছবি যোগের
+   পরেই প্রিভিউ এসে ঘরগুলো নিচে ঢাকা পড়ত)। স্টুডিও মোবাইলে
+   ← হোম ছোট; ডেস্কটপে সাইডবার থাকে, প্রকাশ বার ঘরের ওপর
+   উঠে ঢাকে না (স্থির, ফর্মের শেষে)। ——— */
+main:has(.ads-page) .page-back-home { display: none; }
+@media (max-width: 899px) {
+  .ads-form { display: flex; flex-direction: column; }
+  .ads-form > .ads-preview { order: 10; width: 100%; }
+  .ads-form > button[type=submit] { order: 11; }
+  body:has(.card.studio) .main-nav,
+  body:has(.card.studio) .more-sheet { display: none !important; }
+  main:has(.card.studio) .page-back { margin: 0 0 8px; }
+  main:has(.card.studio) .back-btn { padding: 4px 11px;
+    font-size: .8rem; gap: 4px; min-height: 0; margin-top: 0; }
+  main:has(.card.studio) .back-btn svg { width: 17px; height: 12px; }
+}
+@media (min-width: 900px) {
+  .studio-foot { position: static; }
+  .card.studio form { padding-bottom: 24px; }
+}
+
 """
 
 def _icon(paths, size=15):
@@ -4956,7 +4978,8 @@ def page(title, active, body, bare=False, wide=False, back=None, hide_nav=False)
 # কম্পিউটারে বাম মেনুতে পুরো তালিকা একসঙ্গে, "আরও" নেই; মোবাইলে
     # এই বাড়তি আইটেমগুলো লুকানো, "আরও" শিটেই থাকে।
     if is_admin():
-        _desk = [("/manage/stories", "গল্প", NAV_BOOK),
+        _desk = [("/write", "লেখার স্টুডিও", NAV_EDIT),
+                 ("/manage/stories", "গল্প", NAV_BOOK),
                  ("/ads", "বিজ্ঞাপন", NAV_ADS),
                  ("/?section=letters", "চিঠি", NAV_LETTER)]
     elif session_user():
@@ -9360,7 +9383,7 @@ def edit_story(story_id):
 </div>
 <script>{COVER_JS}</script>
 """
-    return page("গল্প সম্পাদনা", "/manage/stories", body, back=(f"/story/{story_id}", "গল্প"), hide_nav=True)
+    return page("গল্প সম্পাদনা", "/manage/stories", body, back=(f"/story/{story_id}", "গল্প"))
 
 
 def _add_notice(data, writer_name, ntype, story_id, text):
@@ -9568,7 +9591,7 @@ def write():
 <script>{WRITE_JS}</script>
 <script>{COVER_JS}</script>
 """
-    return page("লেখার স্টুডিও", "/write", body, back=("/", "হোম"), hide_nav=True)
+    return page("লেখার স্টুডিও", "/write", body, back=("/", "হোম"))
 
 
 @app.route("/story/<int:story_id>/chapter", methods=["GET", "POST"])
@@ -9607,7 +9630,7 @@ def add_chapter(story_id):
 </div>
 <script>{WRITE_JS}</script>
 """
-    return page("নতুন পর্ব", "/manage/stories", body, back=(f"/story/{story_id}", "গল্প"), hide_nav=True)
+    return page("নতুন পর্ব", "/manage/stories", body, back=(f"/story/{story_id}", "গল্প"))
 
 
 # আলাদা কমেন্ট পাতা নেই — কমেন্ট আর রিপ্লাই গল্পের পেজেই থাকে।
